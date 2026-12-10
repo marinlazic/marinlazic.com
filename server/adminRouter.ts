@@ -1070,7 +1070,9 @@ export const adminRouter = router({
         return { ok: true };
       }),
     // Deletes a person and everything attached to them. Cannot be undone.
-    remove: adminProcedure.input(z.object({ email: z.string().email() })).mutation(async ({ input }) => {
+    // Any text is accepted, not only a well formed address: old test rows
+    // hold values such as "Test entry" in the email column and must be removable.
+    remove: adminProcedure.input(z.object({ email: z.string().trim().min(1).max(320) })).mutation(async ({ input }) => {
       const r = await removeContact(input.email);
       return { ok: true, summary: describePurge(r), ...r };
     }),
