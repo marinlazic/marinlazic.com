@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { PRODUCTS } from "./products";
-import { PAPER_PLAN } from "../shared/membership";
+import { BASIC_PLAN, basicPriceInCents, type BillingInterval } from "../shared/membership";
 
 // Initialize Stripe with the secret key
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
@@ -84,12 +84,12 @@ export function constructWebhookEvent(payload: Buffer, signature: string) {
   return s.webhooks.constructEvent(payload, signature, webhookSecret);
 }
 
-// ─── Subscriptions (the paper programs) ─────────────────
+// ─── Subscriptions (the Basic plan) ─────────────────────
 
-/** Starts a monthly subscription checkout for the paper programs. */
-export async function createPaperSubscriptionCheckout(params: { origin: string; customerEmail?: string; leadId?: number }) {
+/** Starts a subscription checkout for the Basic plan, billed by the month or by the year. */
+export async function createBasicSubscriptionCheckout(params: { origin: string; interval: BillingInterval; customerEmail?: string; leadId?: number }) {
   const s = getStripe();
-  const meta = { product_id: PAPER_PLAN.productId, plan: PAPER_PLAN.id, lead_id: params.leadId ? String(params.leadId) : "" };
+  const meta = { product_id: BASIC_PLAN.productId, plan: BASIC_PLAN.id, interval: params.interval, lead_id: params.leadId ? String(params.leadId) : "" };
   const session = await s.checkout.sessions.create({
     mode: "subscription",
     payment_method_types: ["card"],
@@ -98,10 +98,10 @@ export async function createPaperSubscriptionCheckout(params: { origin: string; 
     line_items: [
       {
         price_data: {
-          currency: PAPER_PLAN.currency,
-          product_data: { name: PAPER_PLAN.name, description: PAPER_PLAN.description },
-          unit_amount: PAPER_PLAN.priceInCents,
-          recurring: { interval: PAPER_PLAN.interval },
+          currency: BASIC_PLAN.currency,
+          product_data: { name: BASIC_PLAN.name, description: BASIC_PLAN.description },
+          unit_amount: basicPriceInCents(params.interval),
+          recurring: { interval: params.interval },
         },
         quantity: 1,
       },
@@ -109,7 +109,7 @@ export async function createPaperSubscriptionCheckout(params: { origin: string; 
     subscription_data: { metadata: meta },
     metadata: meta,
     success_url: `${params.origin}/members?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${params.origin}/pricing#paper`,
+    cancel_url: `${params.origin}/pricing#basic`,
   });
   return { url: session.url, sessionId: session.id };
 }

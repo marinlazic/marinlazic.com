@@ -18,8 +18,8 @@ const WEBSITE_ID = `${CANONICAL_ORIGIN}/#website`;
 
 // One plain line per offer for the search markup on /pricing.
 const PRICING_OFFER_NOTES: Record<string, string> = {
-  paper: "Every training program as a PDF, sorted by goal. Monthly subscription, opening soon.",
-  app: "The same programs in the Bridge app, with a video for every exercise, load tracking and a new block every 4 weeks. Monthly subscription, opening soon.",
+  basic: "A 4 week training program built from your goals, as a PDF, with a check in form in week 4 and a new program every 4 weeks. A$39 a month or A$390 for a year. Opening soon.",
+  app: "Programs written by Marin in the Bridge app, with a video for every exercise, load tracking and a new block every 4 weeks. Monthly subscription, opening soon.",
   coaching: `1:1 executive performance coaching. A program written for you, read and adjusted by Marin. A$1,500 a month, minimum 3 months, A${COACHING_FIRST_TOTAL} for the first 3 months.`,
   enterprise: "One program for a leadership team or a sports team, with an assessment for each person and a team report. Price by quote.",
 };
@@ -137,10 +137,10 @@ export const PUBLIC_PAGES: Record<string, Page> = {
   "/pricing": {
     title: "Pricing | Marin Lazic",
     description:
-      "Four ways to train with Marin Lazic: programs on paper, programs in the Bridge app, 1:1 coaching at $1,500 a month and programs for teams. Prices in Australian dollars.",
+      "Four ways to train with Marin Lazic: Basic, a program built from your goals, programs in the Bridge app, 1:1 coaching at $1,500 a month and programs for teams. Prices in Australian dollars.",
     socialTitle: "Pricing | Marin Lazic",
     socialDescription:
-      "Four ways to train with Marin Lazic, with the price of each. Paper, app, 1:1 coaching and teams.",
+      "Four ways to train with Marin Lazic, with the price of each. Basic, app, 1:1 coaching and teams.",
     label: "Pricing",
     modified: "2026-12-10",
   },

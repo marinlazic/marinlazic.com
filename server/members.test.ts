@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeAll } from "vitest";
-import { PAPER_OPEN, PAPER_PLAN, statusGivesAccess } from "../shared/membership";
+import { BASIC_OPEN, BASIC_PLAN, statusGivesAccess } from "../shared/membership";
 import { OFFERS } from "../client/src/data/pricing";
 import { snapshotSubscription } from "./stripe";
 
@@ -7,17 +7,19 @@ beforeAll(() => {
   process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret-for-member-tokens-0123456789";
 });
 
-describe("paper subscription plan", () => {
+describe("Basic plan", () => {
   it("charges the price the pricing page shows", () => {
-    const paper = OFFERS.find(o => o.id === "paper")!;
-    expect(PAPER_PLAN.priceInCents).toBe(paper.amount! * 100);
-    expect(PAPER_PLAN.currency).toBe("aud");
-    expect(PAPER_PLAN.interval).toBe("month");
+    const basic = OFFERS.find(o => o.id === "basic")!;
+    expect(BASIC_PLAN.priceInCents).toBe(basic.amount! * 100);
+    expect(BASIC_PLAN.yearlyPriceInCents).toBe(basic.yearly!.amount * 100);
+    expect(BASIC_PLAN.currency).toBe("aud");
+    // A year is 12 months for the price of 10.
+    expect(BASIC_PLAN.yearlyPriceInCents).toBe(BASIC_PLAN.priceInCents * 10);
   });
 
   it("is marked as opening on the pricing page until it is open", () => {
-    const paper = OFFERS.find(o => o.id === "paper")!;
-    expect(Boolean(paper.opening)).toBe(!PAPER_OPEN);
+    const basic = OFFERS.find(o => o.id === "basic")!;
+    expect(Boolean(basic.opening)).toBe(!BASIC_OPEN);
   });
 });
 
@@ -72,13 +74,14 @@ describe("member tokens", () => {
 
 describe("member API guards", () => {
   it("refuses a checkout from the public while the plan is closed", async () => {
-    if (PAPER_OPEN) return;
+    if (BASIC_OPEN) return;
     const { appRouter } = await import("./routers");
     const caller = appRouter.createCaller({ req: { headers: {} } as any, res: {} as any, user: null });
     await expect(caller.members.checkout()).rejects.toThrow(/not open/i);
     const plan = await caller.members.plan();
     expect(plan.canBuy).toBe(false);
-    expect(plan.priceInCents).toBe(1900);
+    expect(plan.priceInCents).toBe(3900);
+    expect(plan.yearlyPriceInCents).toBe(39000);
   });
   it("answers the same for any email on a sign in link request", async () => {
     const { appRouter } = await import("./routers");

@@ -231,7 +231,7 @@ export const contactFollowups = pgTable("contact_followups", {
 export type ContactFollowup = typeof contactFollowups.$inferSelect;
 
 /**
- * A paying subscriber to a plan sold on the site (the paper programs).
+ * A paying subscriber to a plan sold on the site (Basic).
  * One row per email. Stripe is the source of truth; status and the period
  * end are copied here by the webhook, on sign in and by the daily job.
  */
@@ -239,7 +239,7 @@ export const members = pgTable("members", {
   id: serial("id").primaryKey(),
   email: varchar("email", { length: 320 }).notNull().unique(),
   name: varchar("name", { length: 200 }),
-  plan: varchar("plan", { length: 40 }).notNull().default("paper"),
+  plan: varchar("plan", { length: 40 }).notNull().default("basic"),
   status: varchar("status", { length: 30 }).notNull().default("active"),
   stripeCustomerId: varchar("stripe_customer_id", { length: 255 }),
   stripeSubscriptionId: varchar("stripe_subscription_id", { length: 255 }),

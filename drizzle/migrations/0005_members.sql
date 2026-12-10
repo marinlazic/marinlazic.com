@@ -2,7 +2,7 @@ CREATE TABLE "members" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"email" varchar(320) NOT NULL,
 	"name" varchar(200),
-	"plan" varchar(40) DEFAULT 'paper' NOT NULL,
+	"plan" varchar(40) DEFAULT 'basic' NOT NULL,
 	"status" varchar(30) DEFAULT 'active' NOT NULL,
 	"stripe_customer_id" varchar(255),
 	"stripe_subscription_id" varchar(255),

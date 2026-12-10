@@ -13,7 +13,7 @@ const session = (subId: string, status = "active") => ({
   mode: "subscription",
   status: "complete",
   payment_status: "paid",
-  amount_total: 1900,
+  amount_total: 3900,
   currency: "aud",
   customer_details: { email: "Marin+Smoke@marinlazic.coach", name: "Smoke Test" },
   metadata: {},

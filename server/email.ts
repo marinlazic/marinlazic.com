@@ -519,15 +519,15 @@ export async function sendMemberWelcomeEmail(params: {
       from: ENV.resendFromEmail || RESULTS_SENDER,
       to: [params.email],
       replyTo: OWNER_REPLY_TO,
-      subject: "You are in. Your programs are ready",
+      subject: "You are in",
       html: plainEmailHtml(
         firstNameOf(params.name),
         [
-          `Thanks. Your ${params.planName} subscription has started at ${params.amountFormatted} a month.`,
-          "The button below opens your library. Every program is there as a PDF, sorted by goal. Pick one, print it or keep it on your phone, and start.",
+          `Thanks. Your ${params.planName} subscription has started at ${params.amountFormatted}.`,
+          "The button below opens your member page. Your program and your subscription details live there.",
           "The button signs you in on this device. To sign in on another one, go to marinlazic.com/members and enter this email address. You can cancel from the same page at any time.",
         ],
-        { label: "Open my programs", href: params.loginUrl },
+        { label: "Open my member page", href: params.loginUrl },
       ),
     });
     if (error) {
@@ -552,7 +552,7 @@ export async function sendMemberLoginEmail(params: { email: string; name?: strin
       subject: "Your sign in link",
       html: plainEmailHtml(
         firstNameOf(params.name),
-        ["Here is your sign in link for the program library. It works for 30 minutes.", "If you did not ask for it, ignore this email."],
+        ["Here is your sign in link for your member page. It works for 30 minutes.", "If you did not ask for it, ignore this email."],
         { label: "Sign in", href: params.loginUrl },
       ),
     });

@@ -1,4 +1,4 @@
-// Members: people who pay for the paper programs.
+// Members: people who pay for the Basic plan.
 //
 // How it fits together
 // 1. /pricing starts a Stripe subscription checkout (members.checkout).
@@ -23,7 +23,7 @@ import { ENV } from "./_core/env";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { sdk } from "./_core/sdk";
 import { notifyOwner } from "./_core/notification";
-import { PAPER_PLAN, statusGivesAccess } from "../shared/membership";
+import { BASIC_PLAN, statusGivesAccess } from "../shared/membership";
 import { PROGRAMS } from "../shared/programs";
 import { isTestEmail } from "../shared/testData";
 import { retrieveSubscription, snapshotSubscription, type SubscriptionSnapshot } from "./stripe";
@@ -115,7 +115,7 @@ export async function saveMember(data: { email: string; name?: string | null; su
   const email = normaliseEmail(data.email);
   const existing = await getMemberByEmail(email);
   const values = {
-    plan: PAPER_PLAN.id,
+    plan: BASIC_PLAN.id,
     status: data.sub.status,
     stripeCustomerId: data.sub.customerId,
     stripeSubscriptionId: data.sub.id,
@@ -199,9 +199,11 @@ export async function handleSubscriptionCheckout(session: any): Promise<Member |
   const { member, created } = await saveMember({ email, name, sub });
   if (!created) return member;
 
-  const amountCents: number = session.amount_total ?? PAPER_PLAN.priceInCents;
-  const currency: string = session.currency || PAPER_PLAN.currency;
+  const yearly = session.metadata?.interval === "year";
+  const amountCents: number = session.amount_total ?? (yearly ? BASIC_PLAN.yearlyPriceInCents : BASIC_PLAN.priceInCents);
+  const currency: string = session.currency || BASIC_PLAN.currency;
   const amountFormatted = formatAmount(amountCents, currency);
+  const per = yearly ? "a year" : "a month";
 
   try {
     await markLeadConverted({
@@ -210,7 +212,7 @@ export async function handleSubscriptionCheckout(session: any): Promise<Member |
       name: name || null,
       stripeSessionId: session.id,
       stripePaymentIntent: null,
-      product: PAPER_PLAN.productId,
+      product: BASIC_PLAN.productId,
       amountCents,
       currency,
       paidAt: new Date(),
@@ -221,7 +223,7 @@ export async function handleSubscriptionCheckout(session: any): Promise<Member |
 
   if (!isTestEmail(email)) {
     kitOnPurchase(email, {
-      product: PAPER_PLAN.productId,
+      product: BASIC_PLAN.productId,
       amount: (amountCents / 100).toFixed(2),
       date: new Date().toISOString().slice(0, 10),
       firstName: name || undefined,
@@ -229,7 +231,7 @@ export async function handleSubscriptionCheckout(session: any): Promise<Member |
   }
 
   try {
-    await sendMemberWelcomeEmail({ email, name, planName: PAPER_PLAN.name, amountFormatted, loginUrl: await loginUrlFor(email) });
+    await sendMemberWelcomeEmail({ email, name, planName: BASIC_PLAN.name, amountFormatted: `${amountFormatted} ${per}`, loginUrl: await loginUrlFor(email) });
   } catch (e) {
     console.warn("[Members] Failed to send welcome email:", e);
   }
@@ -237,8 +239,8 @@ export async function handleSubscriptionCheckout(session: any): Promise<Member |
   if (!isTestEmail(email)) {
     try {
       await notifyOwner({
-        title: `New subscriber: ${PAPER_PLAN.name}, ${amountFormatted} a month`,
-        content: `Customer: ${name || "N/A"}\nEmail: ${email}\nPlan: ${PAPER_PLAN.name}\nAmount: ${amountFormatted} a month\nSubscription: ${sub.id}\nTime: ${new Date().toISOString()}`,
+        title: `New subscriber: ${BASIC_PLAN.name}, ${amountFormatted} ${per}`,
+        content: `Customer: ${name || "N/A"}\nEmail: ${email}\nPlan: ${BASIC_PLAN.name}\nAmount: ${amountFormatted} ${per}\nSubscription: ${sub.id}\nTime: ${new Date().toISOString()}`,
       });
     } catch (e) {
       console.warn("[Members] Failed to notify owner:", e);

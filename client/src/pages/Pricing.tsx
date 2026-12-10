@@ -2,9 +2,10 @@
 // approved "Marin Lazic Pricing Page" design (Dec 2026). The offers and their
 // prices live in client/src/data/pricing.ts.
 //
-// Paper and the app are not open yet, so their buttons lead to a short list
-// form on this page instead of a checkout. When they open, give each a real
-// link and remove `opening` from the offer.
+// Basic and the app are not open yet, so their buttons lead to a short list
+// form on this page instead of a checkout. Basic turns into a real checkout
+// when BASIC_OPEN is set in shared/membership.ts. Then remove `opening` from
+// the offer.
 import { useState } from "react";
 import { ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -14,6 +15,7 @@ import { OFFERS, COACHING_FIRST_TOTAL, offerPrice, type OfferId } from "@/data/p
 import { Navigation } from "./InformationPage";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
+const BASIC = OFFERS.find(o => o.id === "basic")!;
 const programPrices = PROGRAMS.map(p => p.price);
 const ONE_PROGRAM = `$${Math.min(...programPrices)} to $${Math.max(...programPrices)}`;
 
@@ -38,20 +40,21 @@ type Card = {
 
 const CARDS: Card[] = [
   {
-    id: "paper",
+    id: "basic",
     img: "/images/site/pricing-paper.svg",
     alt: "A drawing of two printed program sheets on yellow, with graph paper under them",
     tag: "Subscription",
-    meta: "Paper programs",
-    copy: "Every program I write, as a PDF. Print it or keep it on your phone. Sorted by goal, so you find yours fast.",
+    meta: "Built for your goal",
+    copy: "Tell me your goal. You get a 4 week program built from your answers, as a PDF. A new one every 4 weeks.",
     rows: [
-      ["Programs", String(PROGRAMS.length)],
-      ["Format", "PDF, print or phone"],
+      ["Program", "Built from your answers"],
+      ["New program", "Every 4 weeks"],
+      ["Check in", "Week 4, by form"],
       ["Coach contact", "None"],
     ],
     cta: "Join the list",
     href: "#list",
-    priceNote: "Opens soon.",
+    priceNote: `Or ${BASIC.yearly!.price} for a year, ${BASIC.yearly!.saving}. Opens soon.`,
   },
   {
     id: "app",
@@ -59,7 +62,7 @@ const CARDS: Card[] = [
     alt: "A drawing of a phone with a training list, on a paper sheet over dot paper and blue",
     tag: "Subscription",
     meta: "Bridge app",
-    copy: "The same programs in the Bridge app. A video for every exercise. Your loads logged, so you see the bar go up.",
+    copy: "Programs I wrote, in the Bridge app. A video for every exercise. Your loads logged, so you see the bar go up.",
     rows: [
       ["New block", "Every 4 weeks"],
       ["Videos", "Every exercise"],
@@ -120,23 +123,28 @@ const CARDS: Card[] = [
 // marks are filled: 0 none, 2 shared across a team, 3 yours alone.
 const WHY: { id: OfferId; gets: string[]; time: 0 | 2 | 3; timeLabel: string; why: string }[] = [
   {
-    id: "paper",
-    gets: [`Every program as a PDF, ${PROGRAMS.length} today`, "Sorted by goal", "Print it or use your phone"],
+    id: "basic",
+    gets: [
+      "A short goals form when you join",
+      "A 4 week program built from your answers, as a PDF",
+      "A new program every 4 weeks",
+      "A check in form in week 4 that shapes the next one",
+    ],
     time: 0,
     timeLabel: "None",
-    why: "I write each program once and everyone gets the same one. So it costs the least.",
+    why: "My system builds it from my method and your answers. I do not write it by hand and I do not read your log. So it costs the least.",
   },
   {
     id: "app",
-    gets: ["The same programs in the Bridge app", "A video for every exercise", "Your loads logged and tracked", "A new block every 4 weeks"],
+    gets: ["Programs I wrote, in the Bridge app", "A video for every exercise", "Your loads logged and tracked", "A new block every 4 weeks"],
     time: 0,
     timeLabel: "None",
-    why: "Still one program for everyone. You pay more because the app shows you how and keeps your numbers.",
+    why: "I write each program once and everyone on it gets the same one. You pay more than Basic because the app shows you how and keeps your numbers.",
   },
   {
     id: "coaching",
     gets: [
-      "A program written for you",
+      "A program written by me, for you",
       "One plan for training, recovery, sleep and aerobic work",
       "I read your log and your numbers and write the next block",
       "The plan changes when your week does",
@@ -157,10 +165,11 @@ const WHY: { id: OfferId; gets: string[]; time: 0 | 2 | 3; timeLabel: string; wh
 
 // The comparison table. true is "Yes", false is "No", a string is shown as is.
 const TABLE: { label: string; cells: (boolean | string)[] }[] = [
-  { label: "The program", cells: ["A PDF", "In the Bridge app", "Written for you", "One for the team"] },
+  { label: "The program", cells: ["Built from your answers, PDF", "Written once, in the Bridge app", "Written by me, for you", "One for the team"] },
+  { label: "Starts from your goal", cells: [true, false, true, "The team's goal"] },
   { label: "A video for every exercise", cells: [false, true, true, true] },
   { label: "Your loads logged and tracked", cells: [false, true, true, true] },
-  { label: "A new block every 4 weeks", cells: [false, true, true, true] },
+  { label: "A new block every 4 weeks", cells: [true, true, true, true] },
   { label: "Built around your calendar", cells: [false, false, true, "Around the team"] },
   { label: "I read your log and adjust", cells: [false, false, true, true] },
 ];
@@ -174,9 +183,9 @@ function Label({ children, right }: { children: React.ReactNode; right?: React.R
   );
 }
 
-// Paper and the app are not open yet. This takes an email so Marin can send
+// Basic and the app are not open yet. This takes an email so Marin can send
 // the link when they open. It uses the same lead form as the contact box.
-function OpeningList({ offer, setOffer }: { offer: "paper" | "app"; setOffer: (o: "paper" | "app") => void }) {
+function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o: "basic" | "app") => void }) {
   const { track } = useAnalytics();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -209,10 +218,10 @@ function OpeningList({ offer, setOffer }: { offer: "paper" | "app"; setOffer: (o
 
   return (
     <section id="list" className="mt-14 lg:mt-[88px] scroll-mt-24">
-      <Label right="Paper and the app">Opening soon</Label>
+      <Label right="Basic and the app">Opening soon</Label>
       <div className="mt-7 lg:mt-11 grid gap-7 lg:gap-[72px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start">
         <div className="min-w-0">
-          <h2 className="ml-h2">Paper and the app are not open yet.</h2>
+          <h2 className="ml-h2">Basic and the app are not open yet.</h2>
           <p className="ml-lede mt-4 max-w-[520px]">
             Leave your email and pick the one you want. I will send you the link the day it opens. No charge until
             then.
@@ -234,7 +243,7 @@ function OpeningList({ offer, setOffer }: { offer: "paper" | "app"; setOffer: (o
               <fieldset>
                 <legend className="block text-[13px] font-medium text-mute mb-1.5">Which one?</legend>
                 <div className="flex flex-wrap gap-2">
-                  {(["paper", "app"] as const).map(id => {
+                  {(["basic", "app"] as const).map(id => {
                     const o = OFFERS.find(x => x.id === id)!;
                     const on = offer === id;
                     return (
@@ -285,11 +294,11 @@ function OpeningList({ offer, setOffer }: { offer: "paper" | "app"; setOffer: (o
 
 export default function Pricing() {
   const { track } = useAnalytics();
-  const [listOffer, setListOffer] = useState<"paper" | "app">("paper");
-  // Paper subscription: shows a real Subscribe button once it is open (or to
+  const [listOffer, setListOffer] = useState<"basic" | "app">("basic");
+  // Basic: shows real Subscribe buttons once it is open (or to
   // a signed in admin before that, for the test purchase).
-  const paperPlan = trpc.members.plan.useQuery(undefined, { retry: false, staleTime: 60_000 });
-  const paperCheckout = trpc.members.checkout.useMutation({
+  const basicPlan = trpc.members.plan.useQuery(undefined, { retry: false, staleTime: 60_000 });
+  const basicCheckout = trpc.members.checkout.useMutation({
     onSuccess: r => {
       if (r.url) window.location.href = r.url;
     },
@@ -312,13 +321,13 @@ export default function Pricing() {
               Four ways to train with me.
             </h1>
             <p className="flex-[5_1_360px] min-w-0 max-w-[640px] font-heading text-[clamp(21px,1.9vw,27px)] leading-[1.32] text-body">
-              Start with a program on paper. Move to the app. Or hand me the whole week.
+              Start with Basic. Move to the app. Or hand me the whole week.
             </p>
           </div>
         </header>
 
         <section aria-label="The four" className="mt-14 lg:mt-[72px]">
-          <Label right="Paper, app, coaching, teams">The four</Label>
+          <Label right="Basic, app, coaching, teams">The four</Label>
           <div className="flex flex-wrap items-stretch gap-3 lg:gap-4 mt-6 lg:mt-8">
             {CARDS.map(c => {
               const o = OFFERS.find(x => x.id === c.id)!;
@@ -377,21 +386,33 @@ export default function Pricing() {
                         .
                       </p>
                     ) : null}
-                    {c.id === "paper" && paperPlan.data?.canBuy ? (
+                    {c.id === "basic" && basicPlan.data?.canBuy ? (
                       <>
                         <button
                           type="button"
-                          disabled={paperCheckout.isPending}
+                          disabled={basicCheckout.isPending}
                           onClick={() => {
-                            track("cta_click", { button: "pricing_paper_subscribe" });
-                            track("checkout_started", { product: "paper-subscription" });
-                            paperCheckout.mutate();
+                            track("cta_click", { button: "pricing_basic_subscribe_month" });
+                            track("checkout_started", { product: "basic-subscription", interval: "month" });
+                            basicCheckout.mutate({ interval: "month" });
                           }}
                           className="ml-btn ml-btn-dark w-full mt-1.5"
                         >
-                          {paperCheckout.isPending ? "Opening checkout" : "Subscribe"} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                          Subscribe, {offerPrice(BASIC)} <ArrowRight className="w-4 h-4" aria-hidden="true" />
                         </button>
-                        {paperCheckout.error ? (
+                        <button
+                          type="button"
+                          disabled={basicCheckout.isPending}
+                          onClick={() => {
+                            track("cta_click", { button: "pricing_basic_subscribe_year" });
+                            track("checkout_started", { product: "basic-subscription", interval: "year" });
+                            basicCheckout.mutate({ interval: "year" });
+                          }}
+                          className="ml-btn w-full mt-2"
+                        >
+                          Pay for a year, {BASIC.yearly!.price} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        {basicCheckout.error ? (
                           <p className="ml-small mt-2" role="alert">
                             The checkout did not open. Try again in a moment.
                           </p>
@@ -408,7 +429,7 @@ export default function Pricing() {
                       <a
                         href={c.href}
                         onClick={() => {
-                          if (c.id === "paper" || c.id === "app") setListOffer(c.id);
+                          if (c.id === "basic" || c.id === "app") setListOffer(c.id);
                           track("cta_click", { button: `pricing_${c.id}` });
                         }}
                         className={`ml-btn w-full mt-1.5 ${c.dark ? "ml-btn-dark" : ""}`}
@@ -427,11 +448,12 @@ export default function Pricing() {
           <Label right="What you get, and why it costs that">Why the price jumps</Label>
           <div className="flex flex-wrap items-end gap-x-16 gap-y-5 mt-7 lg:mt-11">
             <h2 className="flex-[5_1_420px] min-w-0 font-heading font-bold tracking-[-0.02em] leading-[1.1] text-[clamp(30px,3.4vw,48px)] text-balance">
-              Paper and the app are programs. Coaching is a coach.
+              Basic and the app are programs. Coaching is a coach.
             </h2>
             <p className="ml-lede flex-[4_1_340px] min-w-0 max-w-[460px]">
-              $69 to $1,500 is a big step. The price follows my time. A program is written once and used by everyone.
-              Coaching is written for one person and changes when their week does.
+              $69 to $1,500 is a big step. The price follows my time. Basic is built by my system. An app program is
+              written once and used by everyone. Coaching is written by me for one person and changes when their week
+              does.
             </p>
           </div>
           <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-0 mt-8 lg:mt-11">
@@ -484,7 +506,7 @@ export default function Pricing() {
               Same coach. More of me each step.
             </h2>
             <p className="ml-lede flex-[4_1_340px] min-w-0 max-w-[460px]">
-              Paper gives you the program. The app shows you how and tracks it. Coaching builds it around you.
+              Basic builds a program from your answers. The app shows you how and tracks it. Coaching is me, reading your log.
             </p>
           </div>
           <div className="overflow-x-auto mt-8 lg:mt-10">

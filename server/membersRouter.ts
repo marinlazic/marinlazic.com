@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { publicProcedure, router } from "./_core/trpc";
-import { PAPER_OPEN, PAPER_PLAN, statusGivesAccess } from "../shared/membership";
-import { createPaperSubscriptionCheckout, retrieveCheckoutSession, setCancelAtPeriodEnd } from "./stripe";
+import { BASIC_OPEN, BASIC_PLAN, statusGivesAccess } from "../shared/membership";
+import { createBasicSubscriptionCheckout, retrieveCheckoutSession, setCancelAtPeriodEnd } from "./stripe";
 import { getLatestLeadByEmail } from "./db";
 import { ENV } from "./_core/env";
 import {
@@ -27,25 +27,27 @@ function publicMember(m: { email: string; name: string | null; status: string; c
 }
 
 export const membersRouter = router({
-  /** Whether the paper subscription can be bought, and its price. */
+  /** Whether the Basic plan can be bought, and its prices. */
   plan: publicProcedure.query(({ ctx }) => ({
-    open: PAPER_OPEN,
+    open: BASIC_OPEN,
     // A signed in admin can buy before it opens, for the test purchase.
-    canBuy: PAPER_OPEN || ctx.user?.role === "admin",
-    priceInCents: PAPER_PLAN.priceInCents,
-    currency: PAPER_PLAN.currency,
+    canBuy: BASIC_OPEN || ctx.user?.role === "admin",
+    priceInCents: BASIC_PLAN.priceInCents,
+    yearlyPriceInCents: BASIC_PLAN.yearlyPriceInCents,
+    currency: BASIC_PLAN.currency,
   })),
 
   /** Starts the Stripe checkout and returns its address. */
   checkout: publicProcedure
-    .input(z.object({ email: z.string().email().max(320).optional() }).optional())
+    .input(z.object({ interval: z.enum(["month", "year"]).default("month"), email: z.string().email().max(320).optional() }).optional())
     .mutation(async ({ ctx, input }) => {
-      if (!PAPER_OPEN && ctx.user?.role !== "admin") {
+      if (!BASIC_OPEN && ctx.user?.role !== "admin") {
         throw new TRPCError({ code: "FORBIDDEN", message: "This subscription is not open yet." });
       }
       const lead = input?.email ? await getLatestLeadByEmail(input.email).catch(() => null) : null;
-      const result = await createPaperSubscriptionCheckout({
+      const result = await createBasicSubscriptionCheckout({
         origin: ENV.siteOrigin,
+        interval: input?.interval ?? "month",
         customerEmail: input?.email,
         leadId: lead?.id,
       });

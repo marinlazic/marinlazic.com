@@ -1,4 +1,4 @@
-// /members: the library for people who pay for the paper programs.
+// /members: the member page for people on the Basic plan.
 // Signed out: a box that emails a sign in link. Signed in: every program as a
 // PDF, sorted by section, and the subscription details with a cancel button.
 // Arriving from Stripe (?session_id=...) confirms the payment and signs in.
@@ -93,8 +93,8 @@ function SignIn({ expired }: { expired: boolean }) {
             ) : null}
             <p className="ml-small mt-4">
               Not a member yet?{" "}
-              <a href="/pricing#paper" className="font-medium text-ink underline underline-offset-2">
-                See programs on paper
+              <a href="/pricing#basic" className="font-medium text-ink underline underline-offset-2">
+                See Basic
               </a>
               .
             </p>
@@ -118,7 +118,7 @@ export default function Members() {
     onSuccess: r => {
       if (r.ok) {
         setWelcome(true);
-        track("purchase_completed", { product: "paper-subscription" });
+        track("purchase_completed", { product: "basic-subscription" });
         utils.members.me.invalidate();
       } else setConfirmFailed(true);
       window.history.replaceState(null, "", "/members");
@@ -148,7 +148,7 @@ export default function Members() {
     <div className="min-h-screen flex flex-col bg-ivory text-ink">
       <Navigation />
       <main className="flex-1 ml-wrap pt-10 pb-2">
-        <Label right={member ? member.email : "Programs on paper"}>Members</Label>
+        <Label right={member ? member.email : "Basic"}>Members</Label>
 
         {busy ? (
           <p className="mt-11 flex items-center gap-3 text-body" role="status">
@@ -169,11 +169,11 @@ export default function Members() {
           <div className="mt-7 lg:mt-11 max-w-[640px]">
             <h1 className="ml-h2">Your subscription has ended.</h1>
             <p className="ml-lede mt-4">
-              Start it again to open the library. Your programs will be here when you come back.
+              Start it again and your programs will be here when you come back.
             </p>
             <div className="flex flex-wrap gap-2 mt-6">
-              <a href="/pricing#paper" className="ml-btn ml-btn-dark">
-                See programs on paper <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <a href="/pricing#basic" className="ml-btn ml-btn-dark">
+                See Basic <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </a>
               <button type="button" onClick={() => signOut.mutate()} className="ml-btn">
                 Sign out
@@ -224,7 +224,7 @@ export default function Members() {
             })}
 
             <section aria-label="Your subscription" className="mt-14 lg:mt-[88px]">
-              <Label right="Programs on paper">Your subscription</Label>
+              <Label right="Basic">Your subscription</Label>
               <div className="bg-oat rounded-xl p-6 lg:p-8 mt-7 max-w-[640px]">
                 <div className="ml-row border-t-0 pt-0">
                   <span>Email</span>
@@ -264,8 +264,8 @@ export default function Members() {
                 </div>
                 <p className="ml-small mt-4">
                   {member.cancelAtPeriodEnd
-                    ? "You will not be charged again. The library stays open until the date above."
-                    : "Cancel any time. You keep the library until the end of the month you paid for."}
+                    ? "You will not be charged again. Your member page stays open until the date above."
+                    : "Cancel any time. You keep your member page until the end of the time you paid for."}
                 </p>
                 {setCancel.error ? (
                   <p className="mt-3 flex items-center gap-2 text-sm text-ink" role="alert">
