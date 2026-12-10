@@ -2,7 +2,7 @@
 // Needs BLOB_READ_WRITE_TOKEN, which Vercel sets when a Blob store is linked.
 // Keys are private: files are fetched through the server, never by public URL.
 
-import { del, get, put } from "@vercel/blob";
+import { del, get, list, put } from "@vercel/blob";
 
 function normalizeKey(relKey: string): string {
   return relKey.replace(/^\/+/, "");
@@ -49,4 +49,17 @@ export async function storageGetBuffer(relKey: string): Promise<Buffer | null> {
 export async function storageDelete(relKey: string): Promise<void> {
   if (!storageConfigured()) return;
   await del(normalizeKey(relKey));
+}
+
+/** Keys stored under a prefix, for example every uploaded program PDF. */
+export async function storageList(prefix: string): Promise<string[]> {
+  if (!storageConfigured()) return [];
+  const keys: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await list({ prefix: normalizeKey(prefix), cursor, limit: 1000 });
+    for (const b of page.blobs) keys.push(b.pathname);
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+  return keys;
 }

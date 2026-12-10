@@ -4,5 +4,6 @@ User-agent: *
 Disallow: /admin
 Disallow: /api/
 Disallow: /payment/
+Disallow: /members
 
 Sitemap: https://marinlazic.com/sitemap.xml

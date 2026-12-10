@@ -1,12 +1,13 @@
 import Stripe from "stripe";
 import { PRODUCTS } from "./products";
+import { PAPER_PLAN } from "../shared/membership";
 
 // Initialize Stripe with the secret key
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
 
 let stripe: Stripe | null = null;
 
-function getStripe(): Stripe {
+export function getStripe(): Stripe {
   if (!stripe) {
     if (!stripeSecretKey) {
       throw new Error("STRIPE_SECRET_KEY is not configured. Please set it in Settings → Payment.");
@@ -81,4 +82,64 @@ export function constructWebhookEvent(payload: Buffer, signature: string) {
     throw new Error("STRIPE_WEBHOOK_SECRET is not configured.");
   }
   return s.webhooks.constructEvent(payload, signature, webhookSecret);
+}
+
+// ─── Subscriptions (the paper programs) ─────────────────
+
+/** Starts a monthly subscription checkout for the paper programs. */
+export async function createPaperSubscriptionCheckout(params: { origin: string; customerEmail?: string; leadId?: number }) {
+  const s = getStripe();
+  const meta = { product_id: PAPER_PLAN.productId, plan: PAPER_PLAN.id, lead_id: params.leadId ? String(params.leadId) : "" };
+  const session = await s.checkout.sessions.create({
+    mode: "subscription",
+    payment_method_types: ["card"],
+    allow_promotion_codes: true,
+    ...(params.customerEmail ? { customer_email: params.customerEmail } : {}),
+    line_items: [
+      {
+        price_data: {
+          currency: PAPER_PLAN.currency,
+          product_data: { name: PAPER_PLAN.name, description: PAPER_PLAN.description },
+          unit_amount: PAPER_PLAN.priceInCents,
+          recurring: { interval: PAPER_PLAN.interval },
+        },
+        quantity: 1,
+      },
+    ],
+    subscription_data: { metadata: meta },
+    metadata: meta,
+    success_url: `${params.origin}/members?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${params.origin}/pricing#paper`,
+  });
+  return { url: session.url, sessionId: session.id };
+}
+
+/** The parts of a Stripe subscription the site keeps. */
+export type SubscriptionSnapshot = {
+  id: string;
+  customerId: string | null;
+  status: string;
+  currentPeriodEnd: Date | null;
+  cancelAtPeriodEnd: boolean;
+};
+
+export function snapshotSubscription(sub: any): SubscriptionSnapshot {
+  // Newer Stripe API versions keep the period on the item, older ones on the subscription.
+  const end: number | undefined = sub?.current_period_end ?? sub?.items?.data?.[0]?.current_period_end;
+  return {
+    id: sub.id,
+    customerId: typeof sub.customer === "string" ? sub.customer : sub.customer?.id ?? null,
+    status: sub.status,
+    currentPeriodEnd: end ? new Date(end * 1000) : null,
+    cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
+  };
+}
+
+export async function retrieveSubscription(subscriptionId: string): Promise<SubscriptionSnapshot> {
+  return snapshotSubscription(await getStripe().subscriptions.retrieve(subscriptionId));
+}
+
+/** Cancels at the end of the paid month (true) or undoes that (false). */
+export async function setCancelAtPeriodEnd(subscriptionId: string, cancel: boolean): Promise<SubscriptionSnapshot> {
+  return snapshotSubscription(await getStripe().subscriptions.update(subscriptionId, { cancel_at_period_end: cancel }));
 }

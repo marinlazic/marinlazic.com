@@ -24,6 +24,7 @@ import Speaking from "./pages/Speaking";
 import Library from "./pages/Library";
 import LibraryProgram from "./pages/LibraryProgram";
 import Pricing from "./pages/Pricing";
+import Members from "./pages/Members";
 import { Head } from "./components/Head";
 import { RouteAnalytics } from "./components/RouteAnalytics";
 import Report from "./pages/Report";
@@ -61,6 +62,7 @@ function Routes() {
       <Route path="/recovery-guide" component={RecoveryGuide} />
       <Route path="/speaking" component={Speaking} />
       <Route path="/pricing" component={Pricing} />
+      <Route path="/members" component={Members} />
       <Route path="/library" component={Library} />
       <Route path="/library/:slug" component={LibraryProgram} />
       <Route path="/resources/:slug" component={ResourcePage} />

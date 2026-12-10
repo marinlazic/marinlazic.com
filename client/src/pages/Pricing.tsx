@@ -286,6 +286,14 @@ function OpeningList({ offer, setOffer }: { offer: "paper" | "app"; setOffer: (o
 export default function Pricing() {
   const { track } = useAnalytics();
   const [listOffer, setListOffer] = useState<"paper" | "app">("paper");
+  // Paper subscription: shows a real Subscribe button once it is open (or to
+  // a signed in admin before that, for the test purchase).
+  const paperPlan = trpc.members.plan.useQuery(undefined, { retry: false, staleTime: 60_000 });
+  const paperCheckout = trpc.members.checkout.useMutation({
+    onSuccess: r => {
+      if (r.url) window.location.href = r.url;
+    },
+  });
   const th = "py-3.5 pr-4 border-t border-ink text-left font-heading font-bold text-sm";
   const rowHead = "py-3.5 pr-4 border-t border-line text-left font-medium text-ink";
   const cell = "py-3.5 pr-4 border-t border-line";
@@ -369,16 +377,45 @@ export default function Pricing() {
                         .
                       </p>
                     ) : null}
-                    <a
-                      href={c.href}
-                      onClick={() => {
-                        if (c.id === "paper" || c.id === "app") setListOffer(c.id);
-                        track("cta_click", { button: `pricing_${c.id}` });
-                      }}
-                      className={`ml-btn w-full mt-1.5 ${c.dark ? "ml-btn-dark" : ""}`}
-                    >
-                      {c.cta} <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </a>
+                    {c.id === "paper" && paperPlan.data?.canBuy ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={paperCheckout.isPending}
+                          onClick={() => {
+                            track("cta_click", { button: "pricing_paper_subscribe" });
+                            track("checkout_started", { product: "paper-subscription" });
+                            paperCheckout.mutate();
+                          }}
+                          className="ml-btn ml-btn-dark w-full mt-1.5"
+                        >
+                          {paperCheckout.isPending ? "Opening checkout" : "Subscribe"} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        {paperCheckout.error ? (
+                          <p className="ml-small mt-2" role="alert">
+                            The checkout did not open. Try again in a moment.
+                          </p>
+                        ) : null}
+                        <p className="ml-small mt-3">
+                          Already a member?{" "}
+                          <a href="/members" className="font-medium text-ink underline underline-offset-2">
+                            Sign in
+                          </a>
+                          .
+                        </p>
+                      </>
+                    ) : (
+                      <a
+                        href={c.href}
+                        onClick={() => {
+                          if (c.id === "paper" || c.id === "app") setListOffer(c.id);
+                          track("cta_click", { button: `pricing_${c.id}` });
+                        }}
+                        className={`ml-btn w-full mt-1.5 ${c.dark ? "ml-btn-dark" : ""}`}
+                      >
+                        {c.cta} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </a>
+                    )}
                   </div>
                 </article>
               );

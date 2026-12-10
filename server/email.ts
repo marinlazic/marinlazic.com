@@ -504,6 +504,69 @@ export async function sendPurchaseConfirmationEmail(params: {
   }
 }
 
+// ─── Paper subscription: welcome and sign in link ───────
+export async function sendMemberWelcomeEmail(params: {
+  email: string;
+  name?: string | null;
+  planName: string;
+  amountFormatted: string;
+  loginUrl: string;
+}): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "member_welcome", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "You are in. Your programs are ready",
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        [
+          `Thanks. Your ${params.planName} subscription has started at ${params.amountFormatted} a month.`,
+          "The button below opens your library. Every program is there as a PDF, sorted by goal. Pick one, print it or keep it on your phone, and start.",
+          "The button signs you in on this device. To sign in on another one, go to marinlazic.com/members and enter this email address. You can cancel from the same page at any time.",
+        ],
+        { label: "Open my programs", href: params.loginUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Member welcome failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member welcome failed:", err);
+    return false;
+  }
+}
+
+export async function sendMemberLoginEmail(params: { email: string; name?: string | null; loginUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "member_login", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "Your sign in link",
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        ["Here is your sign in link for the program library. It works for 30 minutes.", "If you did not ask for it, ignore this email."],
+        { label: "Sign in", href: params.loginUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Member login link failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member login link failed:", err);
+    return false;
+  }
+}
+
 // ─── Abandoned assessment reminder ──────────────────────
 export async function sendAssessmentReminderEmail(params: {
   email: string;

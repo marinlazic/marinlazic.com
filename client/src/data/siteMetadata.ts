@@ -348,6 +348,7 @@ export function getPageMeta(url: string): HeadMeta {
     path === "/admin" ||
     path.startsWith("/admin/") ||
     path.startsWith("/payment/") ||
+    path === "/members" ||
     path.startsWith("/report/")
   ) {
     return {

@@ -1,0 +1,96 @@
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { publicProcedure, router } from "./_core/trpc";
+import { PAPER_OPEN, PAPER_PLAN, statusGivesAccess } from "../shared/membership";
+import { createPaperSubscriptionCheckout, retrieveCheckoutSession, setCancelAtPeriodEnd } from "./stripe";
+import { getLatestLeadByEmail } from "./db";
+import { ENV } from "./_core/env";
+import {
+  clearMemberCookie,
+  handleSubscriptionCheckout,
+  libraryForMember,
+  memberFromRequest,
+  requestLoginLink,
+  saveMember,
+  setMemberCookie,
+} from "./members";
+
+function publicMember(m: { email: string; name: string | null; status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean }) {
+  return {
+    email: m.email,
+    name: m.name,
+    status: m.status,
+    access: statusGivesAccess(m.status),
+    currentPeriodEnd: m.currentPeriodEnd,
+    cancelAtPeriodEnd: m.cancelAtPeriodEnd,
+  };
+}
+
+export const membersRouter = router({
+  /** Whether the paper subscription can be bought, and its price. */
+  plan: publicProcedure.query(({ ctx }) => ({
+    open: PAPER_OPEN,
+    // A signed in admin can buy before it opens, for the test purchase.
+    canBuy: PAPER_OPEN || ctx.user?.role === "admin",
+    priceInCents: PAPER_PLAN.priceInCents,
+    currency: PAPER_PLAN.currency,
+  })),
+
+  /** Starts the Stripe checkout and returns its address. */
+  checkout: publicProcedure
+    .input(z.object({ email: z.string().email().max(320).optional() }).optional())
+    .mutation(async ({ ctx, input }) => {
+      if (!PAPER_OPEN && ctx.user?.role !== "admin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: "This subscription is not open yet." });
+      }
+      const lead = input?.email ? await getLatestLeadByEmail(input.email).catch(() => null) : null;
+      const result = await createPaperSubscriptionCheckout({
+        origin: ENV.siteOrigin,
+        customerEmail: input?.email,
+        leadId: lead?.id,
+      });
+      return { url: result.url };
+    }),
+
+  /** Back from Stripe: checks the payment, creates the member and signs them in. */
+  confirm: publicProcedure.input(z.object({ sessionId: z.string().min(10).max(255) })).mutation(async ({ ctx, input }) => {
+    const session: any = await retrieveCheckoutSession(input.sessionId);
+    const paid = session.mode === "subscription" && session.status === "complete" && session.payment_status !== "unpaid";
+    // The address Stripe sends the buyer back to only signs in for a day.
+    const fresh = typeof session.created === "number" && Date.now() / 1000 - session.created < 24 * 3600;
+    if (!paid || !fresh) return { ok: false as const };
+    const member = await handleSubscriptionCheckout(session);
+    if (!member) return { ok: false as const };
+    await setMemberCookie(ctx.req, ctx.res, member.email);
+    return { ok: true as const };
+  }),
+
+  /** The signed in member and the library. Null when not signed in. */
+  me: publicProcedure.query(async ({ ctx }) => {
+    const member = await memberFromRequest(ctx.req);
+    if (!member) return null;
+    const info = publicMember(member);
+    return { ...info, programs: info.access ? await libraryForMember() : [] };
+  }),
+
+  /** Emails a sign in link. Always answers the same, so it never reveals who is a member. */
+  requestLink: publicProcedure.input(z.object({ email: z.string().email().max(320) })).mutation(async ({ ctx, input }) => {
+    const ip = ctx.req.ip || ctx.req.headers["x-forwarded-for"]?.toString() || "unknown";
+    await requestLoginLink(input.email, ip).catch(e => console.warn("[Members] Login link failed:", e));
+    return { ok: true as const };
+  }),
+
+  /** Stops the subscription at the end of the paid month, or undoes that. */
+  setCancel: publicProcedure.input(z.object({ cancel: z.boolean() })).mutation(async ({ ctx, input }) => {
+    const member = await memberFromRequest(ctx.req);
+    if (!member || !member.stripeSubscriptionId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign in first." });
+    const sub = await setCancelAtPeriodEnd(member.stripeSubscriptionId, input.cancel);
+    const saved = await saveMember({ email: member.email, name: member.name, sub });
+    return saved.member ? publicMember(saved.member) : null;
+  }),
+
+  signOut: publicProcedure.mutation(({ ctx }) => {
+    clearMemberCookie(ctx.req, ctx.res);
+    return { ok: true as const };
+  }),
+});
