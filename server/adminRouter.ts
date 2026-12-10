@@ -879,22 +879,37 @@ async function geo(days: number) {
 
 async function visitShapes(days: number) {
   const { since } = windows(days);
-  const rows = await raw<{ ua: string | null; sessions: number; arrived: number; engaged: number }>(sql`
+  const rows = await raw<{ ua: string | null; sessions: number; arrived: number; engaged: number; first_seen: string; last_seen: string; active_days: number; landings: string | null }>(sql`
     with s as (
       select ${analyticsEvents.sessionId} as session_id,
              max(${analyticsEvents.userAgent}) as ua,
              bool_or(coalesce(${analyticsEvents.referrer}, '') <> '' or coalesce(${analyticsEvents.eventData}, '') like '%"utm_source"%') as arrived,
              count(*) filter (where ${analyticsEvents.eventType} = 'page_view') as views,
              count(*) filter (where ${analyticsEvents.eventType} <> 'page_view'
-               and not (${analyticsEvents.eventType} = 'section_view' and coalesce(${analyticsEvents.eventData}, '') like '%"section":"hero"%')) as actions
+               and not (${analyticsEvents.eventType} = 'section_view' and coalesce(${analyticsEvents.eventData}, '') like '%"section":"hero"%')) as actions,
+             min(${analyticsEvents.createdAt}) as first_at,
+             (array_agg(${EV_JSON} ->> 'path' order by ${analyticsEvents.createdAt}) filter (where ${analyticsEvents.eventType} = 'page_view'))[1] as landing
       from ${analyticsEvents}
       where ${analyticsEvents.createdAt} >= ${since} and ${HUMAN_EVENT} and ${analyticsEvents.sessionId} is not null
       group by ${analyticsEvents.sessionId}
       having count(*) filter (where ${analyticsEvents.eventType} = 'page_view') > 0
     )
-    select ua, count(*) as sessions, count(*) filter (where arrived) as arrived, count(*) filter (where views > 1 or actions > 0) as engaged
-    from s group by ua order by count(*) desc limit 80`);
-  return rows.map(r => ({ ua: r.ua ?? "", sessions: n(r.sessions), arrived: n(r.arrived), engaged: n(r.engaged) }));
+    select s.ua, count(*) as sessions, count(*) filter (where s.arrived) as arrived, count(*) filter (where s.views > 1 or s.actions > 0) as engaged,
+           min(s.first_at) as first_seen, max(s.first_at) as last_seen, count(distinct date_trunc('day', s.first_at)) as active_days,
+           (select string_agg(x.landing || ' x' || x.c, ', ') from (
+              select coalesce(s2.landing, '/') as landing, count(*) as c from s s2 where s2.ua is not distinct from s.ua
+              group by 1 order by count(*) desc limit 5) x) as landings
+    from s group by s.ua order by count(*) desc limit 80`);
+  return rows.map(r => ({
+    ua: r.ua ?? "",
+    sessions: n(r.sessions),
+    arrived: n(r.arrived),
+    engaged: n(r.engaged),
+    firstSeen: r.first_seen ? new Date(r.first_seen).toISOString() : null,
+    lastSeen: r.last_seen ? new Date(r.last_seen).toISOString() : null,
+    activeDays: n(r.active_days),
+    landings: r.landings ?? "",
+  }));
 }
 
 const daysInput = z.object({ days: z.number().int().min(1).max(365).default(30) }).optional();
