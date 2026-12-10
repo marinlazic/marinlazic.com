@@ -6,6 +6,7 @@ const ROWS = [
   { label: "Performance Assessment", note: "Free", href: "/assessment" },
   { label: "Program library", note: `${PROGRAMS.length} programs`, href: "/library" },
   { label: "Coaching", note: "Apply", href: "/apply" },
+  { label: "Pricing", note: "Four ways in", href: "/pricing" },
   { label: "Corporate", note: "For teams", href: "/corporate-health-performance" },
   { label: "Resources", note: "Guides", href: "/resources" },
   { label: "Insights", note: "Articles", href: "/insights" },

@@ -18,7 +18,10 @@ export const NAV_RIGHT = [
 ];
 
 // Shown in the menu on small screens only. The footer carries it on wide screens.
-const NAV_MORE = [{ label: "Insights", href: "/insights" }];
+const NAV_MORE = [
+  { label: "Pricing", href: "/pricing" },
+  { label: "Insights", href: "/insights" },
+];
 
 export function SiteNav() {
   const [open, setOpen] = useState(false);

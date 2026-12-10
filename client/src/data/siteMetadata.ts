@@ -125,6 +125,16 @@ export const PUBLIC_PAGES: Record<string, Page> = {
     label: "Program library",
     modified: "2026-10-25",
   },
+  "/pricing": {
+    title: "Pricing | Marin Lazic",
+    description:
+      "Four ways to train with Marin Lazic: programs on paper, programs in the Bridge app, 1:1 coaching at $1,500 a month and programs for teams. Prices in Australian dollars.",
+    socialTitle: "Pricing | Marin Lazic",
+    socialDescription:
+      "Four ways to train with Marin Lazic, with the price of each. Paper, app, 1:1 coaching and teams.",
+    label: "Pricing",
+    modified: "2026-12-10",
+  },
   "/apply": {
     title: "Apply for Executive Performance Coaching | Marin Lazic",
     description:
@@ -455,6 +465,7 @@ export function getPageMeta(url: string): HeadMeta {
       "/about",
       "/privacy",
       "/library",
+      "/pricing",
       "/resources",
       "/recovery-guide",
       "/speaking",

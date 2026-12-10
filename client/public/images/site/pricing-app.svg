@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+  <defs>
+    <pattern id="d" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.5" fill="#cfc4b1"/>
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="696" height="800" fill="#fbf6e8"/>
+  <rect x="0" y="0" width="696" height="800" fill="url(#d)"/>
+  <rect x="696" y="0" width="504" height="800" fill="#8fb3e2"/>
+  <rect x="312" y="96" width="576" height="608" fill="#efe6d8" stroke="#1f1e1c" stroke-width="2.5"/>
+  <g fill="#efe6d8" stroke="#1f1e1c" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="490" y="160" width="220" height="480" rx="32" stroke-width="6"/>
+    <g stroke-width="3">
+      <path d="M574 194H626" fill="none"/>
+      <rect x="522" y="258" width="28" height="28" rx="4"/>
+      <rect x="522" y="322" width="28" height="28" rx="4"/>
+      <rect x="522" y="386" width="28" height="28" rx="4"/>
+      <rect x="522" y="450" width="28" height="28" rx="4"/>
+      <path d="M572 272H678M572 336H678M572 400H650M572 464H678" fill="none"/>
+      <rect x="522" y="548" width="156" height="46" rx="10"/>
+    </g>
+  </g>
+  <circle cx="536" cy="272" r="7" fill="#ff5a36"/>
+</svg>

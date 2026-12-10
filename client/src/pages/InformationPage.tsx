@@ -1,6 +1,7 @@
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { WordTile } from "@/components/WordTile";
 import { SiteNav } from "@/components/site/SiteNav";
+import { COACHING_PRICE } from "@/data/pricing";
 import { useLocation } from "wouter";
 import {
   resourcePhoto,
@@ -165,7 +166,7 @@ export const informationPages: Record<string, InformationPageConfig> = {
         heading: "One to one coaching",
         content: [
           "This is one to one health and performance coaching for executives who want a clear training and recovery plan that fits the reality of work and life.",
-          "Coaching is a monthly commitment with a minimum of three months. Pricing is shared after you apply. The programme is agreed after an application, so the scope is appropriate for the person and their context.",
+          "Coaching is $1,500 a month in Australian dollars, with a minimum of three months. The programme is agreed after an application, so the scope is appropriate for the person and their context.",
         ],
       },
       {
@@ -622,7 +623,13 @@ function CoachingMagazine({ page }: { page: InformationPageConfig }) {
                   {page.cta.label}
                 </a>
               )}
-              <p className="ml-small mt-4">Monthly. Three month minimum. Pricing is shared after you apply.</p>
+              <p className="ml-small mt-4">
+                {COACHING_PRICE}. Three month minimum.{" "}
+                <a href="/pricing" className="underline underline-offset-2 hover:text-ink transition-colors">
+                  See pricing
+                </a>
+                .
+              </p>
             </div>
             <figure className="lg:col-span-5">
               <img
@@ -804,7 +811,13 @@ function CoachingMagazine({ page }: { page: InformationPageConfig }) {
                   {page.cta.label}
                 </a>
               )}
-              <p className="ml-small mt-4">Monthly. Three month minimum. Pricing is shared after you apply.</p>
+              <p className="ml-small mt-4">
+                {COACHING_PRICE}. Three month minimum.{" "}
+                <a href="/pricing" className="underline underline-offset-2 hover:text-ink transition-colors">
+                  See pricing
+                </a>
+                .
+              </p>
               {legal && <p className="ml-small mt-7">{legal}</p>}
             </div>
           </section>
