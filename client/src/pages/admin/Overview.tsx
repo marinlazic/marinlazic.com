@@ -28,7 +28,8 @@ export function Overview({ days, setDays, openContact }: { days: number; setDays
         <div className="text-xs text-black/50 space-y-1">
           <p>Compared with the previous {days} days.</p>
           <p>
-            Left out: {fmtInt(data.leftOut.ownVisits)} of your own visits and {fmtInt(data.leftOut.testEntries)} test{" "}
+            Left out: {fmtInt(data.leftOut.ownVisits)} of your own visits, {fmtInt(data.leftOut.automatedVisits)} automatic visits
+            (scripts and crawlers that look like a browser) and {fmtInt(data.leftOut.testEntries)} test{" "}
             {data.leftOut.testEntries === 1 ? "entry" : "entries"}.
             {data.leftOut.estimated ? " Before 10 Dec 2026 your visits are an estimate: direct visits from Chrome on a Mac." : ""}
           </p>

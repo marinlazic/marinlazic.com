@@ -66,7 +66,7 @@ const enquiryWhere = sql`(${leads.source} IS NULL OR (${leads.source} NOT LIKE '
 
 // event_data is JSON written by the site's tracker. Guard the cast so one odd
 // row can never break a whole query.
-import { HUMAN_EVENT, OWNER_MARK_SINCE, OWN_VISIT_EVENT } from "./botFilter";
+import { AUTOMATED_VISIT_EVENT, HUMAN_EVENT, OWNER_MARK_SINCE, OWN_VISIT_EVENT } from "./botFilter";
 import { EMAIL_SHAPE_SQL_REGEX, TEST_EMAIL_SQL_REGEX, withoutPlusTag } from "../shared/testData";
 
 /**
@@ -236,6 +236,9 @@ async function overview(days: number) {
   const [ownVisits] = await raw<{ c: number }>(sql`
     select count(distinct ${analyticsEvents.sessionId}) as c from ${analyticsEvents}
     where ${analyticsEvents.eventType} = 'page_view' and ${analyticsEvents.createdAt} >= ${since} and ${OWN_VISIT_EVENT}`);
+  const [automatedVisits] = await raw<{ c: number }>(sql`
+    select count(distinct ${analyticsEvents.sessionId}) as c from ${analyticsEvents}
+    where ${analyticsEvents.eventType} = 'page_view' and ${analyticsEvents.createdAt} >= ${since} and ${AUTOMATED_VISIT_EVENT}`);
   const testEntries =
     (await countTable(leads, leads.createdAt, since, undefined, notRealPerson(leads.email))) +
     (await countTable(assessmentProgress, assessmentProgress.createdAt, since, undefined, notRealPerson(assessmentProgress.email))) +
@@ -244,7 +247,7 @@ async function overview(days: number) {
   return {
     period: { days, since: since.toISOString(), now: now.toISOString() },
     kpis: { visitors, pageViews, assessmentsStarted, assessmentsCompleted, enquiries, applications: applicationsCount, purchases, revenueCents, guideSignups },
-    leftOut: { ownVisits: n(ownVisits?.c), testEntries, markSince: OWNER_MARK_SINCE.toISOString(), estimated: since < OWNER_MARK_SINCE },
+    leftOut: { ownVisits: n(ownVisits?.c), automatedVisits: n(automatedVisits?.c), testEntries, markSince: OWNER_MARK_SINCE.toISOString(), estimated: since < OWNER_MARK_SINCE },
     daily,
     funnel,
     followUps,

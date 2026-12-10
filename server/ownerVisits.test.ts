@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hasOwnerCookie, isOwnerRequest, markOwnerEvent } from "./ownerVisits";
-import { OWNER_GUESS_UA_RE, OWNER_MARK, OWNER_MARK_SINCE, looksLikeOwnerBeforeMark } from "./botFilter";
+import { CHROME_BASE_DATE, CHROME_BASE_VERSION, OWNER_GUESS_UA_RE, OWNER_MARK, OWNER_MARK_SINCE, looksAutomated, looksLikeOwnerBeforeMark, oldestExpectedChrome } from "./botFilter";
 import { EMAIL_SHAPE_SQL_REGEX, TEST_EMAIL_PATTERN, TEST_EMAIL_SQL_REGEX, isRealPersonEmail, withoutPlusTag } from "../shared/testData";
 
 const MAC_CHROME =
@@ -115,5 +115,51 @@ describe("real person rule for dashboard counts", () => {
     const shape = new RegExp(EMAIL_SHAPE_SQL_REGEX.replace(/\[:space:\]/g, "\\s"));
     for (const value of ["jacob@example.com", "a.b+c@d.co"]) expect(shape.test(value)).toBe(true);
     for (const value of ["notanemail", "Test entry", "a@b", "a b@c.com", ""]) expect(shape.test(value)).toBe(false);
+  });
+});
+
+describe("automatic visits that look like a browser", () => {
+  const today = new Date(CHROME_BASE_DATE.getTime() + 3_600_000);
+  const win = (version: string) =>
+    `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version} Safari/537.36`;
+  const direct = { referrer: "", eventData: '{"path":"/"}' };
+
+  it("expects Chrome to move on one version every four weeks", () => {
+    expect(oldestExpectedChrome(today)).toBe(CHROME_BASE_VERSION - 2);
+    expect(oldestExpectedChrome(new Date(today.getTime() + 29 * 86_400_000))).toBe(CHROME_BASE_VERSION - 1);
+    expect(oldestExpectedChrome(new Date(today.getTime() - 21 * 86_400_000))).toBe(CHROME_BASE_VERSION - 3);
+  });
+
+  it("leaves out a direct visit from an out of date desktop Chrome", () => {
+    expect(looksAutomated({ createdAt: today, userAgent: win("146.0.0.0"), ...direct })).toBe(true);
+    expect(looksAutomated({ createdAt: today, userAgent: win("154.0.0.0"), ...direct })).toBe(true);
+    expect(looksAutomated({ createdAt: new Date("2026-11-20T00:00:00Z"), userAgent: win("154.0.0.0"), ...direct })).toBe(true);
+  });
+
+  it("leaves out a desktop Chrome that reports a full build number", () => {
+    expect(looksAutomated({ createdAt: today, userAgent: win("99.0.4844.51"), ...direct })).toBe(true);
+    expect(looksAutomated({ createdAt: today, userAgent: win("158.0.7000.12"), ...direct })).toBe(true);
+  });
+
+  it("keeps a current desktop Chrome, and one that is a version or two behind", () => {
+    expect(looksAutomated({ createdAt: today, userAgent: win("158.0.0.0"), ...direct })).toBe(false);
+    expect(looksAutomated({ createdAt: today, userAgent: win("157.0.0.0"), ...direct })).toBe(false);
+    expect(looksAutomated({ createdAt: today, userAgent: win("156.0.0.0"), ...direct })).toBe(false);
+    expect(looksAutomated({ createdAt: today, userAgent: win("158.0.0.0") + " Edg/158.0.0.0", ...direct })).toBe(false);
+  });
+
+  it("keeps anyone who arrived from somewhere, however old the browser", () => {
+    expect(looksAutomated({ createdAt: today, userAgent: win("146.0.0.0"), referrer: "https://www.google.com/", eventData: "{}" })).toBe(false);
+    expect(looksAutomated({ createdAt: today, userAgent: win("99.0.4844.51"), referrer: "", eventData: '{"utm_source":"ig"}' })).toBe(false);
+  });
+
+  it("never judges phones, app browsers, Safari or Firefox", () => {
+    const instagramAndroid =
+      "Mozilla/5.0 (Linux; Android 14; SM-S918B Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36 Instagram 359.0.0.59.89 Android";
+    const firefox = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0";
+    const safari = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15";
+    for (const userAgent of [IPHONE, instagramAndroid, firefox, safari, "", null]) {
+      expect(looksAutomated({ createdAt: today, userAgent, ...direct })).toBe(false);
+    }
   });
 });

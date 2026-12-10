@@ -64,16 +64,79 @@ export function looksLikeOwnerBeforeMark(row: {
   );
 }
 
+/**
+ * Automatic visitors that send an ordinary browser string.
+ *
+ * The 10 Dec 2026 check found 216 of 297 "visitors" in 30 days were Chrome on
+ * Windows that never arrived from anywhere: 106 on one version twelve releases
+ * old that loaded the home page about five times a day, 40 on Chrome 99. Real
+ * Chrome updates itself within days and reports its version as N.0.0.0, so a
+ * desktop Chrome that is well behind, or that reports a full build number, is
+ * a script or a crawler. The rule only ever applies to a direct visit: anyone
+ * who arrives from a search, a post or a tagged link is counted, whatever the
+ * browser.
+ *
+ * Chrome ships a new version about every four weeks. CHROME_BASE_VERSION was
+ * the current one on CHROME_BASE_DATE, and the expected version moves on from
+ * there. If the counts ever look too low, check these two against a current
+ * Chrome first.
+ */
+export const CHROME_BASE_VERSION = 158;
+export const CHROME_BASE_DATE = new Date("2026-12-10T00:00:00Z");
+/** How many versions behind a real person's Chrome may be. */
+export const CHROME_ALLOWED_LAG = 2;
+const FOUR_WEEKS_S = 28 * 86_400;
+
+const DESKTOP_RE = /Windows NT|Macintosh|X11/;
+const CHROME_REDUCED_RE = /Chrome\/[0-9]+\.0\.0\.0( |$)/;
+
+/** The oldest desktop Chrome a real direct visitor is expected to have at this moment. */
+export function oldestExpectedChrome(at: Date): number {
+  const versionsSinceBase = Math.floor((at.getTime() - CHROME_BASE_DATE.getTime()) / 1000 / FOUR_WEEKS_S);
+  return CHROME_BASE_VERSION - CHROME_ALLOWED_LAG + versionsSinceBase;
+}
+
+/** The same test as AUTOMATED_GUESS_EVENT, for unit tests and for reading one row in Node. */
+export function looksAutomated(row: {
+  createdAt: Date;
+  userAgent?: string | null;
+  referrer?: string | null;
+  eventData?: string | null;
+}): boolean {
+  const ua = row.userAgent ?? "";
+  if (!DESKTOP_RE.test(ua) || /Mobile/.test(ua)) return false;
+  if ((row.referrer ?? "") || (row.eventData ?? "").includes('"utm_source"')) return false;
+  const major = /Chrome\/([0-9]{1,4})/.exec(ua);
+  if (!major) return false;
+  return !CHROME_REDUCED_RE.test(ua) || Number(major[1]) < oldestExpectedChrome(row.createdAt);
+}
+
 const NOT_BOT = sql`(${analyticsEvents.userAgent} is null or ${analyticsEvents.userAgent} !~* ${BOT_UA_PATTERN})`;
+
+const DIRECT_VISIT = sql`(coalesce(${analyticsEvents.referrer}, '') = '' and coalesce(${analyticsEvents.eventData}, '') not like '%"utm_source"%')`;
 
 /** Events that carry the owner mark. */
 export const OWNER_EVENT = sql`(coalesce(${analyticsEvents.eventData}, '') like ${"%" + OWNER_MARK + "%"})`;
 
 /** Events from before the mark that look like Marin's own. */
-export const OWNER_GUESS_EVENT = sql`(${analyticsEvents.createdAt} < ${OWNER_MARK_SINCE} and coalesce(${analyticsEvents.userAgent}, '') ~ ${OWNER_GUESS_UA_PATTERN} and coalesce(${analyticsEvents.referrer}, '') = '' and coalesce(${analyticsEvents.eventData}, '') not like '%"utm_source"%')`;
+export const OWNER_GUESS_EVENT = sql`(${analyticsEvents.createdAt} < ${OWNER_MARK_SINCE} and coalesce(${analyticsEvents.userAgent}, '') ~ ${OWNER_GUESS_UA_PATTERN} and ${DIRECT_VISIT})`;
 
-/** Not a robot, but Marin's own: what the dashboard reports as "left out". */
+const OLDEST_EXPECTED_CHROME = sql`(${sql.raw(String(CHROME_BASE_VERSION - CHROME_ALLOWED_LAG))} + floor(extract(epoch from (${analyticsEvents.createdAt} - timestamptz '${sql.raw(CHROME_BASE_DATE.toISOString())}')) / ${sql.raw(String(FOUR_WEEKS_S))}))`;
+
+/** A direct visit from a desktop Chrome that is out of date or reports a full build number. */
+export const AUTOMATED_GUESS_EVENT = sql`(coalesce(
+  ${analyticsEvents.userAgent} ~ 'Windows NT|Macintosh|X11' and ${analyticsEvents.userAgent} !~ 'Mobile'
+  and ${DIRECT_VISIT}
+  and ${analyticsEvents.userAgent} ~ 'Chrome/[0-9]'
+  and (${analyticsEvents.userAgent} !~ 'Chrome/[0-9]+\\.0\\.0\\.0( |$)'
+       or (substring(${analyticsEvents.userAgent} from 'Chrome/([0-9]{1,4})'))::int < ${OLDEST_EXPECTED_CHROME}),
+  false))`;
+
+/** Not a known robot, but Marin's own: the first figure in the dashboard's "left out" line. */
 export const OWN_VISIT_EVENT = sql`(${NOT_BOT} and (${OWNER_EVENT} or ${OWNER_GUESS_EVENT}))`;
 
-/** Drop crawlers, the smoke test and Marin's own visits from a query over analytics_events. */
-export const HUMAN_EVENT = sql`(${NOT_BOT} and not ${OWNER_EVENT} and not ${OWNER_GUESS_EVENT})`;
+/** Not a known robot and not Marin, but automatic all the same: the second figure. */
+export const AUTOMATED_VISIT_EVENT = sql`(${NOT_BOT} and not ${OWNER_EVENT} and not ${OWNER_GUESS_EVENT} and ${AUTOMATED_GUESS_EVENT})`;
+
+/** Drop crawlers, the smoke test, Marin's own visits and automatic visits from a query over analytics_events. */
+export const HUMAN_EVENT = sql`(${NOT_BOT} and not ${OWNER_EVENT} and not ${OWNER_GUESS_EVENT} and not ${AUTOMATED_GUESS_EVENT})`;
