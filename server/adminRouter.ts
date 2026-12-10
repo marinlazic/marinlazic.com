@@ -66,7 +66,19 @@ const enquiryWhere = sql`(${leads.source} IS NULL OR (${leads.source} NOT LIKE '
 
 // event_data is JSON written by the site's tracker. Guard the cast so one odd
 // row can never break a whole query.
-import { HUMAN_EVENT } from "./botFilter";
+import { HUMAN_EVENT, OWNER_MARK_SINCE, OWN_VISIT_EVENT } from "./botFilter";
+import { EMAIL_SHAPE_SQL_REGEX, TEST_EMAIL_SQL_REGEX, withoutPlusTag } from "../shared/testData";
+
+/**
+ * SQL for "a real outside person made this row". Mirrors isRealPersonEmail in
+ * shared/testData.ts: shaped like an email, not a test address, not the
+ * owner's own address. Counts and charts use it; nothing is deleted by it.
+ */
+function realPerson(emailCol: unknown) {
+  const owner = ENV.ownerEmail ? withoutPlusTag(ENV.ownerEmail) : "";
+  return sql`(trim(${emailCol}) ~ ${EMAIL_SHAPE_SQL_REGEX} and ${emailCol} !~* ${TEST_EMAIL_SQL_REGEX} and regexp_replace(lower(trim(${emailCol})), '\\+[^@]*@', '@') <> ${owner})`;
+}
+const notRealPerson = (emailCol: unknown) => sql`(not coalesce(${realPerson(emailCol)}, false))`;
 
 const EV_JSON = sql`CASE WHEN ${analyticsEvents.eventData} LIKE '{%' THEN ${analyticsEvents.eventData}::jsonb ELSE '{}'::jsonb END`;
 
@@ -117,16 +129,16 @@ async function overview(days: number) {
     await Promise.all([
       kpi((s, u) => countEvents("page_view", s, u, true)),
       kpi((s, u) => countEvents("page_view", s, u)),
-      kpi((s, u) => countTable(assessmentProgress, assessmentProgress.createdAt, s, u)),
-      kpi((s, u) => countTable(assessmentProgress, assessmentProgress.createdAt, s, u, eq(assessmentProgress.completed, true))),
-      kpi((s, u) => countTable(leads, leads.createdAt, s, u, enquiryWhere)),
-      kpi((s, u) => countTable(applications, applications.createdAt, s, u)),
-      kpi((s, u) => countTable(leads, leads.paidAt, s, u)),
+      kpi((s, u) => countTable(assessmentProgress, assessmentProgress.createdAt, s, u, realPerson(assessmentProgress.email))),
+      kpi((s, u) => countTable(assessmentProgress, assessmentProgress.createdAt, s, u, and(eq(assessmentProgress.completed, true), realPerson(assessmentProgress.email)))),
+      kpi((s, u) => countTable(leads, leads.createdAt, s, u, and(enquiryWhere, realPerson(leads.email)))),
+      kpi((s, u) => countTable(applications, applications.createdAt, s, u, realPerson(applications.email))),
+      kpi((s, u) => countTable(leads, leads.paidAt, s, u, realPerson(leads.email))),
       kpi((s, u) => countEvents("guide_signup", s, u)),
     ]);
 
   const revenue = async (s: Date, u?: Date) => {
-    const parts = [gte(leads.paidAt, s)];
+    const parts = [gte(leads.paidAt, s), realPerson(leads.email)];
     if (u) parts.push(lt(leads.paidAt, u));
     const [row] = await d.select({ c: sql<number>`coalesce(sum(${leads.amountCents}), 0)` }).from(leads).where(and(...parts));
     return n(row?.c);
@@ -148,7 +160,7 @@ async function overview(days: number) {
   const dailyLeads = await d
     .select({ date: leadDay.as("date"), c: sql<number>`count(*)` })
     .from(leads)
-    .where(gte(leads.createdAt, since))
+    .where(and(gte(leads.createdAt, since), realPerson(leads.email)))
     .groupBy(leadDay);
   const progDay = sql<string>`to_char(${assessmentProgress.createdAt} at time zone 'UTC', 'YYYY-MM-DD')`;
   const dailyAssessments = await d
@@ -158,7 +170,7 @@ async function overview(days: number) {
       completed: sql<number>`count(*) filter (where ${assessmentProgress.completed})`,
     })
     .from(assessmentProgress)
-    .where(gte(assessmentProgress.createdAt, since))
+    .where(and(gte(assessmentProgress.createdAt, since), realPerson(assessmentProgress.email)))
     .groupBy(progDay);
 
   const byDate = <T extends { date: string }>(rows: T[]) => new Map(rows.map(r => [r.date, r]));
@@ -206,19 +218,33 @@ async function overview(days: number) {
     select * from (
       select 'lead' as kind, l.name, l.email, l.source as detail, l.created_at as at, l.id as lead_id from ${leads} l
         where coalesce(l.source, '') not like 'performance-assessment%' and coalesce(l.source, '') not in ('coaching-application', 'stripe-purchase')
+          and ${realPerson(sql.raw("l.email"))}
       union all
       select 'application', a.name, a.email, a.q1_90day_goal, a.created_at, null from ${applications} a
+        where ${realPerson(sql.raw("a.email"))}
       union all
       select case when p.completed then 'assessment_completed' else 'assessment_started' end, p.name, p.email,
         (p.answered_count::text || '/' || p.total_questions::text), coalesce(p.last_activity_at, p.created_at), null
         from ${assessmentProgress} p
+        where ${realPerson(sql.raw("p.email"))}
       union all
       select 'purchase', l.name, l.email, l.product, l.paid_at, l.id from ${leads} l where l.paid_at is not null
+        and ${realPerson(sql.raw("l.email"))}
     ) x order by at desc nulls last limit 25`);
+
+  // What the numbers above leave out, so the page can say so.
+  const [ownVisits] = await raw<{ c: number }>(sql`
+    select count(distinct ${analyticsEvents.sessionId}) as c from ${analyticsEvents}
+    where ${analyticsEvents.eventType} = 'page_view' and ${analyticsEvents.createdAt} >= ${since} and ${OWN_VISIT_EVENT}`);
+  const testEntries =
+    (await countTable(leads, leads.createdAt, since, undefined, notRealPerson(leads.email))) +
+    (await countTable(assessmentProgress, assessmentProgress.createdAt, since, undefined, notRealPerson(assessmentProgress.email))) +
+    (await countTable(applications, applications.createdAt, since, undefined, notRealPerson(applications.email)));
 
   return {
     period: { days, since: since.toISOString(), now: now.toISOString() },
     kpis: { visitors, pageViews, assessmentsStarted, assessmentsCompleted, enquiries, applications: applicationsCount, purchases, revenueCents, guideSignups },
+    leftOut: { ownVisits: n(ownVisits?.c), testEntries, markSince: OWNER_MARK_SINCE.toISOString(), estimated: since < OWNER_MARK_SINCE },
     daily,
     funnel,
     followUps,
@@ -560,7 +586,7 @@ async function assessments(days: number) {
   const rows = await d
     .select({ id: assessmentProgress.id, email: assessmentProgress.email, name: assessmentProgress.name, answers: assessmentProgress.answers, completed: assessmentProgress.completed, answeredCount: assessmentProgress.answeredCount, totalQuestions: assessmentProgress.totalQuestions, createdAt: assessmentProgress.createdAt, lastActivityAt: assessmentProgress.lastActivityAt, utmSource: assessmentProgress.utmSource })
     .from(assessmentProgress)
-    .where(gte(assessmentProgress.createdAt, since))
+    .where(and(gte(assessmentProgress.createdAt, since), realPerson(assessmentProgress.email)))
     .orderBy(desc(assessmentProgress.createdAt));
 
   // Progress rows hold the answers saved while the person was mid way. The
