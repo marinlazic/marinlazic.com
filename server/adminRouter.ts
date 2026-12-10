@@ -583,6 +583,58 @@ async function contactDetail(id: number) {
 
 // ─── Assessments ───────────────────────────────────────────────────────────
 
+/**
+ * The steps before the email, where there is no progress row to count. Read
+ * from the tracker's events, one browser session at a time. A session that
+ * answered on the home page is a home start; every other one is a quiz page
+ * start. The tap first start went live on 17 Nov 2026, so older data has no
+ * question taps.
+ */
+async function openingSteps(since: Date) {
+  const [r] = await raw<Record<string, number>>(sql`
+    with s as (
+      select ${analyticsEvents.sessionId} as session_id,
+        bool_or(${analyticsEvents.eventType} = 'page_view' and ${EV_JSON} ->> 'path' = '/assessment') as saw_quiz,
+        bool_or(${analyticsEvents.eventType} = 'page_view' and ${EV_JSON} ->> 'path' = '/') as saw_home,
+        bool_or(${analyticsEvents.eventType} = 'quick_start_answer' and ${EV_JSON} ->> 'placement' = 'home') as home_start,
+        bool_or(${analyticsEvents.eventType} = 'quick_start_answer' and ${EV_JSON} ->> 'step' = '1') as q1,
+        bool_or(${analyticsEvents.eventType} = 'quick_start_answer' and ${EV_JSON} ->> 'step' = '2') as q2,
+        bool_or(${analyticsEvents.eventType} = 'quick_start_answer' and ${EV_JSON} ->> 'step' = '3') as q3,
+        bool_or(${analyticsEvents.eventType} = 'assessment_question' and ${EV_JSON} ->> 'questionId' = 'name') as gave_name,
+        bool_or(${analyticsEvents.eventType} = 'assessment_question' and ${EV_JSON} ->> 'questionId' = 'email') as gave_email,
+        bool_or(${analyticsEvents.eventType} = 'assessment_completed') as finished
+      from ${analyticsEvents}
+      where ${analyticsEvents.createdAt} >= ${since} and ${HUMAN_EVENT} and ${analyticsEvents.sessionId} is not null
+      group by ${analyticsEvents.sessionId}
+    )
+    select
+      count(*) filter (where saw_quiz and not home_start) as quiz_saw,
+      count(*) filter (where q1 and not home_start) as quiz_q1,
+      count(*) filter (where q2 and not home_start) as quiz_q2,
+      count(*) filter (where q3 and not home_start) as quiz_q3,
+      count(*) filter (where gave_name and not home_start) as quiz_name,
+      count(*) filter (where gave_email and not home_start) as quiz_email,
+      count(*) filter (where finished and not home_start) as quiz_finished,
+      count(*) filter (where saw_home) as home_saw,
+      count(*) filter (where q1 and home_start) as home_q1,
+      count(*) filter (where q2 and home_start) as home_q2,
+      count(*) filter (where q3 and home_start) as home_q3,
+      count(*) filter (where gave_name and home_start) as home_name,
+      count(*) filter (where gave_email and home_start) as home_email,
+      count(*) filter (where finished and home_start) as home_finished
+    from s`);
+  const steps: Array<[string, string]> = [
+    ["saw", "Saw the first question"],
+    ["q1", "Answered question 1, role"],
+    ["q2", "Answered question 2, goal"],
+    ["q3", "Answered question 3, age"],
+    ["name", "Gave a first name"],
+    ["email", "Gave an email"],
+    ["finished", "Finished"],
+  ];
+  return steps.map(([key, label]) => ({ key, label, quiz: n(r?.[`quiz_${key}`]), home: n(r?.[`home_${key}`]) }));
+}
+
 async function assessments(days: number) {
   const { since } = windows(days);
   const d = await db();
@@ -670,6 +722,7 @@ async function assessments(days: number) {
     goals: tally("primary-goal"),
     commitment: tally("commitment"),
     occupations: tally("occupation"),
+    opening: await openingSteps(since),
     dropOff,
     recent: rows.slice(0, 30).map(r => ({
       id: r.id,
