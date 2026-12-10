@@ -10,6 +10,7 @@ import { useAnalytics } from "@/hooks/useAnalytics";
 import { Breadcrumbs, Navigation } from "./InformationPage";
 
 
+import { ConsentNote } from "@/components/ConsentNote";
 const FACTS = [
   { big: "Paris 2024", small: "Olympic Games" },
   { big: "2023 to 2025", small: "World Championships" },
@@ -362,6 +363,7 @@ export default function Speaking() {
                           {error}
                         </div>
                       )}
+                      <ConsentNote />
                     </form>
                   )}
                 </div>

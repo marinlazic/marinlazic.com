@@ -14,6 +14,7 @@ import { OFFERS, offerPrice, type OfferId } from "@/data/pricing";
 import { Navigation } from "./InformationPage";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
+import { ConsentNote } from "@/components/ConsentNote";
 const programPrices = PROGRAMS.map(p => p.price);
 const ONE_PROGRAM = `$${Math.min(...programPrices)} to $${Math.max(...programPrices)}`;
 
@@ -214,6 +215,7 @@ function OpeningList({ offer, setOffer }: { offer: "paper" | "app"; setOffer: (o
                   {error}
                 </div>
               )}
+              <ConsentNote />
             </form>
           )}
         </div>

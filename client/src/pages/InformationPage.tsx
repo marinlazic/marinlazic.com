@@ -68,7 +68,7 @@ export const informationPages: Record<string, InformationPageConfig> = {
       {
         heading: "Why I collect it",
         content: [
-          "To work out your score and write your report. To send you what you asked for. To reply to you. To send my weekly email if you signed up for it. To see which pages and emails are working.",
+          "To work out your score and write your report. To send you what you asked for. To reply to you. To follow up on what you asked for, and to send my weekly email. Every form says so before you send it, and every email has an unsubscribe link. To see which pages and emails are working.",
         ],
       },
       {
@@ -101,7 +101,7 @@ export const informationPages: Record<string, InformationPageConfig> = {
       },
       {
         heading: "Changes",
-        content: ["Last updated 18 November 2026."],
+        content: ["Last updated 10 December 2026."],
       },
     ],
   },

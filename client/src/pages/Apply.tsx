@@ -10,6 +10,7 @@ import { Loader2 } from "lucide-react";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Breadcrumbs, Navigation } from "./InformationPage";
 
+import { ConsentNote } from "@/components/ConsentNote";
 const H1 =
   "font-heading font-bold text-[46px] leading-[0.98] tracking-[-0.035em] sm:text-7xl lg:text-[92px] lg:leading-[0.94]";
 const STANDFIRST =
@@ -393,6 +394,7 @@ export default function Apply() {
             I read every application myself and reply by email. No sales call. If coaching is not right for you, I
             will tell you straight.
           </p>
+          <ConsentNote />
         </form>
       </section>
 

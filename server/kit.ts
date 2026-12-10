@@ -8,6 +8,7 @@
 import { waitUntil } from "@vercel/functions";
 import { ENV } from "./_core/env";
 import { isTestEmail } from "../shared/testData";
+import { CONSENT_VERSION } from "../shared/consent";
 
 const KIT_BASE = "https://api.kit.com/v4";
 
@@ -28,6 +29,55 @@ export const KIT_TAGS = {
   speakingEnquiry: "speaking_enquiry",
   recoveryGuide: "Recovery Guide Subscribers",
 } as const;
+
+/**
+ * One bucket per form. Every email the site sends to Kit gets the tag of the
+ * form it came from, so each source can be followed up on its own in Kit
+ * (a segment or automation per tag). The stage tags above still say how far
+ * the person has gone: started, completed, applied, bought.
+ */
+export const KIT_SOURCE_TAGS = {
+  assessment: "source-assessment",
+  recoveryGuide: "source-recovery-guide",
+  application: "source-application",
+  customProgram: "source-custom-program",
+  contact: "source-contact",
+  corporate: "source-corporate",
+  callRequest: "source-call-request",
+  speaking: "source-speaking",
+  waitlistPaper: "source-waitlist-paper",
+  waitlistApp: "source-waitlist-app",
+  waitlist: "source-waitlist",
+  purchase: "source-purchase",
+} as const;
+
+export type LeadBucket = keyof typeof KIT_SOURCE_TAGS;
+
+/** Which bucket a leads.submit form belongs to, from the source it sends. */
+export function bucketForLead(source: string | null | undefined, corporate = false, speaking = false): LeadBucket {
+  const s = (source || "").toLowerCase();
+  if (speaking || s.startsWith("speaking")) return "speaking";
+  if (corporate || s.startsWith("corporate")) return "corporate";
+  if (s.startsWith("call-request")) return "callRequest";
+  if (s === "pricing-list-paper") return "waitlistPaper";
+  if (s === "pricing-list-app") return "waitlistApp";
+  if (s === "waitlist" || s.startsWith("pricing-list")) return "waitlist";
+  return "contact";
+}
+
+export function isWaitlistBucket(bucket: LeadBucket) {
+  return bucket === "waitlist" || bucket === "waitlistPaper" || bucket === "waitlistApp";
+}
+
+/** Fields written with every form: where they came from, when, and their consent. */
+function sourceFields(bucket: LeadBucket): Record<string, string> {
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    last_source: KIT_SOURCE_TAGS[bucket],
+    last_source_date: today,
+    email_consent: `${today}, ${KIT_SOURCE_TAGS[bucket]}, wording ${CONSENT_VERSION}`,
+  };
+}
 
 // ─── Background execution ───────────────────────────────────────────────────
 
@@ -179,16 +229,19 @@ async function setCustomFields(subscriberId: number, fields: Record<string, stri
   if (!res.ok) throw new Error(`Failed to set custom fields: ${res.status}`);
 }
 
-async function tagByName(email: string, tag: string, firstName?: string, fields?: Record<string, string>) {
+async function tagByName(email: string, tag: string | string[], firstName?: string, fields?: Record<string, string>) {
+  const tags = Array.isArray(tag) ? tag : [tag];
   if (isTestEmail(email)) {
-    console.log(`[Kit] ${tag}: skipped, test address`);
+    console.log(`[Kit] ${tags.join(", ")}: skipped, test address`);
     return;
   }
   const subscriberId = await createOrUpdateSubscriber(email, firstName);
-  const tagId = await getOrCreateTag(tag);
-  await tagSubscriber(subscriberId, tagId);
+  for (const name of tags) {
+    const tagId = await getOrCreateTag(name);
+    await tagSubscriber(subscriberId, tagId);
+  }
   if (fields && Object.keys(fields).length > 0) await setCustomFields(subscriberId, fields);
-  console.log(`[Kit] ${tag}: subscriber ${subscriberId}`);
+  console.log(`[Kit] ${tags.join(", ")}: subscriber ${subscriberId}`);
 }
 
 // ─── Public API ─────────────────────────────────────────────────────────────
@@ -197,7 +250,7 @@ async function tagByName(email: string, tag: string, firstName?: string, fields?
 export function kitOnEmailCapture(email: string, firstName?: string) {
   if (!ENV.kitApiKey || !email) return;
   runInBackground(`email-capture-${email}`, () =>
-    tagByName(email, KIT_TAGS.assessmentStarted, firstName)
+    tagByName(email, [KIT_TAGS.assessmentStarted, KIT_SOURCE_TAGS.assessment], firstName, sourceFields("assessment"))
   );
 }
 
@@ -218,6 +271,7 @@ export function kitOnAssessmentComplete(
 ) {
   if (!ENV.kitApiKey || !email) return;
   const fields: Record<string, string> = {
+    ...sourceFields("assessment"),
     score: String(data.score),
     weakest_area: data.weakestArea,
     strongest_area: data.strongestArea,
@@ -229,15 +283,23 @@ export function kitOnAssessmentComplete(
   if (data.utmMedium) fields.utm_medium = data.utmMedium;
   if (data.utmCampaign) fields.utm_campaign = data.utmCampaign;
   runInBackground(`assessment-complete-${email}`, () =>
-    tagByName(email, KIT_TAGS.assessmentCompleted, undefined, fields)
+    tagByName(email, [KIT_TAGS.assessmentCompleted, KIT_SOURCE_TAGS.assessment], undefined, fields)
   );
 }
 
-/** Coaching application submitted. */
-export function kitOnApplicationSubmit(email: string, firstName?: string) {
+/** Coaching application, or a custom program request from the library (same form on the server). */
+export function kitOnApplicationSubmit(email: string, firstName?: string, customProgram = false) {
   if (!ENV.kitApiKey || !email) return;
+  const bucket: LeadBucket = customProgram ? "customProgram" : "application";
   runInBackground(`application-submit-${email}`, () =>
-    tagByName(email, KIT_TAGS.applicationSubmitted, firstName)
+    // A custom program request is not a coaching application, so it stays
+    // out of the application-submitted stage and only gets its own bucket.
+    tagByName(
+      email,
+      customProgram ? [KIT_SOURCE_TAGS.customProgram] : [KIT_TAGS.applicationSubmitted, KIT_SOURCE_TAGS.application],
+      firstName,
+      sourceFields(bucket)
+    )
   );
 }
 
@@ -248,7 +310,9 @@ export function kitOnPurchase(
 ) {
   if (!ENV.kitApiKey || !email) return;
   runInBackground(`purchase-${email}`, () =>
-    tagByName(email, KIT_TAGS.purchased, data.firstName, {
+    tagByName(email, [KIT_TAGS.purchased, KIT_SOURCE_TAGS.purchase], data.firstName, {
+      last_source: KIT_SOURCE_TAGS.purchase,
+      last_source_date: new Date().toISOString().slice(0, 10),
       purchase_product: data.product,
       purchase_amount: data.amount,
       purchase_date: data.date,
@@ -256,14 +320,19 @@ export function kitOnPurchase(
   );
 }
 
-/** Home page and /speaking enquiry forms. Corporate and speaking enquiries get a second tag. */
-export function kitOnEnquiry(email: string, firstName?: string, corporate = false, speaking = false) {
+/**
+ * Every leads.submit form: contact, corporate, speaking, call requests and
+ * the waitlists. Each gets its own source tag. Real enquiries also keep the
+ * older enquiry tags so anything already built on them in Kit still works;
+ * waitlist sign ups do not, because they are not enquiries.
+ */
+export function kitOnLead(email: string, firstName: string | undefined, bucket: LeadBucket) {
   if (!ENV.kitApiKey || !email) return;
-  runInBackground(`enquiry-${email}`, async () => {
-    await tagByName(email, KIT_TAGS.enquiry, firstName);
-    if (corporate) await tagByName(email, KIT_TAGS.corporateEnquiry, firstName);
-    if (speaking) await tagByName(email, KIT_TAGS.speakingEnquiry, firstName);
-  });
+  const tags: string[] = [KIT_SOURCE_TAGS[bucket]];
+  if (!isWaitlistBucket(bucket)) tags.push(KIT_TAGS.enquiry);
+  if (bucket === "corporate") tags.push(KIT_TAGS.corporateEnquiry);
+  if (bucket === "speaking") tags.push(KIT_TAGS.speakingEnquiry);
+  runInBackground(`lead-${bucket}-${email}`, () => tagByName(email, tags, firstName, sourceFields(bucket)));
 }
 
 /**
@@ -296,7 +365,10 @@ export async function kitForgetSubscriber(email: string): Promise<string> {
 export function kitOnGuide(email: string, firstName?: string, source?: string) {
   if (!ENV.kitApiKey || !email) return;
   runInBackground(`guide-${email}`, () =>
-    tagByName(email, KIT_TAGS.recoveryGuide, firstName, source ? { guide_source: source.slice(0, 100) } : undefined)
+    tagByName(email, [KIT_TAGS.recoveryGuide, KIT_SOURCE_TAGS.recoveryGuide], firstName, {
+      ...sourceFields("recoveryGuide"),
+      ...(source ? { guide_source: source.slice(0, 100) } : {}),
+    })
   );
 }
 
