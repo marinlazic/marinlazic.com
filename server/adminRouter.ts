@@ -877,12 +877,36 @@ async function geo(days: number) {
   };
 }
 
+async function visitShapes(days: number) {
+  const { since } = windows(days);
+  const rows = await raw<{ ua: string | null; sessions: number; arrived: number; engaged: number }>(sql`
+    with s as (
+      select ${analyticsEvents.sessionId} as session_id,
+             max(${analyticsEvents.userAgent}) as ua,
+             bool_or(coalesce(${analyticsEvents.referrer}, '') <> '' or coalesce(${analyticsEvents.eventData}, '') like '%"utm_source"%') as arrived,
+             count(*) filter (where ${analyticsEvents.eventType} = 'page_view') as views,
+             count(*) filter (where ${analyticsEvents.eventType} <> 'page_view'
+               and not (${analyticsEvents.eventType} = 'section_view' and coalesce(${analyticsEvents.eventData}, '') like '%"section":"hero"%')) as actions
+      from ${analyticsEvents}
+      where ${analyticsEvents.createdAt} >= ${since} and ${HUMAN_EVENT} and ${analyticsEvents.sessionId} is not null
+      group by ${analyticsEvents.sessionId}
+      having count(*) filter (where ${analyticsEvents.eventType} = 'page_view') > 0
+    )
+    select ua, count(*) as sessions, count(*) filter (where arrived) as arrived, count(*) filter (where views > 1 or actions > 0) as engaged
+    from s group by ua order by count(*) desc limit 80`);
+  return rows.map(r => ({ ua: r.ua ?? "", sessions: n(r.sessions), arrived: n(r.arrived), engaged: n(r.engaged) }));
+}
+
 const daysInput = z.object({ days: z.number().int().min(1).max(365).default(30) }).optional();
 
 export const adminRouter = router({
   overview: adminProcedure.input(daysInput).query(({ input }) => overview(input?.days ?? 30)),
   content: adminProcedure.input(daysInput).query(({ input }) => content(input?.days ?? 30)),
   traffic: adminProcedure.input(daysInput).query(({ input }) => traffic(input?.days ?? 30)),
+  // A check on who the counted visitors are. No page shows it yet. For each
+  // browser string: visits, how many arrived from somewhere (a referrer or a
+  // tagged link), and how many did anything beyond loading one page.
+  visitShapes: adminProcedure.input(daysInput).query(({ input }) => visitShapes(input?.days ?? 30)),
   geo: adminProcedure.input(daysInput).query(({ input }) => geo(input?.days ?? 30)),
   assessments: adminProcedure.input(daysInput).query(({ input }) => assessments(input?.days ?? 90)),
   system: adminProcedure.input(z.object({ force: z.boolean().optional() }).optional()).query(({ input }) => system(input?.force)),
