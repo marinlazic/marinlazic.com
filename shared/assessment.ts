@@ -419,6 +419,26 @@ export const QUESTIONS: Question[] = [
       { label: "Nothing right now", value: "nothing" },
     ],
   },
+  // Athletes only. One tap. It lets the results name one program for their
+  // sport in place of a link to the whole library. It carries no score.
+  {
+    id: "sport",
+    section: "training",
+    type: "select",
+    text: "What is your main sport?",
+    subtext: "Tap one.",
+    showIf: { questionId: "occupation", anyOf: ["athlete"] },
+    options: [
+      { label: "Water polo", value: "water-polo" },
+      { label: "Swimming", value: "swimming" },
+      { label: "Running", value: "running" },
+      { label: "Tennis", value: "tennis" },
+      { label: "Golf", value: "golf" },
+      { label: "Boxing", value: "boxing" },
+      { label: "Skiing or snowboarding", value: "snow" },
+      { label: "Another sport", value: "other" },
+    ],
+  },
   {
     id: "training-structure",
     section: "training",

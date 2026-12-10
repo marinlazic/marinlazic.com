@@ -4,6 +4,9 @@ import { generateAssessmentPDF } from "./pdf";
 import { recordEmail, type EmailKind } from "./emailLog";
 import { isTestEmail } from "../shared/testData";
 import { RECOVERY_GUIDE } from "../shared/recoveryGuide";
+import { pickOffer } from "../shared/offer";
+import { SHOW_PROGRAM_PRICES, programLength, programPath } from "../shared/programs";
+import { COACHING_FIRST_TOTAL, COACHING_PRICE } from "../client/src/data/pricing";
 
 let resendClient: Resend | null = null;
 
@@ -162,7 +165,58 @@ function markdownToHtml(md: string): string {
 }
 
 // ─── Build Assessment Results Email HTML ────────────────
-function buildAssessmentEmailHtml(name: string, email: string, analysis: string, hasPdf: boolean = false, reportUrl?: string): string {
+/**
+ * The one next step at the foot of the results email. It is picked by the same
+ * rule as the results page (shared/offer.ts), so the two always agree. Links
+ * carry campaign tags only, never the person's name or email.
+ */
+function offerCardHtml(answers: Record<string, unknown> | undefined): string {
+  const tags = "utm_source=assessment&utm_medium=email&utm_campaign=results";
+  const site = "https://www.marinlazic.com";
+  const heading = (text: string) =>
+    `<p style="color:${INK}; font-size:22px; font-weight:700; line-height:1.2; letter-spacing:-0.3px; margin:0 0 10px 0; font-family:${HEAD_FONT};">${esc(text)}</p>`;
+  const label = (text: string) =>
+    `<p style="color:${MUTE}; font-size:13px; font-weight:500; line-height:1.4; margin:0 0 8px 0; font-family:${BODY_FONT};">${esc(text)}</p>`;
+  const small = (html: string) =>
+    `<p style="color:${MUTE}; font-size:13px; line-height:1.5; margin:14px 0 0 0; font-family:${BODY_FONT};">${html}</p>`;
+  const link = (text: string, href: string) => `<a href="${href}" style="color:${INK}; font-weight:600; text-decoration:underline;">${esc(text)}</a>`;
+  const offer = pickOffer(answers ?? {});
+  const applyHref = `${site}/apply?${tags}`;
+  const coachingLine = `${COACHING_PRICE}. 3 month minimum, ${COACHING_FIRST_TOTAL} for the first 3 months.`;
+
+  if (offer.kind === "program" && offer.program) {
+    const prog = offer.program;
+    const price = SHOW_PROGRAM_PRICES ? ` A$${prog.price}, one payment. No subscription.` : "";
+    return emailCard(`
+                ${label(answers?.occupation === "athlete" ? "The program for your sport" : "The program that fits your answers")}
+                ${heading(prog.name)}
+                <p style="${P_STYLE} margin:0 0 10px 0;">${esc(prog.line)}</p>
+                <p style="${P_STYLE} margin:0 0 20px 0; color:${INK}; font-weight:600;">${esc(programLength(prog))}.${esc(price)}</p>
+                ${emailButton("See the program", `${site}${programPath(prog)}?${tags}`)}
+                ${small(`Want a coach instead? 1:1 coaching is ${esc(COACHING_PRICE)}. ${link("Apply for coaching", applyHref)}.`)}`);
+  }
+  if (offer.kind === "coaching") {
+    const second = offer.program
+      ? small(`Rather follow a program yourself? ${link(offer.program.name, `${site}${programPath(offer.program)}?${tags}`)}${SHOW_PROGRAM_PRICES ? `, A$${offer.program.price}` : ""}.`)
+      : "";
+    return emailCard(`
+                ${label("1:1 coaching")}
+                ${heading("Apply for coaching")}
+                <p style="${P_STYLE} margin:0 0 10px 0;">Your training and recovery plan is shaped around your goals, current fitness and available time.</p>
+                <p style="${P_STYLE} margin:0 0 20px 0; color:${INK}; font-weight:600;">${esc(coachingLine)}</p>
+                ${emailButton("Apply for coaching", applyHref)}
+                ${small("A short form. I read each one myself and reply by email.")}
+                ${second}`);
+  }
+  return emailCard(`
+                ${label("Programs by sport")}
+                ${heading("The program library")}
+                <p style="${P_STYLE} margin:0 0 20px 0;">Strength programs for water polo, swimming, running and more, 4 to 8 weeks each.</p>
+                ${emailButton("Browse the library", `${site}/library?${tags}`)}
+                ${small(`Want a coach instead? 1:1 coaching is ${esc(COACHING_PRICE)}. ${link("Apply for coaching", applyHref)}.`)}`);
+}
+
+export function buildAssessmentEmailHtml(name: string, email: string, analysis: string, hasPdf: boolean = false, reportUrl?: string, answers?: Record<string, unknown>): string {
   const analysisHtml = markdownToHtml(analysis);
   const firstName = name.split(" ")[0] || "there";
   const pdfLine = hasPdf
@@ -171,7 +225,6 @@ function buildAssessmentEmailHtml(name: string, email: string, analysis: string,
   const reportLinkBlock = reportUrl
     ? `<p style="${P_STYLE}"><a href="${reportUrl}" style="color:${INK}; font-weight:600; text-decoration:underline;">View your report online</a>. The link works for 90 days and includes the PDF download.</p>`
     : "";
-  const applyHref = `https://www.marinlazic.com/apply?email=${encodeURIComponent(email)}&name=${encodeURIComponent(firstName)}&utm_source=assessment&utm_medium=email&utm_campaign=results`;
 
   return emailShell({
     title: "Your ML Performance Assessment Results",
@@ -183,11 +236,7 @@ function buildAssessmentEmailHtml(name: string, email: string, analysis: string,
               <div style="border-top:1px solid ${LINE}; margin:26px 0 0 0; padding-top:4px;">
               ${analysisHtml}
               </div>
-              <div style="margin:32px 0 0 0;">${emailCard(`
-                <p style="color:${INK}; font-size:22px; font-weight:700; line-height:1.2; letter-spacing:-0.3px; margin:0 0 10px 0; font-family:${HEAD_FONT};">Ready to go further?</p>
-                <p style="${P_STYLE} margin:0 0 20px 0;">If you want a personalised program built around these results, the same system I use with Olympic athletes, apply below. I work with a limited number of clients and every program is built from your data, your goals, and your life.</p>
-                ${emailButton("Apply for coaching", applyHref)}
-                <p style="color:${MUTE}; font-size:13px; line-height:1.5; margin:14px 0 0 0; font-family:${BODY_FONT};">Short application. I reply personally within 24 hours.</p>`)}</div>`,
+              <div style="margin:32px 0 0 0;">${offerCardHtml(answers)}</div>`,
   });
 }
 
@@ -252,7 +301,7 @@ export async function sendAssessmentResultsEmail(params: {
     }
 
     // Build HTML after PDF attempt so we know whether to say "attached" or "below"
-    const html = buildAssessmentEmailHtml(name || "there", email, analysis, hasPdf, reportUrl);
+    const html = buildAssessmentEmailHtml(name || "there", email, analysis, hasPdf, reportUrl, answers);
 
     const emailPayload: {
       from: string;

@@ -27,7 +27,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAnalytics } from "@/hooks/useAnalytics";
-import { CallRequest, scoreContext } from "@/components/CallRequest";
 import { QuickStart, takeQuickStart } from "@/components/QuickStart";
 import { useSearch } from "wouter";
 import { getCampaignValue } from "@/lib/attribution";
@@ -42,7 +41,9 @@ import {
   type Question,
   type Option,
 } from "@shared/assessment";
-import { SHOW_PROGRAM_PRICES, findProgram, programLength, programPath } from "@shared/programs";
+import { SHOW_PROGRAM_PRICES, programArt, programLength, programPath } from "@shared/programs";
+import { pickOffer } from "@shared/offer";
+import { COACHING_FIRST_TOTAL, COACHING_PRICE } from "@/data/pricing";
 import { AREA_TIPS, STRENGTH_FROM, STRENGTH_LINE } from "@/data/areaTips";
 
 // ─── Types ──────────────────────────────────────────────
@@ -55,6 +56,70 @@ interface Section {
 }
 
 // ─── Sections ──────────────────────────────────────────
+/**
+ * A picture of what the person gets, shown beside the first question. The
+ * numbers are an example and the card says so. Signal marks the lowest area
+ * only, the same rule as the real results.
+ */
+const EXAMPLE_AREAS: Array<[string, number]> = [
+  ["Sleep", 67],
+  ["Stress and mental", 67],
+  ["Training", 70],
+  ["Injuries and health", 80],
+  ["Nutrition and energy", 67],
+  ["Recovery", 60],
+];
+
+function ExampleResult() {
+  const score = 67;
+  const r = 42;
+  const c = 2 * Math.PI * r;
+  const lowest = Math.min(...EXAMPLE_AREAS.map(a => a[1]));
+  return (
+    <figure className="bg-oat rounded-xl p-5 lg:p-8 min-w-0" aria-label="An example of the result you get">
+      <figcaption className="flex items-center justify-between gap-3">
+        <span className="font-heading font-bold text-sm">What you get</span>
+        <span className="ml-tag">Example</span>
+      </figcaption>
+      <div className="mt-5 grid grid-cols-[112px_1fr] gap-5 lg:gap-7 items-center">
+        <svg viewBox="0 0 100 100" className="w-28 h-28" role="img" aria-label={`Example score, ${score} out of 100`}>
+          <circle cx="50" cy="50" r={r} fill="none" stroke="#DDDBD0" strokeWidth="7" />
+          <circle
+            cx="50"
+            cy="50"
+            r={r}
+            fill="none"
+            stroke="#141413"
+            strokeWidth="7"
+            strokeLinecap="round"
+            strokeDasharray={`${(score / 100) * c} ${c}`}
+            transform="rotate(-90 50 50)"
+          />
+          <text x="50" y="50" textAnchor="middle" dominantBaseline="central" fontFamily="'DM Sans', sans-serif" fontWeight="700" fontSize="30" fill="#141413">
+            {score}
+          </text>
+        </svg>
+        <div className="min-w-0">
+          {EXAMPLE_AREAS.map(([name, value]) => (
+            <div key={name} className="grid grid-cols-[1fr_28px] items-center gap-2.5 py-[5px]">
+              <div className="min-w-0">
+                <div className="flex justify-between gap-2 text-[12px] leading-tight font-medium text-body">
+                  <span className="truncate">{name}</span>
+                </div>
+                <div className="mt-1 h-1.5 rounded-full bg-line overflow-hidden">
+                  <div className="h-1.5 rounded-full" style={{ width: `${value}%`, background: value === lowest ? "#FF5A36" : "#141413" }} />
+                </div>
+              </div>
+              <span className="text-[12px] font-semibold text-right tabular-nums">{value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="ml-small mt-4">A score out of 100, six areas, your lowest one marked, and one next step that fits your answers.</p>
+    </figure>
+  );
+}
+
 const SECTIONS: Section[] = [
   {
     id: "start",
@@ -483,19 +548,6 @@ function firstUnanswered(answers: Record<string, string | string[]>) {
 }
 
 // Facts sent with a call request so the reply can start from the person's own result.
-function callContext(answers: Record<string, string | string[]>) {
-  const scores = calculateScores(answers);
-  const label = (id: string) => {
-    const q = QUESTIONS.find(x => x.id === id);
-    return q?.options?.find(o => o.value === answers[id])?.label;
-  };
-  const role = label("occupation");
-  const goal = label("primary-goal");
-  const help = label("help-type");
-  return [scoreContext(scores.overallPct, scores.categories), role ? `Role: ${role}.` : "", goal ? `Main goal: ${goal}.` : "", help ? `Help wanted: ${help}.` : ""]
-    .filter(Boolean)
-    .join(" ");
-}
 
 // ─── Assessment Page ────────────────────────────────────
 export default function Assessment() {
@@ -734,31 +786,23 @@ export default function Assessment() {
           </div>
         </header>
 
-        <main className="flex-1 ml-wrap pt-6 lg:pt-12 pb-16">
+        <main className="flex-1 ml-wrap pt-3 lg:pt-12 pb-16">
           <div className="grid gap-9 lg:gap-[72px] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start">
             <div className="min-w-0">
               <div className="ml-meta">
                 <span className="ml-tag">Free</span>
-                <span>About 5 minutes</span>
+                <span>Performance Assessment</span>
               </div>
-              <h1 className="font-heading font-bold text-[38px] sm:text-5xl lg:text-[64px] leading-[1.04] tracking-[-0.025em] mt-4">
-                <span className="block font-sans font-semibold text-sm tracking-normal leading-normal text-mute mb-2">
-                  Performance Assessment
-                </span>
+              <h1 className="font-heading font-bold text-[34px] sm:text-5xl lg:text-[64px] leading-[1.04] tracking-[-0.025em] mt-3 lg:mt-4">
                 See where you stand.
               </h1>
-              <p className="ml-lede mt-5 max-w-xl">
-                This questionnaire helps you reflect on your recent sleep, stress,
-                energy, training and recovery habits. It can support a coaching
-                conversation and help identify areas to discuss.
-              </p>
-              <p className="ml-lede mt-3 max-w-xl">
-                It takes about five minutes. At the end, you will receive a
-                summary based on your responses, lifestyle and goals.
+              <p className="ml-lede mt-2.5 lg:mt-5 max-w-xl">
+                {BASE_QUESTION_COUNT} questions, about 5 minutes. You get a score out of 100, your weakest area and a 4 page report.
               </p>
               <QuickStart
+                compact
                 placement="assessment"
-                className="mt-7 max-w-xl"
+                className="mt-4 lg:mt-7 max-w-xl"
                 onDone={quick => {
                   track("assessment_started", { via: "assessment_page" });
                   setAnswers(quick);
@@ -767,6 +811,11 @@ export default function Assessment() {
                 }}
               />
               <p className="ml-small mt-6 max-w-xl">
+                This questionnaire helps you reflect on your recent sleep, stress,
+                energy, training and recovery habits. It can support a coaching
+                conversation and help identify areas to discuss.
+              </p>
+              <p className="ml-small mt-3 max-w-xl">
                 This is a coaching tool, not a medical assessment. Your responses
                 and any wearable data are indicative only and should be considered
                 in your personal context. For persistent fatigue, pain, sleep
@@ -776,18 +825,21 @@ export default function Assessment() {
               </p>
             </div>
 
-            {/* Section preview */}
-            <div className="bg-oat rounded-xl p-5 lg:p-8 min-w-0">
-              <h2 className="font-heading font-bold text-sm">What we'll cover</h2>
-              <div className="mt-3 border-b border-line">
-                {SECTIONS.filter(s => s.id !== "start").map(s => (
-                  <div key={s.id} className="flex items-center gap-3 py-3 border-t border-line text-[15px] font-medium">
-                    <span className="text-mute" aria-hidden="true">{s.icon}</span>
-                    <span>{s.title}</span>
-                  </div>
-                ))}
+            {/* What you get: an example of the result, then the areas covered */}
+            <div className="min-w-0 grid gap-5">
+              <ExampleResult />
+              <div className="bg-oat rounded-xl p-5 lg:p-8 min-w-0">
+                <h2 className="font-heading font-bold text-sm">What we'll cover</h2>
+                <div className="mt-3 border-b border-line">
+                  {SECTIONS.filter(s => s.id !== "start").map(s => (
+                    <div key={s.id} className="flex items-center gap-3 py-3 border-t border-line text-[15px] font-medium">
+                      <span className="text-mute" aria-hidden="true">{s.icon}</span>
+                      <span>{s.title}</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="ml-small mt-3.5">{BASE_QUESTION_COUNT} questions, nearly all one tap. A score, a category breakdown and a personal report at the end.</p>
               </div>
-              <p className="ml-small mt-3.5">{BASE_QUESTION_COUNT} questions, nearly all one tap. A score, a category breakdown and a personal report at the end.</p>
             </div>
           </div>
         </main>
@@ -894,25 +946,9 @@ export default function Assessment() {
       (a, b) => b.percentage - a.percentage
     )[0];
 
-    // The next step depends on what the person told us. Ready to start: the
-    // call leads. Still deciding: a program and the free guide lead, and the
-    // call is offered after them.
-    const commitment = answers["commitment"] as string;
-    // What they said would suit them comes first: 1:1 gets the call, a
-    // program gets the program. Otherwise it goes on how ready they are.
-    const helpType = answers["help-type"] as string;
-    const readyNow =
-      helpType === "one-to-one" ||
-      (helpType !== "program" && (commitment === "ready" || commitment === "all-in"));
-    const occupation = answers["occupation"] as string;
-    const matchedProgram =
-      occupation === "athlete"
-        ? undefined
-        : findProgram(
-            occupation === "executive" || occupation === "entrepreneur"
-              ? "leader-performance-program"
-              : "the-corporate-athlete"
-          );
+    // One next step, picked from the answers by the same rule the results
+    // email uses (shared/offer.ts).
+    const offer = pickOffer(answers);
     const lowestTwo = [...scoredCategories]
       .sort((a, b) => a.percentage - b.percentage)
       .slice(0, 2)
@@ -933,93 +969,156 @@ export default function Assessment() {
       }
     };
 
-    const programCard = (
-      <div className="bg-oat rounded-xl p-5 lg:p-8 flex flex-col">
-        <p className="text-[13px] text-mute font-medium mb-2">A program you follow on your phone</p>
-        {matchedProgram ? (
-          <>
-            <h3 className="font-heading font-bold text-[22px] leading-tight tracking-[-0.01em]">
-              {matchedProgram.name}
-            </h3>
-            <p className="text-[15px] leading-normal text-body mt-2">{matchedProgram.line}</p>
-            <p className="text-[13px] text-mute mt-3">
-              {programLength(matchedProgram)}
-              {SHOW_PROGRAM_PRICES ? `. A$${matchedProgram.price}, one payment.` : ""}
-            </p>
-            <a
-              href={programPath(matchedProgram)}
-              onClick={() => track("cta_click", { button: `results_program_${matchedProgram.slug}` })}
-              className={`inline-flex self-start items-center gap-2 rounded-lg px-6 py-3 min-h-[44px] text-[15px] font-medium transition-colors mt-5 ${readyNow ? "bg-stone text-ink hover:bg-[#D9D5C9]" : "bg-ink text-ivory hover:bg-[#3D3D3A]"}`}
-            >
-              See the program <ArrowRight className="w-3 h-3" />
+    const offerButton = "inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 min-h-[48px] text-base font-medium transition-colors";
+    const offerDark = `${offerButton} bg-ink text-ivory hover:bg-[#3D3D3A]`;
+    const offerLight = `${offerButton} bg-stone text-ink hover:bg-[#D9D5C9]`;
+    const offerCard = (() => {
+      if (offer.kind === "program" && offer.program) {
+        const prog = offer.program;
+        return (
+          <div className="bg-oat rounded-xl p-5 lg:p-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_220px] lg:grid-cols-[minmax(0,1fr)_260px] items-center">
+            <div className="min-w-0">
+              <p className="text-[13px] text-mute font-medium mb-2">
+                {answers.occupation === "athlete" ? "The program for your sport" : "The program that fits your answers"}
+              </p>
+              <h3 className="font-heading font-bold text-[26px] lg:text-[32px] leading-[1.1] tracking-[-0.02em]">{prog.name}</h3>
+              <p className="text-base leading-normal text-body mt-3 max-w-xl">{prog.line}</p>
+              <p className="text-[15px] text-ink font-medium mt-4">
+                {programLength(prog)}
+                {SHOW_PROGRAM_PRICES ? `. A$${prog.price}, one payment. No subscription.` : "."}
+              </p>
+              <div className="flex flex-wrap gap-3 mt-6">
+                <a
+                  href={prog.buyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => track("cta_click", { button: `results_offer_buy_${prog.slug}` })}
+                  className={offerDark}
+                >
+                  {SHOW_PROGRAM_PRICES ? `Buy now, A$${prog.price}` : "Buy now"}
+                </a>
+                <a
+                  href={programPath(prog)}
+                  onClick={() => track("cta_click", { button: `results_offer_see_${prog.slug}` })}
+                  className={offerLight}
+                >
+                  See what is in it
+                </a>
+              </div>
+              <p className="text-[13px] text-mute mt-3">You buy and train in the Bridge app. It opens in a new tab.</p>
+            </div>
+            <img
+              src={programArt(prog)}
+              alt={prog.imageAlt || `${prog.name} program picture`}
+              loading="lazy"
+              className="hidden md:block w-full aspect-[4/5] rounded-lg bg-stone object-cover"
+            />
+          </div>
+        );
+      }
+      if (offer.kind === "coaching") {
+        return (
+          <div className="bg-oat rounded-xl p-5 lg:p-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_220px] lg:grid-cols-[minmax(0,1fr)_260px] items-center">
+            <div className="min-w-0">
+              <p className="text-[13px] text-mute font-medium mb-2">1:1 coaching</p>
+              <h3 className="font-heading font-bold text-[26px] lg:text-[32px] leading-[1.1] tracking-[-0.02em]">Apply for coaching</h3>
+              <p className="text-base leading-normal text-body mt-3 max-w-xl">
+                Your training and recovery plan is shaped around your goals, current fitness and available time.
+              </p>
+              <p className="text-[15px] text-ink font-medium mt-4">
+                {COACHING_PRICE}. 3 month minimum, {COACHING_FIRST_TOTAL} for the first 3 months.
+              </p>
+              <div className="flex flex-wrap gap-3 mt-6">
+                <a
+                  href={applyHref}
+                  onClick={() => {
+                    carryToApply();
+                    track("cta_click", { button: "results_offer_apply" });
+                  }}
+                  className={offerDark}
+                >
+                  Apply for coaching
+                </a>
+                <a
+                  href="/executive-health-performance"
+                  onClick={() => track("cta_click", { button: "results_offer_coaching_page" })}
+                  className={offerLight}
+                >
+                  See what coaching includes
+                </a>
+              </div>
+              <p className="text-[13px] text-mute mt-3">A short form. I read each one myself and reply by email.</p>
+            </div>
+            <img
+              src="/images/site/coaching-hero.svg"
+              alt="A drawing of a training plan beside a week of sessions"
+              loading="lazy"
+              className="hidden md:block w-full aspect-[4/5] rounded-lg bg-stone object-cover"
+            />
+          </div>
+        );
+      }
+      return (
+        <div className="bg-oat rounded-xl p-5 lg:p-8">
+          <p className="text-[13px] text-mute font-medium mb-2">Programs by sport</p>
+          <h3 className="font-heading font-bold text-[26px] lg:text-[32px] leading-[1.1] tracking-[-0.02em]">The program library</h3>
+          <p className="text-base leading-normal text-body mt-3 max-w-xl">
+            Strength programs for water polo, swimming, running and more, 4 to 8 weeks each.
+          </p>
+          <div className="flex flex-wrap gap-3 mt-6">
+            <a href="/library" onClick={() => track("cta_click", { button: "results_offer_library" })} className={offerDark}>
+              Browse the library
             </a>
-          </>
-        ) : (
-          <>
-            <h3 className="font-heading font-bold text-[22px] leading-tight tracking-[-0.01em]">
-              Programs by sport
-            </h3>
-            <p className="text-[15px] leading-normal text-body mt-2">
-              Strength programs for water polo, swimming, running and more, 4 to 8 weeks each.
-            </p>
-            <a
-              href="/library"
-              onClick={() => track("cta_click", { button: "results_program_library" })}
-              className={`inline-flex self-start items-center gap-2 rounded-lg px-6 py-3 min-h-[44px] text-[15px] font-medium transition-colors mt-5 ${readyNow ? "bg-stone text-ink hover:bg-[#D9D5C9]" : "bg-ink text-ivory hover:bg-[#3D3D3A]"}`}
-            >
-              Browse the library <ArrowRight className="w-3 h-3" />
-            </a>
-          </>
+          </div>
+        </div>
+      );
+    })();
+
+    // The smaller second steps under the one offer.
+    const secondSteps = (
+      <div className="mt-5 border-b border-line max-w-3xl">
+        {offer.kind === "coaching" && offer.program && (
+          <a
+            href={programPath(offer.program)}
+            onClick={() => track("cta_click", { button: `results_second_program_${offer.program!.slug}` })}
+            className="ml-row no-underline text-ink hover:text-black"
+          >
+            <span>
+              Rather follow a program yourself? <span className="font-semibold">{offer.program.name}</span>
+            </span>
+            <span>{SHOW_PROGRAM_PRICES ? `A$${offer.program.price}` : "See it"}</span>
+          </a>
         )}
-      </div>
-    );
-    const guideCard = (
-      <div className="bg-oat rounded-xl p-5 lg:p-8 flex flex-col">
-        <p className="text-[13px] text-mute font-medium mb-2">Free guide, 34 pages</p>
-        <h3 className="font-heading font-bold text-[22px] leading-tight tracking-[-0.01em]">
-          The Recovery Guide
-        </h3>
-        <p className="text-[15px] leading-normal text-body mt-2">
-          Match your recovery to the work you did, with times and temperatures.
-        </p>
+        {offer.kind !== "coaching" && (
+          <a
+            href={applyHref}
+            onClick={() => {
+              carryToApply();
+              track("cta_click", { button: "results_second_apply" });
+            }}
+            className="ml-row no-underline text-ink hover:text-black"
+          >
+            <span>
+              Want a coach instead? <span className="font-semibold">1:1 coaching</span>
+            </span>
+            <span>{COACHING_PRICE}</span>
+          </a>
+        )}
         <a
           href="/recovery-guide"
           onClick={() => track("cta_click", { button: "results_recovery_guide" })}
-          className="inline-flex self-start items-center gap-2 rounded-lg px-6 py-3 min-h-[44px] text-[15px] font-medium transition-colors mt-5 bg-stone text-ink hover:bg-[#D9D5C9]"
+          className="ml-row no-underline text-ink hover:text-black"
         >
-          Get the guide <ArrowRight className="w-3 h-3" />
+          <span>
+            Start free: <span className="font-semibold">The Recovery Guide</span>
+          </span>
+          <span>34 pages</span>
         </a>
+        <div className="ml-row">
+          <span>A question first? Reply to your results email. I read every one myself.</span>
+          <span>Email</span>
+        </div>
       </div>
-    );
-    const applyCard = (
-      <div className="bg-oat rounded-xl p-5 lg:p-8 flex flex-col">
-        <p className="text-[13px] text-mute font-medium mb-2">1:1 coaching</p>
-        <h3 className="font-heading font-bold text-[22px] leading-tight tracking-[-0.01em]">
-          Apply for coaching
-        </h3>
-        <p className="text-[15px] leading-normal text-body mt-2">
-          A short form. I read each one myself and reply by email.
-        </p>
-        <a
-          href={applyHref}
-          onClick={() => {
-            carryToApply();
-            track("cta_click", { button: "results_apply_card" });
-          }}
-          className="inline-flex self-start items-center gap-2 rounded-lg px-6 py-3 min-h-[44px] text-[15px] font-medium transition-colors mt-5 bg-stone text-ink hover:bg-[#D9D5C9]"
-        >
-          Apply <ArrowRight className="w-3 h-3" />
-        </a>
-      </div>
-    );
-    const callBlock = (
-      <CallRequest
-        placement="assessment_results"
-        email={(answers.email as string) || ""}
-        name={(answers.name as string) || ""}
-        context={callContext(answers)}
-        heading={readyNow ? undefined : "Or talk it through with me."}
-      />
     );
 
     // Radar chart calculations
@@ -1340,38 +1439,15 @@ export default function Assessment() {
               </div>
             </motion.div>
 
-            {/* ── YOUR NEXT STEP: changes with the answers ── */}
+            {/* ── YOUR NEXT STEP: one offer, picked from the answers ── */}
             <div className="border-t border-line pt-12 mb-16">
               <h3 className="text-[13px] text-mute font-medium mb-3">Your next step</h3>
               <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight leading-tight mb-3 max-w-2xl">
                 Start with {weakest?.title}. It is your lowest score at {weakest?.percentage}%.
               </h2>
-              <p className="text-base text-body leading-relaxed mb-8 max-w-2xl">
-                {helpType === "one-to-one"
-                  ? "You said 1:1 coaching would suit you best. The quickest way is to talk it through."
-                  : helpType === "program"
-                    ? "You said a program would suit you best. This is the one that fits your answers."
-                    : readyNow
-                      ? "You said you are ready to start. The quickest way is to talk it through."
-                      : "Pick the size of step that suits you now."}
-              </p>
-              {readyNow ? (
-                <div className="grid gap-5">
-                  {callBlock}
-                  <div className="grid gap-5 md:grid-cols-2">
-                    {applyCard}
-                    {programCard}
-                  </div>
-                </div>
-              ) : (
-                <div className="grid gap-5">
-                  <div className="grid gap-5 md:grid-cols-2">
-                    {programCard}
-                    {guideCard}
-                  </div>
-                  {callBlock}
-                </div>
-              )}
+              <p className="text-base text-body leading-relaxed mb-8 max-w-2xl">{offer.why}</p>
+              {offerCard}
+              {secondSteps}
               {reportUrl && (
                 <p className="text-sm text-mute leading-relaxed mt-6 max-w-2xl">
                   Your full report and the PDF are saved for 90 days at{" "}

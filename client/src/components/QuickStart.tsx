@@ -29,9 +29,15 @@ type Props = {
   /** On the quiz page the answers are handed over directly instead of through storage. */
   onDone?: (answers: Record<string, string>) => void;
   className?: string;
+  /**
+   * Answers in two columns with tighter spacing, so every answer shows on the
+   * first screen of a phone. Used on the quiz page. The home page keeps the
+   * single column.
+   */
+  compact?: boolean;
 };
 
-export function QuickStart({ placement, onDone, className = "" }: Props) {
+export function QuickStart({ placement, onDone, className = "", compact = false }: Props) {
   const { track } = useAnalytics();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -61,7 +67,7 @@ export function QuickStart({ placement, onDone, className = "" }: Props) {
   }
 
   return (
-    <div className={`bg-oat rounded-xl p-5 lg:p-8 min-w-0 ${className}`} aria-live="polite">
+    <div className={`bg-oat rounded-xl ${compact ? "p-4 sm:p-5 lg:p-7" : "p-5 lg:p-8"} min-w-0 ${className}`} aria-live="polite">
       <div className="ml-meta">
         <span className="ml-tag">Free</span>
         <span>
@@ -71,22 +77,38 @@ export function QuickStart({ placement, onDone, className = "" }: Props) {
       <div className="mt-3 h-1 bg-line rounded-full overflow-hidden" aria-hidden="true">
         <div className="h-1 bg-ink transition-all" style={{ width: `${((step + (leaving ? 1 : 0)) / QUICK.length) * 100}%` }} />
       </div>
-      <h3 className="font-heading font-bold text-[22px] lg:text-[26px] leading-[1.2] tracking-[-0.01em] mt-5">{q.text}</h3>
-      <p className="text-sm text-mute mt-1.5">Tap one. No email needed yet.</p>
-      <div className="mt-4 grid gap-2">
-        {q.options?.map(o => (
-          <button
-            key={o.value}
-            type="button"
-            disabled={leaving}
-            onClick={() => pick(o.value)}
-            className="ml-btn w-full justify-between text-left min-h-11 leading-snug py-3"
-          >
-            <span>{o.label}</span>
-            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-          </button>
-        ))}
-      </div>
+      <h3 className={`font-heading font-bold leading-[1.2] tracking-[-0.01em] ${compact ? "text-[21px] lg:text-[26px] mt-4" : "text-[22px] lg:text-[26px] mt-5"}`}>{q.text}</h3>
+      <p className={`text-sm text-mute ${compact ? "mt-1" : "mt-1.5"}`}>Tap one. No email needed yet.</p>
+      {compact ? (
+        <div className="mt-3.5 grid grid-cols-2 gap-2">
+          {q.options?.map(o => (
+            <button
+              key={o.value}
+              type="button"
+              disabled={leaving}
+              onClick={() => pick(o.value)}
+              className="ml-btn w-full justify-start text-left min-h-[56px] leading-[1.25] py-2.5 px-3.5 text-[15px]"
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-2">
+          {q.options?.map(o => (
+            <button
+              key={o.value}
+              type="button"
+              disabled={leaving}
+              onClick={() => pick(o.value)}
+              className="ml-btn w-full justify-between text-left min-h-11 leading-snug py-3"
+            >
+              <span>{o.label}</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
       {step > 0 && !leaving && (
         <button
           type="button"
