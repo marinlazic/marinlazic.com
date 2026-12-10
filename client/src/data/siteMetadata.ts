@@ -1,8 +1,9 @@
 import { articles } from "./articlesData";
 import { articleCitations, articleWordCount } from "./articleMetadata";
 import { resources } from "../pages/ResourcePage";
-import { PROGRAMS, SECTIONS, findProgram, programPath } from "@shared/programs";
+import { PROGRAMS, SECTIONS, SHOW_PROGRAM_PRICES, findProgram, programPath } from "@shared/programs";
 import { HOME_FAQS, APPLY_FAQS } from "@shared/siteFaq";
+import { OFFERS, COACHING_FIRST_TOTAL } from "./pricing";
 import { mediaSubjects, YOUTUBE_URL } from "./mediaData";
 
 export const SITE_NAME = "Marin Lazic";
@@ -14,6 +15,14 @@ export const DEFAULT_IMAGE =
   "/images/site/og-homepage-5TTgpTWqZd2uZue4W5vq6e.png";
 const PERSON_ID = `${CANONICAL_ORIGIN}/#person`;
 const WEBSITE_ID = `${CANONICAL_ORIGIN}/#website`;
+
+// One plain line per offer for the search markup on /pricing.
+const PRICING_OFFER_NOTES: Record<string, string> = {
+  paper: "Every training program as a PDF, sorted by goal. Monthly subscription, opening soon.",
+  app: "The same programs in the Bridge app, with a video for every exercise, load tracking and a new block every 4 weeks. Monthly subscription, opening soon.",
+  coaching: `1:1 executive performance coaching. A program written for you, read and adjusted by Marin. A$1,500 a month, minimum 3 months, A${COACHING_FIRST_TOTAL} for the first 3 months.`,
+  enterprise: "One program for a leadership team or a sports team, with an assessment for each person and a team report. Price by quote.",
+};
 
 export type HeadMeta = {
   title: string;
@@ -494,8 +503,39 @@ export function getPageMeta(url: string): HeadMeta {
       offers: {
         "@type": "Offer",
         url: `${CANONICAL_ORIGIN}/apply`,
-        description: "Monthly 1:1 coaching, minimum commitment 3 months.",
+        price: "1500.00",
+        priceCurrency: "AUD",
+        description: `Monthly 1:1 coaching, A$1,500 a month. Minimum commitment 3 months, A${COACHING_FIRST_TOTAL} for the first 3 months.`,
       },
+    });
+  if (path === "/pricing")
+    graph.push({
+      "@type": "OfferCatalog",
+      "@id": `${CANONICAL_ORIGIN}/pricing#offers`,
+      name: "Ways to train with Marin Lazic",
+      url: `${CANONICAL_ORIGIN}/pricing`,
+      itemListElement: OFFERS.map(o => ({
+        "@type": "Offer",
+        "@id": `${CANONICAL_ORIGIN}/pricing#${o.id}`,
+        name: o.title,
+        url: o.id === "coaching" ? `${CANONICAL_ORIGIN}/apply` : `${CANONICAL_ORIGIN}/pricing#${o.id}`,
+        seller: { "@id": PERSON_ID },
+        description: PRICING_OFFER_NOTES[o.id],
+        ...(o.amount
+          ? {
+              price: o.amount.toFixed(2),
+              priceCurrency: "AUD",
+              priceSpecification: {
+                "@type": "UnitPriceSpecification",
+                price: o.amount.toFixed(2),
+                priceCurrency: "AUD",
+                billingDuration: "P1M",
+                referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "MON" },
+              },
+            }
+          : {}),
+        ...(o.opening ? { availability: "https://schema.org/PreOrder" } : {}),
+      })),
     });
   if (path === "/library")
     graph.push({
@@ -523,6 +563,7 @@ export function getPageMeta(url: string): HeadMeta {
       offers: {
         "@type": "Offer",
         availability: "https://schema.org/InStock",
+        ...(SHOW_PROGRAM_PRICES ? { price: program.price.toFixed(2), priceCurrency: "AUD" } : {}),
         url: program.buyUrl,
         seller: { "@id": PERSON_ID },
       },

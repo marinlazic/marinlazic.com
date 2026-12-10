@@ -10,7 +10,7 @@ import { ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { PROGRAMS } from "@shared/programs";
-import { OFFERS, offerPrice, type OfferId } from "@/data/pricing";
+import { OFFERS, COACHING_FIRST_TOTAL, offerPrice, type OfferId } from "@/data/pricing";
 import { Navigation } from "./InformationPage";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
@@ -28,6 +28,12 @@ type Card = {
   cta: string;
   href: string;
   dark?: boolean;
+  /** Extra words after the price, e.g. the total for the minimum term. */
+  priceNote?: string;
+  /** A short line under the rows with a link, e.g. where to buy one program now. */
+  note?: { text: string; link: string; href: string };
+  /** One real number from a client's training log, shown beside the price. */
+  proof?: { n: string; t: string; link: string; href: string };
 };
 
 const CARDS: Card[] = [
@@ -45,6 +51,7 @@ const CARDS: Card[] = [
     ],
     cta: "Join the list",
     href: "#list",
+    priceNote: "Opens soon.",
   },
   {
     id: "app",
@@ -56,26 +63,40 @@ const CARDS: Card[] = [
     rows: [
       ["New block", "Every 4 weeks"],
       ["Videos", "Every exercise"],
-      ["One program", ONE_PROGRAM],
+      ["Coach contact", "None"],
     ],
     cta: "Join the list",
     href: "#list",
+    priceNote: "Subscription opens soon.",
+    note: {
+      text: `Want one program now? Buy it once in the Bridge app for ${ONE_PROGRAM}. One payment, no subscription.`,
+      link: "See the programs",
+      href: "/library",
+    },
   },
   {
-    id: "gold",
+    id: "coaching",
     img: "/images/site/pricing-gold.svg",
     alt: "A drawing of a medal in light line on a dark field, with a green band on the left",
     tag: "Coaching",
     meta: "Founders and executives",
-    copy: "1:1 Executive Performance Coaching. I build the plan around your calendar. I read your log and write the next block.",
+    copy: "I build the plan around your calendar. I read your log and your numbers and write the next block.",
     rows: [
-      ["Start", "12 weeks"],
+      ["Minimum", "3 months"],
       ["Plan", "Written for you"],
       ["Applications", "Reviewed personally"],
     ],
     cta: "Apply for coaching",
     href: "/apply",
     dark: true,
+    priceNote: `${COACHING_FIRST_TOTAL} for the first 3 months.`,
+    // From COACHING_PROOF on the coaching page (a client's Bridge log, pulled 18 Oct 2026).
+    proof: {
+      n: "109 of 117",
+      t: "planned sessions done by one client in the first year. From the training log.",
+      link: "See three clients' numbers",
+      href: "/executive-health-performance#results",
+    },
   },
   {
     id: "enterprise",
@@ -91,6 +112,46 @@ const CARDS: Card[] = [
     ],
     cta: "Talk to me",
     href: "/?enquiry=corporate#contact",
+  },
+];
+
+// Why the price jumps: what each one gives you, how much of Marin's time goes
+// into you, and why it costs what it does. `time` is how many of the three
+// marks are filled: 0 none, 2 shared across a team, 3 yours alone.
+const WHY: { id: OfferId; gets: string[]; time: 0 | 2 | 3; timeLabel: string; why: string }[] = [
+  {
+    id: "paper",
+    gets: [`Every program as a PDF, ${PROGRAMS.length} today`, "Sorted by goal", "Print it or use your phone"],
+    time: 0,
+    timeLabel: "None",
+    why: "I write each program once and everyone gets the same one. So it costs the least.",
+  },
+  {
+    id: "app",
+    gets: ["The same programs in the Bridge app", "A video for every exercise", "Your loads logged and tracked", "A new block every 4 weeks"],
+    time: 0,
+    timeLabel: "None",
+    why: "Still one program for everyone. You pay more because the app shows you how and keeps your numbers.",
+  },
+  {
+    id: "coaching",
+    gets: [
+      "A program written for you",
+      "One plan for training, recovery, sleep and aerobic work",
+      "I read your log and your numbers and write the next block",
+      "The plan changes when your week does",
+      "We test the main lifts so you see the change",
+    ],
+    time: 3,
+    timeLabel: "Yours alone",
+    why: "This is my time, on one person. I read what you did, decide what comes next and rewrite the plan around trips, heavy weeks and sore joints. I can only do that for a small number of people.",
+  },
+  {
+    id: "enterprise",
+    gets: ["One program for the whole group", "Each person takes the assessment", "A report on the team"],
+    time: 2,
+    timeLabel: "Shared across the team",
+    why: "The price depends on how many people and for how long. So I quote it.",
   },
 ];
 
@@ -164,7 +225,7 @@ function OpeningList({ offer, setOffer }: { offer: "paper" | "app"; setOffer: (o
               <div>
                 <h3 className="font-heading font-semibold text-xl mb-2">You are on the list.</h3>
                 <p className="text-body leading-relaxed">
-                  I will email you when {chosen.title.toLowerCase()} opens.
+                  I will email you the day it opens.
                 </p>
               </div>
             </div>
@@ -272,13 +333,22 @@ export default function Pricing() {
                   <p className="text-[15px] leading-normal text-body mt-2.5">{c.copy}</p>
                   <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 mt-5">
                     <span className="font-heading font-bold text-[34px] leading-none tracking-[-0.02em]">{o.price}</span>
-                    {o.period ? (
-                      <span className="ml-small">
-                        {o.period}
-                        {o.opening ? ". Opens soon." : ""}
-                      </span>
-                    ) : null}
+                    {o.period ? <span className="ml-small">{o.period}</span> : null}
                   </p>
+                  {c.priceNote ? <p className="text-[15px] leading-snug font-medium text-ink mt-2">{c.priceNote}</p> : null}
+                  {c.proof ? (
+                    <div className="mt-5 bg-ivory rounded-lg p-4">
+                      <p className="font-heading font-bold text-[22px] leading-none tracking-[-0.01em]">{c.proof.n}</p>
+                      <p className="ml-small mt-2">{c.proof.t}</p>
+                      <a
+                        href={c.proof.href}
+                        onClick={() => track("cta_click", { button: `pricing_${c.id}_proof` })}
+                        className="inline-flex items-center min-h-11 text-[13px] font-medium text-ink underline underline-offset-2"
+                      >
+                        {c.proof.link}
+                      </a>
+                    </div>
+                  ) : null}
                   <div className="mt-auto pt-5">
                     {c.rows.map(([k, v]) => (
                       <div key={k} className="ml-row">
@@ -286,6 +356,19 @@ export default function Pricing() {
                         <span>{v}</span>
                       </div>
                     ))}
+                    {c.note ? (
+                      <p className="ml-small border-t border-line pt-3 pb-2">
+                        {c.note.text}{" "}
+                        <a
+                          href={c.note.href}
+                          onClick={() => track("cta_click", { button: `pricing_${c.id}_note` })}
+                          className="font-medium text-ink underline underline-offset-2"
+                        >
+                          {c.note.link}
+                        </a>
+                        .
+                      </p>
+                    ) : null}
                     <a
                       href={c.href}
                       onClick={() => {
@@ -301,6 +384,60 @@ export default function Pricing() {
               );
             })}
           </div>
+        </section>
+
+        <section id="why" aria-label="Why the price jumps" className="mt-14 lg:mt-[88px] scroll-mt-24">
+          <Label right="What you get, and why it costs that">Why the price jumps</Label>
+          <div className="flex flex-wrap items-end gap-x-16 gap-y-5 mt-7 lg:mt-11">
+            <h2 className="flex-[5_1_420px] min-w-0 font-heading font-bold tracking-[-0.02em] leading-[1.1] text-[clamp(30px,3.4vw,48px)] text-balance">
+              Paper and the app are programs. Coaching is a coach.
+            </h2>
+            <p className="ml-lede flex-[4_1_340px] min-w-0 max-w-[460px]">
+              $69 to $1,500 is a big step. The price follows my time. A program is written once and used by everyone.
+              Coaching is written for one person and changes when their week does.
+            </p>
+          </div>
+          <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-0 mt-8 lg:mt-11">
+            {WHY.map(w => {
+              const o = OFFERS.find(x => x.id === w.id)!;
+              return (
+                <li key={w.id} className="min-w-0 grid grid-rows-subgrid row-span-4 border-t-2 border-ink pt-4 pb-10 lg:pb-0">
+                  <div>
+                    <p className="font-heading font-bold text-[21px] leading-tight tracking-[-0.01em]">{o.title}</p>
+                    <p className="font-heading font-bold text-[34px] leading-none tracking-[-0.02em] mt-3">
+                      {o.price}
+                      {o.period ? <span className="font-sans font-normal text-[13px] tracking-normal text-mute"> {o.period}</span> : null}
+                    </p>
+                  </div>
+                  <div className="pt-6">
+                    <p className="text-[13px] font-semibold text-mute">My time on you</p>
+                    <p className="flex items-center gap-2.5 mt-2 text-[15px] font-medium text-ink">
+                      <span className="flex gap-1" aria-hidden="true">
+                        {[1, 2, 3].map(i => (
+                          <span key={i} className={`block w-4 h-4 rounded-[3px] ${i <= w.time ? "bg-ink" : "bg-stone"}`} />
+                        ))}
+                      </span>
+                      {w.timeLabel}
+                    </p>
+                  </div>
+                  <div className="pt-6">
+                    <p className="text-[13px] font-semibold text-mute">You get</p>
+                    <ul className="mt-1">
+                      {w.gets.map(g => (
+                        <li key={g} className="border-t border-line py-2.5 text-[15px] leading-snug text-ink">
+                          {g}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="pt-6">
+                    <p className="text-[13px] font-semibold text-mute">Why this price</p>
+                    <p className="text-[15px] leading-normal text-body mt-1.5">{w.why}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         </section>
 
         <section aria-label="What you get" className="mt-14 lg:mt-[88px]">
