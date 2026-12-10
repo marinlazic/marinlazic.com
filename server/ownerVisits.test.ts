@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hasOwnerCookie, isOwnerRequest, markOwnerEvent } from "./ownerVisits";
-import { CHROME_BASE_DATE, CHROME_BASE_VERSION, OWNER_GUESS_UA_RE, OWNER_MARK, OWNER_MARK_SINCE, looksAutomated, looksLikeOwnerBeforeMark, oldestExpectedChrome } from "./botFilter";
+import { isBotUa, CHROME_BASE_DATE, CHROME_BASE_VERSION, OWNER_GUESS_UA_RE, OWNER_MARK, OWNER_MARK_SINCE, looksAutomated, looksLikeOwnerBeforeMark, oldestExpectedChrome } from "./botFilter";
 import { EMAIL_SHAPE_SQL_REGEX, TEST_EMAIL_PATTERN, TEST_EMAIL_SQL_REGEX, isRealPersonEmail, withoutPlusTag } from "../shared/testData";
 
 const MAC_CHROME =
@@ -161,5 +161,13 @@ describe("automatic visits that look like a browser", () => {
     for (const userAgent of [IPHONE, instagramAndroid, firefox, safari, "", null]) {
       expect(looksAutomated({ createdAt: today, userAgent, ...direct })).toBe(false);
     }
+  });
+});
+
+describe("automatic visitors that name themselves", () => {
+  it("drops the three found on 10 Dec 2026", () => {
+    expect(isBotUa("Lightpanda/1.0")).toBe(true);
+    expect(isBotUa("Mozilla/5.0 (compatible; Dataprovider.com)")).toBe(true);
+    expect(isBotUa("Google-Safety")).toBe(true);
   });
 });

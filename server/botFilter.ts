@@ -20,7 +20,7 @@ import { analyticsEvents } from "../drizzle/schema";
 
 /** Matched against the user agent, case insensitive, in Postgres and in Node. */
 export const BOT_UA_PATTERN =
-  "bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|monitor|uptime|probe|scanner|curl|wget|python-requests|node-fetch|axios|postman|okhttp|go-http-client|marinlazic-smoke";
+  "bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|monitor|uptime|probe|scanner|curl|wget|python-requests|node-fetch|axios|postman|okhttp|go-http-client|marinlazic-smoke|lightpanda|dataprovider|google-safety";
 
 export const BOT_UA_RE = new RegExp(BOT_UA_PATTERN, "i");
 
