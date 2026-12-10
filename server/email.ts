@@ -306,7 +306,7 @@ export async function sendApplicationNotificationEmail(params: {
 
   try {
     const resend = getResendClient();
-    const investmentLabel = params.q3_investment === "yes" ? "Yes, ready to invest" : params.q3_investment === "questions" ? "Has questions first" : "Not ready";
+    const investmentLabel = params.q3_investment === "yes" ? "Yes, ready to invest" : params.q3_investment === "questions" ? "Yes, but has questions" : "Not yet";
 
     const html = emailShell({
       title: "New coaching application",

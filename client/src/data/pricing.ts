@@ -5,7 +5,7 @@
 //
 // "paper" and "app" are subscriptions that are not open yet: there is no
 // checkout for them, so their buttons add the person to a list instead.
-export type OfferId = "paper" | "app" | "gold" | "enterprise";
+export type OfferId = "paper" | "app" | "coaching" | "enterprise";
 
 export type Offer = {
   id: OfferId;
@@ -20,12 +20,14 @@ export type Offer = {
   period?: string;
   /** True while the offer cannot be bought yet. */
   opening?: boolean;
+  /** The price as a number of Australian dollars, for search markup. None for a quote. */
+  amount?: number;
 };
 
 export const OFFERS: Offer[] = [
-  { id: "paper", title: "Programs on paper", short: "Paper", row: "Programs on paper", price: "$19", period: "a month", opening: true },
-  { id: "app", title: "Programs in the app", short: "App", row: "Programs in the app", price: "$69", period: "a month", opening: true },
-  { id: "gold", title: "Gold", short: "Gold", row: "Gold, 1:1 coaching", price: "$1,500", period: "a month" },
+  { id: "paper", title: "Programs on paper", short: "Paper", row: "Programs on paper", price: "$19", period: "a month", opening: true, amount: 19 },
+  { id: "app", title: "Programs in the app", short: "App", row: "Programs in the app", price: "$69", period: "a month", opening: true, amount: 69 },
+  { id: "coaching", title: "1:1 coaching", short: "1:1 coaching", row: "1:1 coaching", price: "$1,500", period: "a month", amount: 1500 },
   { id: "enterprise", title: "Enterprise", short: "Enterprise", row: "Enterprise, for teams", price: "By quote" },
 ];
 
@@ -35,3 +37,7 @@ export function offerPrice(o: Offer) {
 }
 
 export const COACHING_PRICE = offerPrice(OFFERS[2]);
+
+/** Coaching has a 3 month minimum. This is what the first 3 months come to. */
+export const COACHING_MIN_MONTHS = 3;
+export const COACHING_FIRST_TOTAL = `$${(OFFERS[2].amount! * COACHING_MIN_MONTHS).toLocaleString("en-AU")}`;

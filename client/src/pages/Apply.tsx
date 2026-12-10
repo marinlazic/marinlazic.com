@@ -8,6 +8,7 @@ import { getCampaignValue } from "@/lib/attribution";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { Loader2 } from "lucide-react";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { COACHING_PRICE, COACHING_FIRST_TOTAL } from "@/data/pricing";
 import { Breadcrumbs, Navigation } from "./InformationPage";
 
 const H1 =
@@ -317,13 +318,13 @@ export default function Apply() {
 
           <div role="group" aria-labelledby="apply-q3-label">
             <p id="apply-q3-label" className={LABEL}>
-              Coaching is a monthly commitment with a minimum of 3 months. Are you ready to invest at that level? *
+              Coaching is {COACHING_PRICE} with a minimum of 3 months. That is {COACHING_FIRST_TOTAL} for the first 3 months. Are you ready to invest at that level? *
             </p>
             <div className="grid sm:grid-cols-3 gap-3">
               {[
                 { label: "Yes", value: "yes" },
-                { label: "I have questions", value: "questions" },
-                { label: "No", value: "no" },
+                { label: "Yes, but I have questions", value: "questions" },
+                { label: "Not yet", value: "no" },
               ].map(opt => (
                 <button
                   key={opt.value}
