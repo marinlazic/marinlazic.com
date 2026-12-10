@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+  <defs>
+    <pattern id="g" width="25" height="25" patternUnits="userSpaceOnUse">
+      <path d="M25 0H0V25" fill="none" stroke="#d5c9b6" stroke-width="1.1"/>
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="1200" height="550" fill="#f6dc98"/>
+  <rect x="0" y="550" width="1200" height="250" fill="#f4ede0"/>
+  <rect x="0" y="550" width="1200" height="250" fill="url(#g)"/>
+  <g fill="#f6dc98" stroke="#1f1e1c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="462" y="62" width="340" height="400"/>
+    <rect x="430" y="92" width="340" height="400"/>
+  </g>
+  <g fill="none" stroke="#1f1e1c" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M462 140H600" stroke-width="6"/>
+    <g stroke-width="3">
+      <path d="M430 190H770M430 240H770M430 290H770M430 340H770M430 390H770M430 440H770"/>
+      <path d="M590 190V492M650 190V492M710 190V492"/>
+      <path d="M430 610H770M430 598V622M770 598V622"/>
+    </g>
+  </g>
+  <circle cx="740" cy="415" r="10" fill="#ff5a36"/>
+</svg>

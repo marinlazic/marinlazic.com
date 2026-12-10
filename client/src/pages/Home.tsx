@@ -16,6 +16,7 @@ import { RECOVERY_GUIDE } from "@shared/recoveryGuide";
 import { PROGRAMS, SECTIONS, programPath } from "@shared/programs";
 import { cardLine } from "@/data/programCards";
 import { SiteNav } from "@/components/site/SiteNav";
+import { OFFERS, offerPrice } from "@/data/pricing";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import {
   SeasonChart,
@@ -752,6 +753,29 @@ function Contact() {
               className="ml-btn w-full sm:w-auto"
             >
               Take the free assessment <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </a>
+          </div>
+          <div id="prices" className="mt-9 lg:mt-11 max-w-[520px] scroll-mt-24">
+            <h3 className="font-heading font-bold text-sm">Prices, in Australian dollars</h3>
+            <div className="mt-3 border-b border-line">
+              {OFFERS.map(o => (
+                <a
+                  key={o.id}
+                  href={`/pricing#${o.id}`}
+                  onClick={() => track("cta_click", { button: `contact_price_${o.id}` })}
+                  className="ml-row text-ink no-underline hover:underline underline-offset-2"
+                >
+                  <span>{o.row}</span>
+                  <span>{offerPrice(o)}</span>
+                </a>
+              ))}
+            </div>
+            <a
+              href="/pricing"
+              onClick={() => track("cta_click", { button: "contact_pricing" })}
+              className="inline-flex items-center gap-2 min-h-11 mt-2 text-[15px] font-medium text-ink underline underline-offset-2"
+            >
+              See what each one includes <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </a>
           </div>
         </div>
