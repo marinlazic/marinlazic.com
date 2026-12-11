@@ -327,7 +327,7 @@ const PROB={
 /* the offer menu, word for word from marinlazic.com/pricing */
 const TIER={
  free:{n:'Free',p:'$0',per:'',l:'The Performance Assessment, The Recovery Guide and my weekly email.',b:'Take the assessment',u:'/assessment',x:'No card. Unsubscribe any time.'},
- basic:{n:'Basic',p:'$39',per:'a month',l:'A 4 week program built from your goals, as a PDF. A new one every 4 weeks, shaped by your check in.',b:'Join the list',u:'/pricing#list',x:'Or $390 a year. 14 day money back guarantee.'},
+ basic:{n:'Basic',p:'$39',per:'a month',l:'A 4 week program built from your goals, as a PDF. A new one every 4 weeks.',b:'Join the list',u:'/pricing#list',x:'Or $390 a year. 14 day money back guarantee.'},
  app:{n:'Programs in the app',p:'$69',per:'a month',l:'My programs in the Bridge app. A video for every exercise, your loads logged, a new block every 4 weeks.',b:'Join the list',u:'/pricing#list',x:'Subscription opens soon.'},
  coach:{n:'1:1 coaching',p:'$1,500',per:'a month',l:'I write your program, read your log and write the next block. Training, recovery, sleep and aerobic work in one plan.',b:'Apply for coaching',u:'/apply',x:'3 month minimum. For founders and executives.'},
  team:{n:'Teams',p:'By quote',per:'',l:'One program for your leadership or sports team. Everyone takes the assessment, and you get a report on the team.',b:'Talk to me',u:'/?enquiry=corporate#contact',x:'12 weeks or a season. Starts with a call.'},
@@ -455,7 +455,7 @@ if($('#q-score'))quiz($('#q-score'),[
 /* 4. Feel great. Outcome first, then your next 12 weeks */
 const WEEKS={
  free:[['This week','Your score','Take the full Performance Assessment and see where you stand.'],['Every week','One email','Training, sleep and recovery, for people who run things.'],['When you are ready','A program','Pick one from the menu. Your score tells you which.']],
- basic:[['Weeks 1 to 4','Program one','Built from your goals form. A PDF you can follow.'],['Week 4','Check in','A short form. It shapes the next program.'],['Weeks 5 to 8','Program two','Built from your check in.'],['Weeks 9 to 12','Program three','Built from two check ins.']],
+ basic:[['Weeks 1 to 4','Program one','Built from your goals form. A PDF you can follow.'],['Weeks 5 to 8','Program two','A new program. Updated once a month.'],['Weeks 9 to 12','Program three','Another new program, built for your goals.']],
  app:[['Weeks 1 to 4','Block one','In the Bridge app. A video for every exercise.'],['Weeks 5 to 8','Block two','Your loads are logged, so you see them go up.'],['Weeks 9 to 12','Block three','A new block every 4 weeks.']],
  coach:[['Week 1','Testing','We test the main lifts. I write your program.'],['Weeks 1 to 4','Your plan','Training, recovery, sleep and aerobic work. One plan.'],['Weeks 5 to 8','Next block','I read your log and numbers and write the next block.'],['Weeks 9 to 12','Your week changes','So does the plan. Then we test again.']],
  team:[['Week 0','A call','We agree the goal for the group.'],['Week 1','Assessment','Each person takes the Performance Assessment.'],['Weeks 1 to 12','One program','For the whole group, 12 weeks or a season.'],['The end','Team report','Where the group started and where it finished.']],

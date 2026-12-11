@@ -18,7 +18,7 @@ const WEBSITE_ID = `${CANONICAL_ORIGIN}/#website`;
 
 // One plain line per offer for the search markup on /pricing.
 const PRICING_OFFER_NOTES: Record<string, string> = {
-  basic: "A 4 week training program built from your goals, as a PDF, with a check in form in week 4 and a new program every 4 weeks. A$39 a month or A$390 for a year. Opening soon.",
+  basic: "A 4 week training program built from your goals, as a PDF, with a new program every 4 weeks. A$39 a month or A$390 for a year. Opening soon.",
   app: "Programs written by Marin in the Bridge app, with a video for every exercise, load tracking and a new block every 4 weeks. Monthly subscription, opening soon.",
   coaching: `1:1 executive performance coaching. A program written for you, read and adjusted by Marin. A$1,500 a month, minimum 3 months, A${COACHING_FIRST_TOTAL} for the first 3 months.`,
   enterprise: "One program for a leadership team or a sports team, with an assessment for each person and a team report. Price by quote.",

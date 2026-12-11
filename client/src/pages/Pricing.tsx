@@ -50,7 +50,7 @@ const CARDS: Card[] = [
     rows: [
       ["Program", "Built from your answers"],
       ["New program", "Every 4 weeks"],
-      ["Check in", "Week 4, by email"],
+      ["Check ins", "1:1 coaching only"],
       ["Coach contact", "None"],
     ],
     cta: "Join the list",
@@ -129,7 +129,6 @@ const WHY: { id: OfferId; gets: string[]; time: 0 | 2 | 3; timeLabel: string; wh
       "A short goals form when you join",
       "A 4 week program built from your answers, as a PDF",
       "A new program every 4 weeks",
-      "A check in form in week 4 that shapes the next one",
     ],
     time: 0,
     timeLabel: "None",
