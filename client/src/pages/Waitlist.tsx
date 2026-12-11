@@ -3,6 +3,7 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { CheckCircle, Loader2 } from "lucide-react";
 
+import { ConsentNote } from "@/components/ConsentNote";
 export default function Waitlist() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -195,6 +196,7 @@ export default function Waitlist() {
                 "Join the Waitlist"
               )}
             </button>
+            <ConsentNote />
           </form>
         </div>
       </main>

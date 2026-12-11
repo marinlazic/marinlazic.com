@@ -15,6 +15,7 @@ import { OFFERS, COACHING_FIRST_TOTAL, offerPrice, type OfferId } from "@/data/p
 import { Navigation } from "./InformationPage";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
+import { ConsentNote } from "@/components/ConsentNote";
 const BASIC = OFFERS.find(o => o.id === "basic")!;
 const programPrices = PROGRAMS.map(p => p.price);
 const ONE_PROGRAM = `$${Math.min(...programPrices)} to $${Math.max(...programPrices)}`;
@@ -284,6 +285,7 @@ function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o
                   {error}
                 </div>
               )}
+              <ConsentNote />
             </form>
           )}
         </div>

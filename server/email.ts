@@ -925,6 +925,8 @@ export async function sendEnquiryConfirmationEmail(params: {
   name?: string | null;
   corporate?: boolean;
   speaking?: boolean;
+  /** Set for waitlist sign ups: what they are waiting for, e.g. "programs on paper". */
+  waitlistOffer?: string;
 }): Promise<boolean> {
   if (!ENV.resendApiKey) return false;
   try {
@@ -933,8 +935,11 @@ export async function sendEnquiryConfirmationEmail(params: {
       from: ENV.resendFromEmail || RESULTS_SENDER,
       to: [params.email],
       replyTo: OWNER_REPLY_TO,
-      subject: "Got your message",
-      html: plainEmailHtml(firstNameOf(params.name), [
+      subject: params.waitlistOffer ? "You are on the list" : "Got your message",
+      html: plainEmailHtml(firstNameOf(params.name), params.waitlistOffer ? [
+        `You are on the list for ${params.waitlistOffer}. I will email you the link the day it opens. There is nothing to pay until then.`,
+        "If you have a question before then, reply to this email.",
+      ] : [
         params.speaking
           ? "Thanks for the speaking enquiry. I have your note and will reply by email within one business day."
           : params.corporate

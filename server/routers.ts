@@ -37,7 +37,10 @@ import {
   kitOnEmailCapture,
   kitOnAssessmentComplete,
   kitOnApplicationSubmit,
-  kitOnEnquiry,
+  kitOnLead,
+  bucketForLead,
+  isWaitlistBucket,
+  KIT_SOURCE_TAGS,
   kitOnGuide,
   kitOnPlanPick,
 } from "./kit";
@@ -618,9 +621,17 @@ export const appRouter = router({
           message: input.message || null,
         });
 
-        kitOnEnquiry(input.email, input.name, corporate, speaking);
+        const bucket = bucketForLead(input.source, corporate, speaking);
+        kitOnLead(input.email, input.name, bucket);
+        const waitlistOffer = isWaitlistBucket(bucket)
+          ? bucket === "waitlistPaper"
+            ? "programs on paper"
+            : bucket === "waitlistApp"
+            ? "programs in the app"
+            : "the program"
+          : undefined;
         try {
-          await sendEnquiryConfirmationEmail({ email: input.email, name: input.name, corporate, speaking });
+          await sendEnquiryConfirmationEmail({ email: input.email, name: input.name, corporate, speaking, waitlistOffer });
         } catch (e) {
           console.warn("[Leads] Failed to send enquiry confirmation:", e);
         }
@@ -630,7 +641,7 @@ export const appRouter = router({
           const nameLine = input.name ? `Name: ${input.name}\n` : "";
           const msgLine = input.message ? `\nDetails: ${input.message}` : "";
           await notifyOwner({
-            title: "New Lead Submission",
+            title: `New Lead Submission: ${KIT_SOURCE_TAGS[bucket].replace("source-", "").replace(/-/g, " ")}`,
             content: `${nameLine}New lead from: ${input.email}\nSource: ${input.source || "direct"}\nTime: ${new Date().toISOString()}${msgLine}`,
           });
         } catch (e) {
@@ -838,7 +849,7 @@ export const appRouter = router({
         }
 
         // Kit: tag application-submitted
-        kitOnApplicationSubmit(input.email, input.name);
+        kitOnApplicationSubmit(input.email, input.name, input.q1_90day_goal.startsWith("CUSTOM PROGRAM REQUEST"));
 
         // Send formatted application notification email with reply-to set to applicant
         try {

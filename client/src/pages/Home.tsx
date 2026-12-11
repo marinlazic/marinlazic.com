@@ -28,6 +28,7 @@ import {
   TravelGraphic,
 } from "@/components/site/graphics";
 
+import { ConsentNote } from "@/components/ConsentNote";
 // The header lives in components/site/SiteNav. Exported here under its old
 // name because the navigation test imports it from this page.
 export function Nav() {
@@ -830,6 +831,7 @@ function Contact() {
                   {error}
                 </div>
               )}
+              <ConsentNote />
             </form>
           )}
         </div>
