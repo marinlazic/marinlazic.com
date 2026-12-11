@@ -2,10 +2,11 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { loginWithPassword } from "@/const";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, BarChart3, Bot, ClipboardList, FileText, Globe, LayoutDashboard, LogOut, Mail, MessageCircle, Server, Users } from "lucide-react";
+import { ArrowLeft, BarChart3, Bot, ClipboardList, Dumbbell, FileText, Globe, LayoutDashboard, LogOut, Mail, MessageCircle, Server, Users } from "lucide-react";
 import { Overview } from "./admin/Overview";
 import { Contacts, ContactDrawer } from "./admin/Contacts";
 import { Applications } from "./admin/Applications";
+import { BasicMembers } from "./admin/BasicMembers";
 import { Assessments } from "./admin/Assessments";
 import { Content } from "./admin/Content";
 import { Traffic } from "./admin/Traffic";
@@ -19,6 +20,7 @@ const SECTIONS = [
   { id: "followup", label: "Follow up", icon: MessageCircle },
   { id: "contacts", label: "Contacts", icon: Users },
   { id: "applications", label: "Applications", icon: ClipboardList },
+  { id: "members", label: "Members", icon: Dumbbell },
   { id: "assessments", label: "Assessments", icon: BarChart3 },
   { id: "content", label: "Content", icon: FileText },
   { id: "traffic", label: "Traffic", icon: Globe },
@@ -166,6 +168,7 @@ export default function AdminDashboard() {
           {section === "followup" && <Followup openContact={openContact} />}
           {section === "contacts" && <Contacts selectedId={selectedContact} openContact={openContact} closeContact={closeContact} />}
           {section === "applications" && <Applications openContact={openContact} />}
+          {section === "members" && <BasicMembers />}
           {section === "assessments" && <Assessments days={assessmentDays} setDays={setAssessmentDays} />}
           {section === "content" && <Content days={days} setDays={setDays} />}
           {section === "traffic" && <Traffic days={days} setDays={setDays} />}

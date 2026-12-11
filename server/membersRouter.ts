@@ -19,6 +19,7 @@ import {
 } from "./members";
 import { programSummaryForMember, saveGoalsAndBuild } from "./memberPrograms";
 import { finishSession, logsForProgram, saveSet } from "./memberLogs";
+import { alertOnSession } from "./memberCoach";
 import { goalsSchema } from "../shared/basicProgram";
 
 function publicMember(m: { email: string; name: string | null; status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean; createdAt: Date; refundedAt: Date | null }) {
@@ -134,6 +135,7 @@ export const membersRouter = router({
     .mutation(async ({ ctx, input }) => {
       const member = await activeMember(ctx.req);
       if (!(await finishSession(member, input))) throw new TRPCError({ code: "NOT_FOUND", message: "Program not found." });
+      await alertOnSession(member, input);
       return { ok: true as const };
     }),
 

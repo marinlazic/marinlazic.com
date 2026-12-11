@@ -97,6 +97,14 @@ describe.skipIf(!process.env.DATABASE_URL)("members against the database", () =>
     const logs = await caller.members.logs({ programId: pid });
     expect(logs.sets).toEqual([{ week: 1, day: 0, code: "A1", setIndex: 0, kg: 82.5, reps: 5, doneOn: "2026-12-11" }]);
     expect(logs.sessions[0]).toMatchObject({ week: 1, day: 0, sleep: 4, energy: 3, soreness: 2 });
+    // The coach dashboard sees the same logs.
+    const { coachOverview, coachMember } = await import("./memberCoach");
+    const row = (await coachOverview()).find(r => r.email === EMAIL)!;
+    expect(row.program?.id).toBe(pid);
+    expect(row.summary).toMatchObject({ sessionsDone: 1, setsLogged: 1, lastLogOn: "2026-12-11" });
+    const detail = await coachMember(row.id);
+    expect(detail?.sets).toHaveLength(1);
+    expect(detail?.sessions[0]).toMatchObject({ sleep: 4, energy: 3, soreness: 2 });
     // Someone else's program is not theirs to write.
     await expect(caller.members.logSet({ programId: pid + 999, week: 1, day: 0, code: "A1", setIndex: 0, kg: 1, reps: 1, doneOn: "2026-12-11", done: true })).rejects.toThrow();
     // Only the owner gets the PDF.
