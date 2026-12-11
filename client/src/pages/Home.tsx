@@ -679,7 +679,7 @@ function FAQ() {
 }
 
 // ─── Contact: the enquiry form ───────────────────────────
-function Contact() {
+export function Contact() {
   const { track } = useAnalytics();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");

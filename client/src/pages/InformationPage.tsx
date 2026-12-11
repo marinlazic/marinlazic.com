@@ -1,5 +1,6 @@
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { WordTile } from "@/components/WordTile";
+import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
 import { SiteNav } from "@/components/site/SiteNav";
 import { COACHING_PRICE } from "@/data/pricing";
 import { useLocation } from "wouter";
@@ -356,8 +357,16 @@ export default function InformationPage() {
     <div className="min-h-screen bg-ivory text-black flex flex-col">
       <Navigation />
       <main className="flex-1 px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
+        <div className="max-w-[1280px] mx-auto">
+          <Breadcrumbs label={page.label} />
+          <WordHero
+            {...(PAGE_WORDS[normalisedLocation] ?? { word: page.label.toLowerCase(), say: "", kind: "" })}
+            def={page.h1}
+            lede={page.description}
+          />
+        </div>
         {page.hero && (
-          <div className="max-w-[1280px] mx-auto mb-12">
+          <div className="max-w-[1280px] mx-auto mt-12 mb-12">
             <Picture
               photo={page.hero}
               sizes="(min-width: 1280px) 1200px, 100vw"
@@ -366,31 +375,7 @@ export default function InformationPage() {
             />
           </div>
         )}
-        <div className="max-w-[1280px] mx-auto">
-          <Breadcrumbs label={page.label} />
-          <div className={page.hero ? "" : "grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch mb-12"}>
-            <div className={page.hero ? "" : "lg:col-span-7"}>
-              <div className="w-3 h-3 hidden mb-8" aria-hidden="true" />
-              <p className="text-[13px] text-black font-semibold mb-4">
-                {page.label}
-              </p>
-              <h1 className="font-heading text-4xl sm:text-6xl font-bold tracking-[-0.03em] leading-[1.02] mb-6">
-                {page.h1}
-              </h1>
-              <p className={`text-base sm:text-lg text-black/65 leading-relaxed max-w-2xl ${page.hero ? "mb-12" : ""}`}>
-                {page.description}
-              </p>
-            </div>
-            {!page.hero && !NO_TILE.includes(normalisedLocation) && (
-              <div className="lg:col-span-5">
-                {(() => {
-                  const t = INFO_TILES[normalisedLocation] ?? INFO_TILES["/about"];
-                  return <WordTile src={t.src} alt={t.alt} word={t.word} emoji={t.emoji} pin={t.pin} aspect={t.aspect} position={t.position} className={t.className} eager />;
-                })()}
-              </div>
-            )}
-          </div>
-
+        <div className="max-w-[1280px] mx-auto mt-12">
           <div className="space-y-12">
             {page.sections.map(section => (
               <section
@@ -604,17 +589,11 @@ function CoachingMagazine({ page }: { page: InformationPageConfig }) {
       <main className="flex-1 px-5 py-10 sm:px-8 sm:py-14 lg:px-12">
         <article className="max-w-[1280px] mx-auto">
           <Breadcrumbs label={page.label} />
-          <div className="flex items-center justify-between gap-4 border-y border-ink py-3 text-[13px] font-semibold">
-            <span>{page.label}</span>
-            <span className="font-normal text-mute">One to one coaching</span>
-          </div>
+          <WordHero {...PAGE_WORDS["/executive-health-performance"]} def="Train two to three times a week. Get stronger for years." />
 
-          <header className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-end pt-8 lg:pt-12">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-center pt-10 lg:pt-16">
             <div className="lg:col-span-7">
-              <h1 className="font-heading font-bold text-[44px] leading-[0.98] tracking-[-0.035em] sm:text-7xl lg:text-[84px] lg:leading-[0.95]">
-                Train two to three times a week. Get stronger for years.
-              </h1>
-              <p className="font-heading text-[21px] leading-[1.32] text-body mt-6 sm:text-2xl lg:mt-9 lg:text-[27px] max-w-[640px]">
+              <p className="font-heading text-[21px] leading-[1.32] text-body sm:text-2xl lg:text-[27px] max-w-[640px]">
                 One to one coaching for founders, CEOs and executives. I build the plan around your calendar, put it in
                 your phone and change it when your week changes. You turn up and train.
               </p>
@@ -642,7 +621,7 @@ function CoachingMagazine({ page }: { page: InformationPageConfig }) {
               />
               <figcaption className="ml-small mt-2.5">Training that fits around the job.</figcaption>
             </figure>
-          </header>
+          </div>
 
           <section aria-label="From the training logs" className="mt-12 lg:mt-20 border-y border-ink">
             <ul className="grid sm:grid-cols-3">
@@ -848,6 +827,8 @@ const MAGAZINE_PAGES: Record<string, { note: string; img: string; alt: string; c
 };
 
 function MagazineInfo({ page, extra }: { page: InformationPageConfig; extra: (typeof MAGAZINE_PAGES)[string] }) {
+  const [rawLocation] = useLocation();
+  const location = rawLocation.length > 1 ? rawLocation.replace(/\/$/, "") : rawLocation;
   const h2 = "font-heading font-bold text-[30px] leading-[1.08] tracking-[-0.02em] lg:text-[46px]";
   const body = "text-[17px] leading-[1.62] text-body";
   const rule = "mt-14 lg:mt-24 border-t border-ink pt-6 lg:pt-8";
@@ -863,17 +844,14 @@ function MagazineInfo({ page, extra }: { page: InformationPageConfig; extra: (ty
       <main className="flex-1 px-5 py-10 sm:px-8 sm:py-14 lg:px-12">
         <article className="max-w-[1280px] mx-auto">
           <Breadcrumbs label={page.label} />
-          <div className="flex items-center justify-between gap-4 border-y border-ink py-3 text-[13px] font-semibold">
-            <span>{page.label}</span>
-            <span className="font-normal text-mute">{extra.note}</span>
-          </div>
+          <WordHero
+            {...(PAGE_WORDS[location] ?? { word: page.label.toLowerCase(), say: "", kind: "" })}
+            def={page.h1}
+          />
 
-          <header className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-end pt-8 lg:pt-12">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-center pt-10 lg:pt-16">
             <div className="lg:col-span-7">
-              <h1 className="font-heading font-bold text-[46px] leading-[0.98] tracking-[-0.035em] sm:text-7xl lg:text-[92px] lg:leading-[0.94]">
-                {page.h1}
-              </h1>
-              <p className="font-heading text-[21px] leading-[1.32] text-body mt-6 sm:text-2xl lg:mt-9 lg:text-[27px] max-w-[640px]">
+              <p className="font-heading text-[21px] leading-[1.32] text-body sm:text-2xl lg:text-[27px] max-w-[640px]">
                 {page.description}
               </p>
               {page.cta && (
@@ -886,7 +864,7 @@ function MagazineInfo({ page, extra }: { page: InformationPageConfig; extra: (ty
               <img src={extra.img} alt={extra.alt} width={800} height={1000} loading="eager" className="block w-full aspect-[4/5] rounded-lg bg-oat" />
               <figcaption className="ml-small mt-2.5">{extra.caption}</figcaption>
             </figure>
-          </header>
+          </div>
 
           {page.sections.map((sec, i) => (
             <div key={sec.heading}>

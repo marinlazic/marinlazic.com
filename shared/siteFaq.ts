@@ -55,3 +55,13 @@ export const APPLY_FAQS = [
     a: "No. Coaching covers training and health behaviours. Persistent fatigue, pain, sleep problems or mental health concerns may need assessment by a qualified healthcare professional.",
   },
 ];
+
+// The About page questions (Dec 2026). Shown on /about and marked up for search.
+export const ABOUT_FAQS = [
+  { q: "Who is Marin Lazic?", a: "A strength and conditioning coach in Sydney. He coaches Olympic athletes and 30+ executives, founders and leaders." },
+  { q: "What does Marin coach?", a: "Strength, energy and recovery for busy people. Training, sleep and stress planned into one week, built in the Bridge app." },
+  { q: "Does Marin coach online?", a: "Yes. Programs live in the Bridge app on your phone, so you can train anywhere, including hotel gyms." },
+  { q: "What qualifications does Marin have?", a: "ASCA Level 2 accredited strength and conditioning coach. Certificate IV in Fitness. TRX Master Instructor. Institute of Motion certified." },
+  { q: "Where is Marin based?", a: "Sydney's Northern Beaches, Australia. He coaches clients worldwide online." },
+  { q: "How do I start?", a: "Take the free Performance Assessment. It takes a few taps and shows where to start." },
+];

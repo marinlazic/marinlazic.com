@@ -237,7 +237,7 @@ export default function PaymentSuccess() {
                   <div className="pb-2">
                     <p className="text-[15px] font-semibold text-ink">Week 1: Execute & Track</p>
                     <p className="text-xs text-mute leading-relaxed mt-1">
-                      Follow the program, track your metrics, and start building momentum. Your first weekly check-in will be at the end of Week 1.
+                      Follow the program, track your metrics, and start building momentum. Your first weekly check in will be at the end of Week 1.
                     </p>
                   </div>
                 </div>

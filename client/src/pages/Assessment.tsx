@@ -46,6 +46,7 @@ import {
 } from "@shared/assessment";
 import { SHOW_PROGRAM_PRICES, findProgram, programLength, programPath } from "@shared/programs";
 import { AREA_TIPS, STRENGTH_FROM, STRENGTH_LINE } from "@/data/areaTips";
+import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
 
 // ─── Types ──────────────────────────────────────────────
 interface Section {
@@ -738,20 +739,11 @@ export default function Assessment() {
           </div>
         </header>
 
-        <main className="flex-1 ml-wrap pt-6 lg:pt-12 pb-16">
-          <div className="grid gap-9 lg:gap-[72px] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start">
+        <main className="flex-1 ml-wrap pt-2 lg:pt-6 pb-16">
+          <WordHero {...PAGE_WORDS["/assessment"]} def="See where you stand. Free, about 5 minutes." />
+          <div className="grid gap-9 lg:gap-[72px] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start mt-10 lg:mt-14">
             <div className="min-w-0">
-              <div className="ml-meta">
-                <span className="ml-tag">Free</span>
-                <span>About 5 minutes</span>
-              </div>
-              <h1 className="font-heading font-bold text-[38px] sm:text-5xl lg:text-[64px] leading-[1.04] tracking-[-0.025em] mt-4">
-                <span className="block font-sans font-semibold text-sm tracking-normal leading-normal text-mute mb-2">
-                  Performance Assessment
-                </span>
-                See where you stand.
-              </h1>
-              <p className="ml-lede mt-5 max-w-xl">
+              <p className="ml-lede max-w-xl">
                 This questionnaire helps you reflect on your recent sleep, stress,
                 energy, training and recovery habits. It can support a coaching
                 conversation and help identify areas to discuss.

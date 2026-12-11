@@ -1,4 +1,6 @@
-import { PageBand } from "@/components/PageBand";
+import { SiteNav } from "@/components/site/SiteNav";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { CheckCircle, Loader2 } from "lucide-react";
@@ -36,26 +38,11 @@ export default function Waitlist() {
   if (submitted) {
     return (
       <div className="min-h-screen bg-ivory flex flex-col">
-        <header className="border-b border-line">
-          <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between">
-            <a
-              href="/"
-              className="font-heading font-bold text-[20px] tracking-[-0.01em] text-ink no-underline"
-            >
-              Marin Lazic
-            </a>
-            <span className="text-[13px] text-mute">
-              ⏳ Waitlist
-            </span>
-          </div>
-        </header>
-        <PageBand src="/images/guide/dawn.jpg" alt="Ocean at dawn" word="soon" emoji={"\u23F3"} pin="Waitlist" position="center" />
+        <SiteNav />
         <main className="flex-1 flex items-center justify-center px-5 py-16">
           <div className="max-w-lg w-full text-center">
             <CheckCircle className="w-16 h-16 text-black mx-auto mb-8" />
-            <h1 className="font-heading text-3xl font-bold tracking-tight mb-4">
-              You are on the list
-            </h1>
+            <WordHero {...PAGE_WORDS["/waitlist"]} def="You are on the list." />
             <p className="text-base text-mute leading-relaxed mb-8">
               Your interest has been recorded. Pricing, dates, availability and
               inclusions will be confirmed before enrolment.
@@ -74,27 +61,11 @@ export default function Waitlist() {
 
   return (
     <div className="min-h-screen bg-ivory flex flex-col">
-      <header className="border-b border-line">
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between">
-          <a
-            href="/"
-            className="font-heading font-bold text-[20px] tracking-[-0.01em] text-ink no-underline"
-          >
-            Marin Lazic
-          </a>
-          <span className="text-[13px] text-mute">
-            ⏳ Waitlist
-          </span>
-        </div>
-      </header>
+      <SiteNav />
 
-      <PageBand src="/images/guide/dawn.jpg" alt="Ocean at dawn" word="soon" emoji={"\u23F3"} pin="Waitlist" position="center" />
       <main className="flex-1 flex items-center justify-center px-5 py-12 sm:py-16">
         <div className="max-w-2xl w-full">
-          <div className="w-3 h-3 hidden mb-8" aria-hidden="true" />
-          <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[0.95] mb-4">
-            Join the Waitlist
-          </h1>
+          <WordHero {...PAGE_WORDS["/waitlist"]} def="Join the Waitlist." />
           <p className="text-base text-mute leading-relaxed mb-10 max-w-xl">
             Register interest in future structured training programmes. Joining
             the waitlist does not enrol you or take payment. Details and
@@ -201,16 +172,7 @@ export default function Waitlist() {
         </div>
       </main>
 
-      <footer className="border-t border-line py-6">
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 text-center">
-          <a
-            href="/"
-            className="text-[13px] text-mute hover:text-black transition-colors"
-          >
-            Back to marinlazic.com
-          </a>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

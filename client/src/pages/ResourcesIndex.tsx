@@ -22,6 +22,7 @@ import { trpc } from "@/lib/trpc";
 import { mediaItems, READY_STATE_URL, SUBSTACK_URL, YOUTUBE_URL } from "@/data/mediaData";
 import { GuideSignup } from "@/components/GuideSignup";
 import { featuredResource, popularResources, resourceCards, startHereResources, type ResourceCard } from "@/data/resourceIndex";
+import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
 
 function SectionLabel({ children }: { children: string }) {
   return (
@@ -236,18 +237,11 @@ export default function ResourcesIndex() {
       <main className="flex-1 px-5 py-10 sm:px-8 sm:py-14 lg:px-12">
         <div className="max-w-[1280px] mx-auto">
           <Breadcrumbs label="Resources" />
-          <div className="flex items-center justify-between gap-4 border-y border-ink py-3 text-[13px] font-semibold">
-            <span>Marin Lazic</span>
-            <span className="font-normal text-mute">Watch, listen, read</span>
-          </div>
-          <header className="grid lg:grid-cols-12 gap-5 lg:gap-14 items-end pt-6 lg:pt-8">
-            <h1 className="lg:col-span-8 font-heading font-bold text-[68px] leading-[0.86] tracking-[-0.05em] sm:text-[128px] lg:text-[176px]">
-              Resources
-            </h1>
-            <p className="lg:col-span-4 font-heading text-[20px] leading-[1.32] text-body lg:text-[24px] lg:pb-4">
-              The Ready State Podcast with Kelly and Juliet Starrett, my newsletter, my videos and nine short guides. All free.
-            </p>
-          </header>
+          <WordHero
+            {...PAGE_WORDS["/resources"]}
+            def="Watch, listen, read. All free."
+            lede="The Ready State Podcast with Kelly and Juliet Starrett, my newsletter, my videos and nine short guides."
+          />
 
           {current && (
             <section className="mt-8 lg:mt-12 border-t border-ink pt-6 lg:pt-8" aria-labelledby="cover-heading">
