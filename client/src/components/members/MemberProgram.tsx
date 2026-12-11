@@ -3,11 +3,12 @@ import { useState } from "react";
 import { AlertCircle, Download, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAnalytics } from "@/hooks/useAnalytics";
-import { AGES, EQUIPMENT, GOALS, LEVELS, LIMITS, MINUTES, SEASONS, SEXES, STAGES, type BasicGoals } from "@shared/basicProgram";
+import { AGES, EQUIPMENT, GOALS, LEVELS, LIMITS, MINUTES, SEASONS, SEXES, STAGES, type BasicGoals, type BasicProgram } from "@shared/basicProgram";
+import { TodaySession } from "./TodaySession";
 
 type Summary = {
   goals: BasicGoals | null;
-  current: { id: number; block: number; title: string; summary: string; createdAt: Date | string; nextAt: Date | string; days: { title: string; exercises: string[] }[] } | null;
+  current: { id: number; block: number; title: string; summary: string; createdAt: Date | string; nextAt: Date | string; days: { title: string; exercises: string[] }[]; program: BasicProgram } | null;
   earlier: { id: number; block: number; title: string; createdAt: Date | string }[];
 };
 
@@ -295,22 +296,11 @@ export function MemberProgram({ summary }: { summary: Summary }) {
           </button>
         </div>
         <p className="text-[13px] opacity-70 mt-4">
-          The PDF takes about 10 seconds to make. Your check in comes in week 4. Your next program arrives on {niceDate(current.nextAt)}.
+          Log every session below, or use the PDF if you train offline. Your check in comes in week 4. Your next program arrives on {niceDate(current.nextAt)}.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 mt-6 max-w-[860px]">
-        {current.days.map(d => (
-          <div key={d.title} className="border border-line rounded-xl p-5">
-            <p className="font-heading font-bold text-[17px]">{d.title}</p>
-            <ul className="mt-2 text-[14px] text-body leading-relaxed">
-              {d.exercises.map(e => (
-                <li key={e}>{e}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
+      <TodaySession programId={current.id} program={current.program} />
 
       {data.earlier.length ? (
         <div className="mt-8 max-w-[860px]">

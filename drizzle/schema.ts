@@ -5,6 +5,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  real,
   serial,
   text,
   timestamp,
@@ -278,3 +279,46 @@ export const memberPrograms = pgTable("member_programs", {
 ]);
 
 export type MemberProgram = typeof memberPrograms.$inferSelect;
+
+/**
+ * Basic tracker: one row per set a member ticks on the site.
+ * week is 1 to 4, day is the index of the training day in the program (0 based),
+ * code is the exercise code (A1, B2). doneOn is the member's own date, YYYY-MM-DD.
+ */
+export const memberSetLogs = pgTable("member_set_logs", {
+  id: serial("id").primaryKey(),
+  memberId: integer("member_id").notNull(),
+  programId: integer("program_id").notNull(),
+  week: integer("week").notNull(),
+  day: integer("day").notNull(),
+  code: varchar("code", { length: 8 }).notNull(),
+  setIndex: integer("set_index").notNull(),
+  kg: real("kg"),
+  reps: integer("reps"),
+  doneOn: varchar("done_on", { length: 10 }).notNull(),
+  updatedAt: ts("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+}, table => [
+  uniqueIndex("member_set_logs_slot_idx").on(table.programId, table.week, table.day, table.code, table.setIndex),
+  index("member_set_logs_member_idx").on(table.memberId),
+]);
+
+/** Basic tracker: a finished session with how the member felt (1 to 5). */
+export const memberSessionLogs = pgTable("member_session_logs", {
+  id: serial("id").primaryKey(),
+  memberId: integer("member_id").notNull(),
+  programId: integer("program_id").notNull(),
+  week: integer("week").notNull(),
+  day: integer("day").notNull(),
+  sleep: integer("sleep"),
+  energy: integer("energy"),
+  soreness: integer("soreness"),
+  note: varchar("note", { length: 300 }),
+  finishedOn: varchar("finished_on", { length: 10 }).notNull(),
+  createdAt: ts("created_at").defaultNow().notNull(),
+}, table => [
+  uniqueIndex("member_session_logs_slot_idx").on(table.programId, table.week, table.day),
+  index("member_session_logs_member_idx").on(table.memberId),
+]);
+
+export type MemberSetLog = typeof memberSetLogs.$inferSelect;
+export type MemberSessionLog = typeof memberSessionLogs.$inferSelect;
