@@ -104,3 +104,31 @@ export function coachSummary(program: BasicProgram, startedAt: Date, sets: Track
 
   return { week, sessionsDone, sessionsTotal, sessionsExpected, setsLogged: sets.length, lastLogOn, lifts, feel, notes, flags };
 }
+
+/** Best estimated 1RM per main lift name over the whole block, for the next block's kg. */
+export function loggedLifts(program: BasicProgram, sets: TrackerSet[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  program.days.forEach((d, di) => {
+    for (const ex of d.pairs.flatMap(p => p.exercises)) {
+      if (ex.role !== "main" || !ex.loadBox) continue;
+      for (const s of sets) {
+        if (s.day !== di || s.code !== ex.code) continue;
+        const v = e1rm(s.kg, s.reps);
+        if (v != null && (out[ex.name] == null || v > out[ex.name])) out[ex.name] = v;
+      }
+    }
+  });
+  return out;
+}
+
+/** Sessions finished in one week of the block. */
+export function sessionsInWeek(sessions: TrackerSession[], week: number): number {
+  return new Set(sessions.filter(s => s.week === week).map(s => s.day)).size;
+}
+
+/** What next week is about, for the weekly email. */
+export const WEEK_FOCUS: Record<number, string> = {
+  2: "Week 2 is volume. More sets at about 90% of your week 1 number. Keep every rep clean.",
+  3: "Week 3 is the heaviest week. Closer to your week 1 number, same clean reps.",
+  4: "Week 4 is test week. Ramp up to a top set again and try to beat week 1.",
+};

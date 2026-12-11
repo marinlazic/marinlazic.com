@@ -10,7 +10,9 @@ import { getDb } from "./db";
 import { buildProgram, goalsSchema, type BasicGoals, type BasicProgram } from "../shared/basicProgram";
 import { statusGivesAccess } from "../shared/membership";
 import { renderBasicProgramPdf } from "./basicPdf";
-import { sendMemberCheckinEmail, sendMemberProgramEmail } from "./email";
+import { sendMemberBlockReportEmail, sendMemberCheckinEmail, sendMemberProgramEmail, sendMemberWeeklyEmail } from "./email";
+import { logsByProgramId } from "./memberLogs";
+import { WEEK_FOCUS, coachSummary, loggedLifts, sessionsInWeek } from "../shared/basicTracker";
 import { loginUrlFor, memberFromRequest } from "./members";
 import { sdk } from "./_core/sdk";
 import { notifyOwner } from "./_core/notification";
@@ -77,7 +79,9 @@ export async function saveGoalsAndBuild(member: Member, goalsIn: BasicGoals): Pr
 
   let row: MemberProgram;
   if (latest && ageDays < REBUILD_WINDOW_DAYS) {
-    const program = buildProgram(goals, latest.block, (rows[1]?.program as BasicProgram) ?? null);
+    const prev = rows[1];
+    const prevLogged = prev ? loggedLifts(prev.program as BasicProgram, (await logsByProgramId(prev.id)).sets) : undefined;
+    const program = buildProgram(goals, latest.block, (prev?.program as BasicProgram) ?? null, prevLogged);
     const updated = await db
       .update(memberPrograms)
       .set({ goals, program: program as unknown as Record<string, unknown> })
@@ -86,7 +90,8 @@ export async function saveGoalsAndBuild(member: Member, goalsIn: BasicGoals): Pr
     row = updated[0];
   } else {
     const block = (latest?.block ?? 0) + 1;
-    const program = buildProgram(goals, block, (latest?.program as BasicProgram) ?? null);
+    const latestLogged = latest ? loggedLifts(latest.program as BasicProgram, (await logsByProgramId(latest.id)).sets) : undefined;
+    const program = buildProgram(goals, block, (latest?.program as BasicProgram) ?? null, latestLogged);
     const inserted = await db
       .insert(memberPrograms)
       .values({ memberId: member.id, block, goals, program: program as unknown as Record<string, unknown> })
@@ -105,42 +110,83 @@ export async function saveGoalsAndBuild(member: Member, goalsIn: BasicGoals): Pr
   return row;
 }
 
-/** Daily job: check in on day 24, next block on day 28. */
-export async function runMemberProgramCycle(): Promise<{ checkins: number; built: number }> {
+/**
+ * Daily job for every active member's current block:
+ * - days 7, 14, 21: weekly progress email for the week just finished
+ * - day 24: check in email
+ * - day 28: end of block report, then the next block with kg set from the logs
+ */
+export async function runMemberProgramCycle(now = new Date()): Promise<{ weekly: number; checkins: number; reports: number; built: number }> {
   const db = await getDb();
-  if (!db) return { checkins: 0, built: 0 };
+  const counts = { weekly: 0, checkins: 0, reports: 0, built: 0 };
+  if (!db) return counts;
   const all = await db.select().from(members);
-  let checkins = 0;
-  let built = 0;
   for (const m of all) {
     if (!statusGivesAccess(m.status)) continue;
     const rows = await programsForMember(m.id);
     const latest = rows[0];
     if (!latest) continue;
-    const ageDays = (Date.now() - latest.createdAt.getTime()) / DAY;
+    const ageDays = (now.getTime() - latest.createdAt.getTime()) / DAY;
+    const program = latest.program as BasicProgram;
     try {
+      const logs = await logsByProgramId(latest.id);
+      const summary = coachSummary(program, latest.createdAt, logs.sets, logs.sessions, now);
+      const lifts = summary.lifts.map(l => ({ name: l.name, week1: l.week1, best: l.best, change: l.change }));
       if (ageDays >= BLOCK_DAYS) {
+        if (!latest.reportSentAt) {
+          const sent = await sendMemberBlockReportEmail({
+            email: m.email,
+            name: m.name,
+            block: latest.block,
+            done: summary.sessionsDone,
+            total: summary.sessionsTotal,
+            lifts,
+            feel: summary.feel,
+            loginUrl: await loginUrlFor(m.email),
+          });
+          // Marked even when email is off, so a failed send never blocks the next block.
+          await db.update(memberPrograms).set({ reportSentAt: now }).where(eq(memberPrograms.id, latest.id));
+          if (sent) counts.reports++;
+        }
         const goals = goalsSchema.parse(latest.goals);
         const block = latest.block + 1;
-        const program = buildProgram(goals, block, latest.program as BasicProgram);
+        const next = buildProgram(goals, block, program, loggedLifts(program, logs.sets));
         const inserted = await db
           .insert(memberPrograms)
-          .values({ memberId: m.id, block, goals, program: program as unknown as Record<string, unknown> })
+          .values({ memberId: m.id, block, goals, program: next as unknown as Record<string, unknown>, createdAt: now })
           .returning();
         await emailProgram(m, inserted[0]);
-        built++;
-      } else if (ageDays >= CHECKIN_DAY && !latest.checkinSentAt) {
+        counts.built++;
+        continue;
+      }
+      const week = Math.floor(ageDays / 7);
+      if (week >= 1 && week <= 3 && latest.weeklySent < week) {
+        const sent = await sendMemberWeeklyEmail({
+          email: m.email,
+          name: m.name,
+          block: latest.block,
+          week,
+          done: sessionsInWeek(logs.sessions, week),
+          perWeek: program.days.length,
+          lifts,
+          nextFocus: WEEK_FOCUS[week + 1] ?? "",
+          loginUrl: await loginUrlFor(m.email),
+        });
+        await db.update(memberPrograms).set({ weeklySent: week }).where(eq(memberPrograms.id, latest.id));
+        if (sent) counts.weekly++;
+      }
+      if (ageDays >= CHECKIN_DAY && !latest.checkinSentAt) {
         const sent = await sendMemberCheckinEmail({ email: m.email, name: m.name, block: latest.block, loginUrl: await loginUrlFor(m.email) });
         if (sent) {
-          await db.update(memberPrograms).set({ checkinSentAt: new Date() }).where(eq(memberPrograms.id, latest.id));
-          checkins++;
+          await db.update(memberPrograms).set({ checkinSentAt: now }).where(eq(memberPrograms.id, latest.id));
+          counts.checkins++;
         }
       }
     } catch (e) {
       console.warn("[Programs] Cycle failed for member", m.id, e);
     }
   }
-  return { checkins, built };
+  return counts;
 }
 
 async function isAdmin(req: Request): Promise<boolean> {

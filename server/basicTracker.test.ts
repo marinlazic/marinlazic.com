@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildProgram, goalsSchema } from "../shared/basicProgram";
-import { coachSummary, e1rm, mentionsPain, programWeek, type TrackerSession, type TrackerSet } from "../shared/basicTracker";
+import { bestFromLogs, buildProgram, goalsSchema, topSetFromLogged } from "../shared/basicProgram";
+import { coachSummary, e1rm, loggedLifts, mentionsPain, programWeek, sessionsInWeek, type TrackerSession, type TrackerSet } from "../shared/basicTracker";
 
 const program = buildProgram(goalsSchema.parse({ goal: "strength", level: "some", equipment: "gym", days: 3, limits: [], sport: "", notes: "" }));
 const start = new Date("2026-12-01T09:00:00");
@@ -58,5 +58,42 @@ describe("Basic tracker maths", () => {
     const s = coachSummary(program, start, [], sessions, at("2026-12-16"));
     expect(s.week).toBe(3);
     expect(s.flags.map(f => f.kind)).toEqual(["behind"]);
+  });
+});
+
+describe("Next block kg from logs", () => {
+  it("turns logged lifts into a best set of 5 per lift family", () => {
+    const best = bestFromLogs({ "Back squat": 116.5, "Romanian deadlift": 140, "Goblet squat": 40 });
+    expect(best.squat).toBe(100);
+    expect(best.deadlift).toBe(171.5);
+    expect(best.bench).toBeUndefined();
+  });
+
+  it("starts the next top set a little above what they did", () => {
+    // 100 kg x 5 logged = 116.5 kg e1RM. Next block: about 102.5 kg x 5.
+    expect(topSetFromLogged(116.5, 5)).toBe(102.5);
+  });
+
+  it("collects the best e1RM per main lift for the whole block", () => {
+    const sets = [set(1, 0, 100, 5, "2026-12-01"), set(4, 0, 110, 5, "2026-12-22"), set(1, 1, 60, 8, "2026-12-03")];
+    const logged = loggedLifts(program, sets);
+    expect(logged[main(0).name]).toBe(128.5);
+    expect(logged[main(1).name]).toBe(76);
+  });
+
+  it("prints kg targets in the next block from what was logged", () => {
+    const sets = [0, 1, 2].map(d => set(1, d, 100, 5, "2026-12-01"));
+    const logged = loggedLifts(program, sets);
+    const next = buildProgram(goalsSchema.parse({ goal: "strength", level: "some", equipment: "gym", days: 3, limits: [], sport: "", notes: "" }), 2, program, logged);
+    const firstWeek = next.days.flatMap(d => d.pairs.flatMap(p => p.exercises)).filter(e => e.role === "main").map(e => e.weeks[0].load);
+    expect(firstWeek.some(t => /aim near \d+(\.\d)? kg/i.test(t))).toBe(true);
+    // Same exercise again in a block uses the logged number directly.
+    const same = buildProgram(goalsSchema.parse({ goal: "strength", level: "some", equipment: "gym", days: 3, limits: [], sport: "", notes: "" }), 1, null, logged);
+    const sameMain = same.days[0].pairs[0].exercises[0];
+    if (logged[sameMain.name]) expect(sameMain.weeks[0].load).toContain("Last block says aim near");
+  });
+
+  it("counts sessions per week", () => {
+    expect(sessionsInWeek([session(1, 0, "a"), session(1, 1, "b"), session(2, 0, "c")], 1)).toBe(2);
   });
 });
