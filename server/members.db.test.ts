@@ -35,6 +35,7 @@ describe.skipIf(!process.env.DATABASE_URL)("members against the database", () =>
     const { registerMemberRoutes } = await import("./members");
     const app = express();
     registerMemberRoutes(app);
+    (await import("./memberPrograms")).registerProgramRoutes(app);
     server = app.listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
@@ -71,14 +72,24 @@ describe.skipIf(!process.env.DATABASE_URL)("members against the database", () =>
     expect(bad.headers.get("location")).toBe("/members?link=expired");
   });
 
-  it("shows the member and all programs to the signed in member", async () => {
+  it("shows the goals form, then builds a program from the answers", async () => {
     const { appRouter } = await import("./routers");
-    const { PROGRAMS } = await import("../shared/programs");
     const caller = appRouter.createCaller({ req: { headers: { cookie } } as any, res: {} as any, user: null });
     const me = await caller.members.me();
     expect(me?.email).toBe(EMAIL);
     expect(me?.access).toBe(true);
-    expect(me?.programs.length).toBe(PROGRAMS.length);
+    expect(me?.programs?.current).toBeNull();
+    const built = await caller.members.saveGoals({ goal: "strength", level: "some", equipment: "gym", days: 3, limits: [], sport: "", notes: "" });
+    expect(built.current?.block).toBe(1);
+    expect(built.current?.days).toHaveLength(3);
+    // Changing answers rebuilds the same block.
+    const again = await caller.members.saveGoals({ goal: "muscle", level: "some", equipment: "gym", days: 4, limits: [], sport: "", notes: "" });
+    expect(again.current?.block).toBe(1);
+    expect(again.current?.days).toHaveLength(4);
+    expect(again.earlier).toHaveLength(0);
+    // Only the owner gets the PDF.
+    const anon = await fetch(`${base}/api/members/program/${again.current!.id}/pdf`, { redirect: "manual" });
+    expect(anon.status).toBe(302);
   });
 
   it("guards the PDF download", async () => {
@@ -113,7 +124,7 @@ describe.skipIf(!process.env.DATABASE_URL)("members against the database", () =>
     const { appRouter } = await import("./routers");
     const me = await appRouter.createCaller({ req: { headers: { cookie } } as any, res: {} as any, user: null }).members.me();
     expect(me?.access).toBe(false);
-    expect(me?.programs.length).toBe(0);
+    expect(me?.programs).toBeNull();
   });
 
   it("opens it again when the same person subscribes again", async () => {

@@ -254,3 +254,23 @@ export const members = pgTable("members", {
 
 export type Member = typeof members.$inferSelect;
 export type InsertMember = typeof members.$inferInsert;
+
+/**
+ * A Basic member's answers and the 4 week program built from them.
+ * One row per block. The newest row is the current program. The PDF is
+ * rendered from this row on demand, so nothing is stored as a file.
+ */
+export const memberPrograms = pgTable("member_programs", {
+  id: serial("id").primaryKey(),
+  memberId: integer("member_id").notNull(),
+  block: integer("block").notNull().default(1),
+  goals: jsonb("goals").$type<Record<string, unknown>>().notNull(),
+  program: jsonb("program").$type<Record<string, unknown>>().notNull(),
+  emailedAt: ts("emailed_at"),
+  checkinSentAt: ts("checkin_sent_at"),
+  createdAt: ts("created_at").defaultNow().notNull(),
+}, table => [
+  index("member_programs_member_idx").on(table.memberId),
+]);
+
+export type MemberProgram = typeof memberPrograms.$inferSelect;

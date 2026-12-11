@@ -3,10 +3,10 @@
 // PDF, sorted by section, and the subscription details with a cancel button.
 // Arriving from Stripe (?session_id=...) confirms the payment and signs in.
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CheckCircle, AlertCircle, Download, Loader2 } from "lucide-react";
+import { ArrowRight, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAnalytics } from "@/hooks/useAnalytics";
-import { SECTIONS } from "@shared/programs";
+import { MemberProgram } from "@/components/members/MemberProgram";
 import { Navigation } from "./InformationPage";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
@@ -46,7 +46,7 @@ function SignIn({ expired }: { expired: boolean }) {
   return (
     <div className="mt-7 lg:mt-11 grid gap-7 lg:gap-[72px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start">
       <div className="min-w-0">
-        <h1 className="ml-h2">Sign in to your programs.</h1>
+        <h1 className="ml-h2">Sign in to your program.</h1>
         <p className="ml-lede mt-4 max-w-[520px]">
           No password. Enter the email you subscribed with and I will send you a link that signs you in.
         </p>
@@ -184,44 +184,15 @@ export default function Members() {
           <>
             <div className="flex flex-wrap items-end gap-x-16 gap-y-5 mt-7 lg:mt-11">
               <h1 className="flex-[5_1_420px] min-w-0 font-heading font-bold tracking-[-0.02em] leading-[1.06] text-[clamp(36px,5vw,72px)] text-balance">
-                {welcome ? "You are in. Pick a program." : "Your programs."}
+                {member.programs?.current ? "Your program." : welcome ? "You are in. Now your program." : "Your program."}
               </h1>
               <p className="ml-lede flex-[4_1_340px] min-w-0 max-w-[460px]">
-                Every program I write, as a PDF. Pick one, print it or keep it on your phone, and write your loads on
-                it.
+                A 4 week program built from your answers, as a PDF. Print it or keep it on your phone, and write your
+                loads on it. A new one every 4 weeks.
               </p>
             </div>
 
-            {SECTIONS.map(section => {
-              const list = member.programs.filter(p => p.section === section.id);
-              if (!list.length) return null;
-              return (
-                <section key={section.id} aria-label={section.title} className="mt-12 lg:mt-16">
-                  <Label right={`${list.length} ${list.length === 1 ? "program" : "programs"}`}>{section.title}</Label>
-                  <ul>
-                    {list.map(p => (
-                      <li key={p.slug} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 border-b border-line">
-                        <div className="min-w-0 flex-[1_1_320px]">
-                          <p className="font-heading font-bold text-[19px] leading-tight tracking-[-0.01em]">{p.name}</p>
-                          <p className="ml-small mt-1">{p.line}</p>
-                        </div>
-                        {p.ready ? (
-                          <a
-                            href={`/api/members/programs/${p.slug}/pdf`}
-                            onClick={() => track("cta_click", { button: `member_pdf_${p.slug}` })}
-                            className="ml-btn ml-btn-dark"
-                          >
-                            Download PDF <Download className="w-4 h-4" aria-hidden="true" />
-                          </a>
-                        ) : (
-                          <span className="ml-tag">PDF coming</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
+            {member.programs ? <MemberProgram summary={member.programs} /> : null}
 
             <section aria-label="Your subscription" className="mt-14 lg:mt-[88px]">
               <Label right="Basic">Your subscription</Label>
