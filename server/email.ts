@@ -524,7 +524,7 @@ export async function sendMemberWelcomeEmail(params: {
         firstNameOf(params.name),
         [
           `Thanks. Your ${params.planName} subscription has started at ${params.amountFormatted}.`,
-          "The button below opens your member page. Your program and your subscription details live there.",
+          "The button below opens your member page. Answer six quick questions there and your 4 week program is built on the spot, as a PDF.",
           "The button signs you in on this device. To sign in on another one, go to marinlazic.com/members and enter this email address. You can cancel from the same page at any time.",
         ],
         { label: "Open my member page", href: params.loginUrl },
@@ -563,6 +563,70 @@ export async function sendMemberLoginEmail(params: { email: string; name?: strin
     return true;
   } catch (err) {
     console.error("[Email] Member login link failed:", err);
+    return false;
+  }
+}
+
+// ─── Basic: program ready and week 4 check in ───────────
+export async function sendMemberProgramEmail(params: { email: string; name?: string | null; block: number; goalLabel: string; loginUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const first = params.block === 1;
+    const { error } = await sendLogged(resend, "member_program", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: first ? "Your program is ready" : `Your next program is ready (block ${params.block})`,
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        [
+          first
+            ? `Your 4 week program is built. Goal: ${params.goalLabel.toLowerCase()}.`
+            : `Block ${params.block} is built. New exercises, same goal: ${params.goalLabel.toLowerCase()}.`,
+          "Open your member page and download the PDF. Print it or keep it on your phone, and write every load in the boxes.",
+          "Week 1 sets your numbers. Week 4 tests them again. Questions? Reply to this email.",
+        ],
+        { label: "Get my program", href: params.loginUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Member program failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member program failed:", err);
+    return false;
+  }
+}
+
+export async function sendMemberCheckinEmail(params: { email: string; name?: string | null; block: number; loginUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "member_checkin", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "Week 4. How did it go?",
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        [
+          `You are in the last week of block ${params.block}. Do the week 4 tests and compare them with week 1.`,
+          "Reply to this email with: how many sessions you did, your week 1 and week 4 numbers, and anything that was sore.",
+          "Want a different goal, more or fewer days, or different equipment for the next block? Change your answers on your member page before it is built. Your next program arrives in a few days.",
+        ],
+        { label: "Open my member page", href: params.loginUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Member check in failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member check in failed:", err);
     return false;
   }
 }

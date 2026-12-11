@@ -8,12 +8,13 @@ import { ENV } from "./_core/env";
 import {
   clearMemberCookie,
   handleSubscriptionCheckout,
-  libraryForMember,
   memberFromRequest,
   requestLoginLink,
   saveMember,
   setMemberCookie,
 } from "./members";
+import { programSummaryForMember, saveGoalsAndBuild } from "./memberPrograms";
+import { goalsSchema } from "../shared/basicProgram";
 
 function publicMember(m: { email: string; name: string | null; status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean }) {
   return {
@@ -72,7 +73,16 @@ export const membersRouter = router({
     const member = await memberFromRequest(ctx.req);
     if (!member) return null;
     const info = publicMember(member);
-    return { ...info, programs: info.access ? await libraryForMember() : [] };
+    return { ...info, programs: info.access ? await programSummaryForMember(member.id) : null };
+  }),
+
+  /** The goals form: builds the member's program and emails it. */
+  saveGoals: publicProcedure.input(goalsSchema).mutation(async ({ ctx, input }) => {
+    const member = await memberFromRequest(ctx.req);
+    if (!member) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign in first." });
+    if (!statusGivesAccess(member.status)) throw new TRPCError({ code: "FORBIDDEN", message: "Your subscription is not active." });
+    await saveGoalsAndBuild(member, input);
+    return programSummaryForMember(member.id);
   }),
 
   /** Emails a sign in link. Always answers the same, so it never reveals who is a member. */

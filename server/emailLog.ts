@@ -11,6 +11,8 @@ export type EmailKind =
   | "purchase_confirmation"
   | "member_welcome"
   | "member_login"
+  | "member_program"
+  | "member_checkin"
   | "guide_delivery"
   | "owner_application"
   | "owner_assessment"
@@ -25,6 +27,8 @@ export const EMAIL_KIND_LABELS: Record<EmailKind, string> = {
   purchase_confirmation: "Purchase confirmation",
   member_welcome: "Subscription welcome",
   member_login: "Member sign in link",
+  member_program: "Basic program ready",
+  member_checkin: "Basic week 4 check in",
   guide_delivery: "Recovery Guide sent",
   owner_application: "New application (to Marin)",
   owner_assessment: "New assessment (to Marin)",
