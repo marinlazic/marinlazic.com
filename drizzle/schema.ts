@@ -256,6 +256,29 @@ export const members = pgTable("members", {
   index("members_subscription_idx").on(table.stripeSubscriptionId),
 ]);
 
+/**
+ * 1:1 online coaching clients who paid through the site.
+ * One row per person. intake holds the start questions once answered.
+ */
+export const coachingClients = pgTable("coaching_clients", {
+  id: serial("id").primaryKey(),
+  email: varchar("email", { length: 320 }).notNull().unique(),
+  name: varchar("name", { length: 200 }),
+  status: varchar("status", { length: 30 }).notNull().default("active"),
+  stripeCustomerId: varchar("stripe_customer_id", { length: 255 }),
+  stripeSubscriptionId: varchar("stripe_subscription_id", { length: 255 }),
+  currentPeriodEnd: ts("current_period_end"),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  intake: jsonb("intake").$type<Record<string, unknown>>(),
+  intakeAt: ts("intake_at"),
+  createdAt: ts("created_at").defaultNow().notNull(),
+  updatedAt: ts("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+}, table => [
+  index("coaching_clients_subscription_idx").on(table.stripeSubscriptionId),
+]);
+
+export type CoachingClient = typeof coachingClients.$inferSelect;
+
 export type Member = typeof members.$inferSelect;
 export type InsertMember = typeof members.$inferInsert;
 

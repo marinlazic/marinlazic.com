@@ -542,6 +542,66 @@ export async function sendMemberWelcomeEmail(params: {
   }
 }
 
+// ─── 1:1 online coaching ────────────────────────────────
+
+export async function sendCoachingWelcomeEmail(params: { email: string; name?: string | null; amountFormatted: string; formUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "coaching_welcome", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "Welcome. Your first step",
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        [
+          `Thanks. Your 1:1 online coaching has started at ${params.amountFormatted}.`,
+          "Your first step is the start questions. They take about 8 minutes. I build your program from your answers, so the more detail, the better it fits.",
+          "Then: your invite to the Bridge Athletic app within 2 days, and your first 2 weeks in the app within 5 days. Every Monday you send me a short check in by email and I change your next week from it.",
+          "If anything is unclear, reply to this email.",
+        ],
+        { label: "Answer the start questions", href: params.formUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Coaching welcome failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Coaching welcome failed:", err);
+    return false;
+  }
+}
+
+export async function sendCoachingIntakeReceivedEmail(params: { email: string; name?: string | null; appEmail: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "coaching_intake_received", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "Got your answers",
+      html: plainEmailHtml(firstNameOf(params.name), [
+        "Thanks. I have your answers and I am building your first 2 weeks now.",
+        `Your Bridge Athletic app invite goes to ${params.appEmail} within 2 days. Download the app and accept it. Your sessions show up there with sets, reps, loads and video.`,
+        "Week 1 includes a few simple tests, so we have your starting numbers to compare against at week 12.",
+        "If something changes before then, an injury or a new date, reply to this email.",
+      ]),
+    });
+    if (error) {
+      console.error("[Email] Coaching intake receipt failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Coaching intake receipt failed:", err);
+    return false;
+  }
+}
+
 export async function sendMemberLoginEmail(params: { email: string; name?: string | null; loginUrl: string }): Promise<boolean> {
   if (!ENV.resendApiKey) return false;
   try {

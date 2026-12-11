@@ -6,6 +6,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { adminRouter } from "./adminRouter";
 import { membersRouter } from "./membersRouter";
+import { coachingRouter } from "./coachingRouter";
 import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
 import {
@@ -254,6 +255,7 @@ export function fallbackAnalysis(answers: Record<string, unknown>, name?: string
 export const appRouter = router({
   admin: adminRouter,
   members: membersRouter,
+  coaching: coachingRouter,
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
