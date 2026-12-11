@@ -7,6 +7,7 @@ import { useAnalytics } from "@/hooks/useAnalytics";
 export const NAV_LEFT = [
   { label: "Programs", href: "/library" },
   { label: "Coaching", href: "/executive-health-performance" },
+  { label: "Pricing", href: "/pricing" },
   { label: "Corporate", href: "/corporate-health-performance" },
   { label: "Resources", href: "/resources" },
 ];
@@ -19,7 +20,6 @@ export const NAV_RIGHT = [
 
 // Shown in the menu on small screens only. The footer carries it on wide screens.
 const NAV_MORE = [
-  { label: "Pricing", href: "/pricing" },
   { label: "Insights", href: "/insights" },
 ];
 

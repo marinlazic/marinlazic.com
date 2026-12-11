@@ -1,8 +1,9 @@
 import { articles } from "./articlesData";
 import { articleCitations, articleWordCount } from "./articleMetadata";
 import { resources } from "../pages/ResourcePage";
-import { PROGRAMS, SECTIONS, findProgram, programPath } from "@shared/programs";
+import { PROGRAMS, SECTIONS, SHOW_PROGRAM_PRICES, findProgram, programPath } from "@shared/programs";
 import { HOME_FAQS, APPLY_FAQS } from "@shared/siteFaq";
+import { OFFERS, COACHING_FIRST_TOTAL } from "./pricing";
 import { mediaSubjects, YOUTUBE_URL } from "./mediaData";
 
 export const SITE_NAME = "Marin Lazic";
@@ -14,6 +15,14 @@ export const DEFAULT_IMAGE =
   "/images/site/og-homepage-5TTgpTWqZd2uZue4W5vq6e.png";
 const PERSON_ID = `${CANONICAL_ORIGIN}/#person`;
 const WEBSITE_ID = `${CANONICAL_ORIGIN}/#website`;
+
+// One plain line per offer for the search markup on /pricing.
+const PRICING_OFFER_NOTES: Record<string, string> = {
+  basic: "A 4 week training program built from your goals, as a PDF, with a check in form in week 4 and a new program every 4 weeks. A$39 a month or A$390 for a year. Opening soon.",
+  app: "Programs written by Marin in the Bridge app, with a video for every exercise, load tracking and a new block every 4 weeks. Monthly subscription, opening soon.",
+  coaching: `1:1 executive performance coaching. A program written for you, read and adjusted by Marin. A$1,500 a month, minimum 3 months, A${COACHING_FIRST_TOTAL} for the first 3 months.`,
+  enterprise: "One program for a leadership team or a sports team, with an assessment for each person and a team report. Price by quote.",
+};
 
 export type HeadMeta = {
   title: string;
@@ -128,10 +137,10 @@ export const PUBLIC_PAGES: Record<string, Page> = {
   "/pricing": {
     title: "Pricing | Marin Lazic",
     description:
-      "Four ways to train with Marin Lazic: programs on paper, programs in the Bridge app, 1:1 coaching at $1,500 a month and programs for teams. Prices in Australian dollars.",
+      "Four ways to train with Marin Lazic: Basic, a program built from your goals, programs in the Bridge app, 1:1 coaching at $1,500 a month and programs for teams. Prices in Australian dollars.",
     socialTitle: "Pricing | Marin Lazic",
     socialDescription:
-      "Four ways to train with Marin Lazic, with the price of each. Paper, app, 1:1 coaching and teams.",
+      "Four ways to train with Marin Lazic, with the price of each. Basic, app, 1:1 coaching and teams.",
     label: "Pricing",
     modified: "2026-12-10",
   },
@@ -339,6 +348,7 @@ export function getPageMeta(url: string): HeadMeta {
     path === "/admin" ||
     path.startsWith("/admin/") ||
     path.startsWith("/payment/") ||
+    path === "/members" ||
     path.startsWith("/report/")
   ) {
     return {
@@ -494,8 +504,39 @@ export function getPageMeta(url: string): HeadMeta {
       offers: {
         "@type": "Offer",
         url: `${CANONICAL_ORIGIN}/apply`,
-        description: "Monthly 1:1 coaching, minimum commitment 3 months.",
+        price: "1500.00",
+        priceCurrency: "AUD",
+        description: `Monthly 1:1 coaching, A$1,500 a month. Minimum commitment 3 months, A${COACHING_FIRST_TOTAL} for the first 3 months.`,
       },
+    });
+  if (path === "/pricing")
+    graph.push({
+      "@type": "OfferCatalog",
+      "@id": `${CANONICAL_ORIGIN}/pricing#offers`,
+      name: "Ways to train with Marin Lazic",
+      url: `${CANONICAL_ORIGIN}/pricing`,
+      itemListElement: OFFERS.map(o => ({
+        "@type": "Offer",
+        "@id": `${CANONICAL_ORIGIN}/pricing#${o.id}`,
+        name: o.title,
+        url: o.id === "coaching" ? `${CANONICAL_ORIGIN}/apply` : `${CANONICAL_ORIGIN}/pricing#${o.id}`,
+        seller: { "@id": PERSON_ID },
+        description: PRICING_OFFER_NOTES[o.id],
+        ...(o.amount
+          ? {
+              price: o.amount.toFixed(2),
+              priceCurrency: "AUD",
+              priceSpecification: {
+                "@type": "UnitPriceSpecification",
+                price: o.amount.toFixed(2),
+                priceCurrency: "AUD",
+                billingDuration: "P1M",
+                referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "MON" },
+              },
+            }
+          : {}),
+        ...(o.opening ? { availability: "https://schema.org/PreOrder" } : {}),
+      })),
     });
   if (path === "/library")
     graph.push({
@@ -523,6 +564,7 @@ export function getPageMeta(url: string): HeadMeta {
       offers: {
         "@type": "Offer",
         availability: "https://schema.org/InStock",
+        ...(SHOW_PROGRAM_PRICES ? { price: program.price.toFixed(2), priceCurrency: "AUD" } : {}),
         url: program.buyUrl,
         seller: { "@id": PERSON_ID },
       },

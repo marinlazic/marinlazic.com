@@ -2,19 +2,21 @@
 // approved "Marin Lazic Pricing Page" design (Dec 2026). The offers and their
 // prices live in client/src/data/pricing.ts.
 //
-// Paper and the app are not open yet, so their buttons lead to a short list
-// form on this page instead of a checkout. When they open, give each a real
-// link and remove `opening` from the offer.
+// Basic and the app are not open yet, so their buttons lead to a short list
+// form on this page instead of a checkout. Basic turns into a real checkout
+// when BASIC_OPEN is set in shared/membership.ts. Then remove `opening` from
+// the offer.
 import { useState } from "react";
 import { ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { PROGRAMS } from "@shared/programs";
-import { OFFERS, offerPrice, type OfferId } from "@/data/pricing";
+import { OFFERS, COACHING_FIRST_TOTAL, offerPrice, type OfferId } from "@/data/pricing";
 import { Navigation } from "./InformationPage";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
 import { ConsentNote } from "@/components/ConsentNote";
+const BASIC = OFFERS.find(o => o.id === "basic")!;
 const programPrices = PROGRAMS.map(p => p.price);
 const ONE_PROGRAM = `$${Math.min(...programPrices)} to $${Math.max(...programPrices)}`;
 
@@ -29,23 +31,31 @@ type Card = {
   cta: string;
   href: string;
   dark?: boolean;
+  /** Extra words after the price, e.g. the total for the minimum term. */
+  priceNote?: string;
+  /** A short line under the rows with a link, e.g. where to buy one program now. */
+  note?: { text: string; link: string; href: string };
+  /** One real number from a client's training log, shown beside the price. */
+  proof?: { n: string; t: string; link: string; href: string };
 };
 
 const CARDS: Card[] = [
   {
-    id: "paper",
+    id: "basic",
     img: "/images/site/pricing-paper.svg",
     alt: "A drawing of two printed program sheets on yellow, with graph paper under them",
     tag: "Subscription",
-    meta: "Paper programs",
-    copy: "Every program I write, as a PDF. Print it or keep it on your phone. Sorted by goal, so you find yours fast.",
+    meta: "Built for your goal",
+    copy: "Tell me your goal. You get a 4 week program built from your answers, as a PDF. A new one every 4 weeks.",
     rows: [
-      ["Programs", String(PROGRAMS.length)],
-      ["Format", "PDF, print or phone"],
+      ["Program", "Built from your answers"],
+      ["New program", "Every 4 weeks"],
+      ["Check in", "Week 4, by form"],
       ["Coach contact", "None"],
     ],
     cta: "Join the list",
     href: "#list",
+    priceNote: `Or ${BASIC.yearly!.price} for a year, ${BASIC.yearly!.saving}. Opens soon.`,
   },
   {
     id: "app",
@@ -53,30 +63,44 @@ const CARDS: Card[] = [
     alt: "A drawing of a phone with a training list, on a paper sheet over dot paper and blue",
     tag: "Subscription",
     meta: "Bridge app",
-    copy: "The same programs in the Bridge app. A video for every exercise. Your loads logged, so you see the bar go up.",
+    copy: "Programs I wrote, in the Bridge app. A video for every exercise. Your loads logged, so you see the bar go up.",
     rows: [
       ["New block", "Every 4 weeks"],
       ["Videos", "Every exercise"],
-      ["One program", ONE_PROGRAM],
+      ["Coach contact", "None"],
     ],
     cta: "Join the list",
     href: "#list",
+    priceNote: "Subscription opens soon.",
+    note: {
+      text: `Want one program now? Buy it once in the Bridge app for ${ONE_PROGRAM}. One payment, no subscription.`,
+      link: "See the programs",
+      href: "/library",
+    },
   },
   {
-    id: "gold",
+    id: "coaching",
     img: "/images/site/pricing-gold.svg",
     alt: "A drawing of a medal in light line on a dark field, with a green band on the left",
     tag: "Coaching",
     meta: "Founders and executives",
-    copy: "1:1 Executive Performance Coaching. I build the plan around your calendar. I read your log and write the next block.",
+    copy: "I build the plan around your calendar. I read your log and your numbers and write the next block.",
     rows: [
-      ["Start", "12 weeks"],
+      ["Minimum", "3 months"],
       ["Plan", "Written for you"],
       ["Applications", "Reviewed personally"],
     ],
     cta: "Apply for coaching",
     href: "/apply",
     dark: true,
+    priceNote: `${COACHING_FIRST_TOTAL} for the first 3 months.`,
+    // From COACHING_PROOF on the coaching page (a client's Bridge log, pulled 18 Oct 2026).
+    proof: {
+      n: "109 of 117",
+      t: "planned sessions done by one client in the first year. From the training log.",
+      link: "See three clients' numbers",
+      href: "/executive-health-performance#results",
+    },
   },
   {
     id: "enterprise",
@@ -95,12 +119,58 @@ const CARDS: Card[] = [
   },
 ];
 
+// Why the price jumps: what each one gives you, how much of Marin's time goes
+// into you, and why it costs what it does. `time` is how many of the three
+// marks are filled: 0 none, 2 shared across a team, 3 yours alone.
+const WHY: { id: OfferId; gets: string[]; time: 0 | 2 | 3; timeLabel: string; why: string }[] = [
+  {
+    id: "basic",
+    gets: [
+      "A short goals form when you join",
+      "A 4 week program built from your answers, as a PDF",
+      "A new program every 4 weeks",
+      "A check in form in week 4 that shapes the next one",
+    ],
+    time: 0,
+    timeLabel: "None",
+    why: "My system builds it from my method and your answers. I do not write it by hand and I do not read your log. So it costs the least.",
+  },
+  {
+    id: "app",
+    gets: ["Programs I wrote, in the Bridge app", "A video for every exercise", "Your loads logged and tracked", "A new block every 4 weeks"],
+    time: 0,
+    timeLabel: "None",
+    why: "I write each program once and everyone on it gets the same one. You pay more than Basic because the app shows you how and keeps your numbers.",
+  },
+  {
+    id: "coaching",
+    gets: [
+      "A program written by me, for you",
+      "One plan for training, recovery, sleep and aerobic work",
+      "I read your log and your numbers and write the next block",
+      "The plan changes when your week does",
+      "We test the main lifts so you see the change",
+    ],
+    time: 3,
+    timeLabel: "Yours alone",
+    why: "This is my time, on one person. I read what you did, decide what comes next and rewrite the plan around trips, heavy weeks and sore joints. I can only do that for a small number of people.",
+  },
+  {
+    id: "enterprise",
+    gets: ["One program for the whole group", "Each person takes the assessment", "A report on the team"],
+    time: 2,
+    timeLabel: "Shared across the team",
+    why: "The price depends on how many people and for how long. So I quote it.",
+  },
+];
+
 // The comparison table. true is "Yes", false is "No", a string is shown as is.
 const TABLE: { label: string; cells: (boolean | string)[] }[] = [
-  { label: "The program", cells: ["A PDF", "In the Bridge app", "Written for you", "One for the team"] },
+  { label: "The program", cells: ["Built from your answers, PDF", "Written once, in the Bridge app", "Written by me, for you", "One for the team"] },
+  { label: "Starts from your goal", cells: [true, false, true, "The team's goal"] },
   { label: "A video for every exercise", cells: [false, true, true, true] },
   { label: "Your loads logged and tracked", cells: [false, true, true, true] },
-  { label: "A new block every 4 weeks", cells: [false, true, true, true] },
+  { label: "A new block every 4 weeks", cells: [true, true, true, true] },
   { label: "Built around your calendar", cells: [false, false, true, "Around the team"] },
   { label: "I read your log and adjust", cells: [false, false, true, true] },
 ];
@@ -114,9 +184,9 @@ function Label({ children, right }: { children: React.ReactNode; right?: React.R
   );
 }
 
-// Paper and the app are not open yet. This takes an email so Marin can send
+// Basic and the app are not open yet. This takes an email so Marin can send
 // the link when they open. It uses the same lead form as the contact box.
-function OpeningList({ offer, setOffer }: { offer: "paper" | "app"; setOffer: (o: "paper" | "app") => void }) {
+function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o: "basic" | "app") => void }) {
   const { track } = useAnalytics();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -149,10 +219,10 @@ function OpeningList({ offer, setOffer }: { offer: "paper" | "app"; setOffer: (o
 
   return (
     <section id="list" className="mt-14 lg:mt-[88px] scroll-mt-24">
-      <Label right="Paper and the app">Opening soon</Label>
+      <Label right="Basic and the app">Opening soon</Label>
       <div className="mt-7 lg:mt-11 grid gap-7 lg:gap-[72px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start">
         <div className="min-w-0">
-          <h2 className="ml-h2">Paper and the app are not open yet.</h2>
+          <h2 className="ml-h2">Basic and the app are not open yet.</h2>
           <p className="ml-lede mt-4 max-w-[520px]">
             Leave your email and pick the one you want. I will send you the link the day it opens. No charge until
             then.
@@ -165,7 +235,7 @@ function OpeningList({ offer, setOffer }: { offer: "paper" | "app"; setOffer: (o
               <div>
                 <h3 className="font-heading font-semibold text-xl mb-2">You are on the list.</h3>
                 <p className="text-body leading-relaxed">
-                  I will email you when {chosen.title.toLowerCase()} opens.
+                  I will email you the day it opens.
                 </p>
               </div>
             </div>
@@ -174,7 +244,7 @@ function OpeningList({ offer, setOffer }: { offer: "paper" | "app"; setOffer: (o
               <fieldset>
                 <legend className="block text-[13px] font-medium text-mute mb-1.5">Which one?</legend>
                 <div className="flex flex-wrap gap-2">
-                  {(["paper", "app"] as const).map(id => {
+                  {(["basic", "app"] as const).map(id => {
                     const o = OFFERS.find(x => x.id === id)!;
                     const on = offer === id;
                     return (
@@ -226,7 +296,15 @@ function OpeningList({ offer, setOffer }: { offer: "paper" | "app"; setOffer: (o
 
 export default function Pricing() {
   const { track } = useAnalytics();
-  const [listOffer, setListOffer] = useState<"paper" | "app">("paper");
+  const [listOffer, setListOffer] = useState<"basic" | "app">("basic");
+  // Basic: shows real Subscribe buttons once it is open (or to
+  // a signed in admin before that, for the test purchase).
+  const basicPlan = trpc.members.plan.useQuery(undefined, { retry: false, staleTime: 60_000 });
+  const basicCheckout = trpc.members.checkout.useMutation({
+    onSuccess: r => {
+      if (r.url) window.location.href = r.url;
+    },
+  });
   const th = "py-3.5 pr-4 border-t border-ink text-left font-heading font-bold text-sm";
   const rowHead = "py-3.5 pr-4 border-t border-line text-left font-medium text-ink";
   const cell = "py-3.5 pr-4 border-t border-line";
@@ -245,13 +323,13 @@ export default function Pricing() {
               Four ways to train with me.
             </h1>
             <p className="flex-[5_1_360px] min-w-0 max-w-[640px] font-heading text-[clamp(21px,1.9vw,27px)] leading-[1.32] text-body">
-              Start with a program on paper. Move to the app. Or hand me the whole week.
+              Start with Basic. Move to the app. Or hand me the whole week.
             </p>
           </div>
         </header>
 
         <section aria-label="The four" className="mt-14 lg:mt-[72px]">
-          <Label right="Paper, app, coaching, teams">The four</Label>
+          <Label right="Basic, app, coaching, teams">The four</Label>
           <div className="flex flex-wrap items-stretch gap-3 lg:gap-4 mt-6 lg:mt-8">
             {CARDS.map(c => {
               const o = OFFERS.find(x => x.id === c.id)!;
@@ -274,13 +352,22 @@ export default function Pricing() {
                   <p className="text-[15px] leading-normal text-body mt-2.5">{c.copy}</p>
                   <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 mt-5">
                     <span className="font-heading font-bold text-[34px] leading-none tracking-[-0.02em]">{o.price}</span>
-                    {o.period ? (
-                      <span className="ml-small">
-                        {o.period}
-                        {o.opening ? ". Opens soon." : ""}
-                      </span>
-                    ) : null}
+                    {o.period ? <span className="ml-small">{o.period}</span> : null}
                   </p>
+                  {c.priceNote ? <p className="text-[15px] leading-snug font-medium text-ink mt-2">{c.priceNote}</p> : null}
+                  {c.proof ? (
+                    <div className="mt-5 bg-ivory rounded-lg p-4">
+                      <p className="font-heading font-bold text-[22px] leading-none tracking-[-0.01em]">{c.proof.n}</p>
+                      <p className="ml-small mt-2">{c.proof.t}</p>
+                      <a
+                        href={c.proof.href}
+                        onClick={() => track("cta_click", { button: `pricing_${c.id}_proof` })}
+                        className="inline-flex items-center min-h-11 text-[13px] font-medium text-ink underline underline-offset-2"
+                      >
+                        {c.proof.link}
+                      </a>
+                    </div>
+                  ) : null}
                   <div className="mt-auto pt-5">
                     {c.rows.map(([k, v]) => (
                       <div key={k} className="ml-row">
@@ -288,21 +375,130 @@ export default function Pricing() {
                         <span>{v}</span>
                       </div>
                     ))}
-                    <a
-                      href={c.href}
-                      onClick={() => {
-                        if (c.id === "paper" || c.id === "app") setListOffer(c.id);
-                        track("cta_click", { button: `pricing_${c.id}` });
-                      }}
-                      className={`ml-btn w-full mt-1.5 ${c.dark ? "ml-btn-dark" : ""}`}
-                    >
-                      {c.cta} <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </a>
+                    {c.note ? (
+                      <p className="ml-small border-t border-line pt-3 pb-2">
+                        {c.note.text}{" "}
+                        <a
+                          href={c.note.href}
+                          onClick={() => track("cta_click", { button: `pricing_${c.id}_note` })}
+                          className="font-medium text-ink underline underline-offset-2"
+                        >
+                          {c.note.link}
+                        </a>
+                        .
+                      </p>
+                    ) : null}
+                    {c.id === "basic" && basicPlan.data?.canBuy ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={basicCheckout.isPending}
+                          onClick={() => {
+                            track("cta_click", { button: "pricing_basic_subscribe_month" });
+                            track("checkout_started", { product: "basic-subscription", interval: "month" });
+                            basicCheckout.mutate({ interval: "month" });
+                          }}
+                          className="ml-btn ml-btn-dark w-full mt-1.5"
+                        >
+                          Subscribe, {offerPrice(BASIC)} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={basicCheckout.isPending}
+                          onClick={() => {
+                            track("cta_click", { button: "pricing_basic_subscribe_year" });
+                            track("checkout_started", { product: "basic-subscription", interval: "year" });
+                            basicCheckout.mutate({ interval: "year" });
+                          }}
+                          className="ml-btn w-full mt-2"
+                        >
+                          Pay for a year, {BASIC.yearly!.price} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        {basicCheckout.error ? (
+                          <p className="ml-small mt-2" role="alert">
+                            The checkout did not open. Try again in a moment.
+                          </p>
+                        ) : null}
+                        <p className="ml-small mt-3">
+                          Already a member?{" "}
+                          <a href="/members" className="font-medium text-ink underline underline-offset-2">
+                            Sign in
+                          </a>
+                          .
+                        </p>
+                      </>
+                    ) : (
+                      <a
+                        href={c.href}
+                        onClick={() => {
+                          if (c.id === "basic" || c.id === "app") setListOffer(c.id);
+                          track("cta_click", { button: `pricing_${c.id}` });
+                        }}
+                        className={`ml-btn w-full mt-1.5 ${c.dark ? "ml-btn-dark" : ""}`}
+                      >
+                        {c.cta} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </a>
+                    )}
                   </div>
                 </article>
               );
             })}
           </div>
+        </section>
+
+        <section id="why" aria-label="Why the price jumps" className="mt-14 lg:mt-[88px] scroll-mt-24">
+          <Label right="What you get, and why it costs that">Why the price jumps</Label>
+          <div className="flex flex-wrap items-end gap-x-16 gap-y-5 mt-7 lg:mt-11">
+            <h2 className="flex-[5_1_420px] min-w-0 font-heading font-bold tracking-[-0.02em] leading-[1.1] text-[clamp(30px,3.4vw,48px)] text-balance">
+              Basic and the app are programs. Coaching is a coach.
+            </h2>
+            <p className="ml-lede flex-[4_1_340px] min-w-0 max-w-[460px]">
+              $69 to $1,500 is a big step. The price follows my time. Basic is built by my system. An app program is
+              written once and used by everyone. Coaching is written by me for one person and changes when their week
+              does.
+            </p>
+          </div>
+          <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-0 mt-8 lg:mt-11">
+            {WHY.map(w => {
+              const o = OFFERS.find(x => x.id === w.id)!;
+              return (
+                <li key={w.id} className="min-w-0 grid grid-rows-subgrid row-span-4 border-t-2 border-ink pt-4 pb-10 lg:pb-0">
+                  <div>
+                    <p className="font-heading font-bold text-[21px] leading-tight tracking-[-0.01em]">{o.title}</p>
+                    <p className="font-heading font-bold text-[34px] leading-none tracking-[-0.02em] mt-3">
+                      {o.price}
+                      {o.period ? <span className="font-sans font-normal text-[13px] tracking-normal text-mute"> {o.period}</span> : null}
+                    </p>
+                  </div>
+                  <div className="pt-6">
+                    <p className="text-[13px] font-semibold text-mute">My time on you</p>
+                    <p className="flex items-center gap-2.5 mt-2 text-[15px] font-medium text-ink">
+                      <span className="flex gap-1" aria-hidden="true">
+                        {[1, 2, 3].map(i => (
+                          <span key={i} className={`block w-4 h-4 rounded-[3px] ${i <= w.time ? "bg-ink" : "bg-stone"}`} />
+                        ))}
+                      </span>
+                      {w.timeLabel}
+                    </p>
+                  </div>
+                  <div className="pt-6">
+                    <p className="text-[13px] font-semibold text-mute">You get</p>
+                    <ul className="mt-1">
+                      {w.gets.map(g => (
+                        <li key={g} className="border-t border-line py-2.5 text-[15px] leading-snug text-ink">
+                          {g}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="pt-6">
+                    <p className="text-[13px] font-semibold text-mute">Why this price</p>
+                    <p className="text-[15px] leading-normal text-body mt-1.5">{w.why}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         </section>
 
         <section aria-label="What you get" className="mt-14 lg:mt-[88px]">
@@ -312,7 +508,7 @@ export default function Pricing() {
               Same coach. More of me each step.
             </h2>
             <p className="ml-lede flex-[4_1_340px] min-w-0 max-w-[460px]">
-              Paper gives you the program. The app shows you how and tracks it. Coaching builds it around you.
+              Basic builds a program from your answers. The app shows you how and tracks it. Coaching is me, reading your log.
             </p>
           </div>
           <div className="overflow-x-auto mt-8 lg:mt-10">

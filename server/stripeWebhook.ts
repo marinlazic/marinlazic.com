@@ -5,6 +5,7 @@ import { markLeadConverted } from "./db";
 import { kitOnPurchase } from "./kit";
 import { sendPurchaseConfirmationEmail } from "./email";
 import { PRODUCTS, formatAmount } from "./products";
+import { handleSubscriptionChanged, handleSubscriptionCheckout } from "./members";
 
 export const stripeWebhookRouter = Router();
 
@@ -15,6 +16,11 @@ function productName(productId: string) {
 
 /** Handles a completed checkout. Exported so tests can call it directly. */
 export async function handleCheckoutCompleted(session: any) {
+  // A subscription (the paper programs) has its own path: member row, welcome email with a sign in link.
+  if (session.mode === "subscription") {
+    await handleSubscriptionCheckout(session);
+    return;
+  }
   const customerEmail: string =
     session.metadata?.customer_email || session.customer_details?.email || session.customer_email || "";
   const customerName: string = session.metadata?.customer_name || session.customer_details?.name || "";
@@ -112,6 +118,10 @@ stripeWebhookRouter.post(
       switch (event.type) {
         case "checkout.session.completed":
           await handleCheckoutCompleted(event.data.object as any);
+          break;
+        case "customer.subscription.updated":
+        case "customer.subscription.deleted":
+          await handleSubscriptionChanged(event.data.object as any);
           break;
         case "payment_intent.succeeded": {
           const paymentIntent = event.data.object as any;
