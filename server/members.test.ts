@@ -94,3 +94,14 @@ describe("member API guards", () => {
     expect(await caller.members.me()).toBeNull();
   });
 });
+
+describe("14 day money-back guarantee", () => {
+  it("runs for 14 days from joining, once, and only while active", async () => {
+    const { guaranteeEndsAt } = await import("../shared/membership");
+    const day = 24 * 3600 * 1000;
+    expect(guaranteeEndsAt({ createdAt: new Date(Date.now() - 3 * day), status: "active" })).not.toBeNull();
+    expect(guaranteeEndsAt({ createdAt: new Date(Date.now() - 15 * day), status: "active" })).toBeNull();
+    expect(guaranteeEndsAt({ createdAt: new Date(), status: "active", refundedAt: new Date() })).toBeNull();
+    expect(guaranteeEndsAt({ createdAt: new Date(), status: "canceled" })).toBeNull();
+  });
+});

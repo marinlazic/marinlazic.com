@@ -105,6 +105,158 @@ function SignIn({ expired }: { expired: boolean }) {
   );
 }
 
+type MemberInfo = {
+  email: string;
+  status: string;
+  currentPeriodEnd: Date | string | null;
+  cancelAtPeriodEnd: boolean;
+  guaranteeEndsAt: Date | string | null;
+};
+
+// The subscription box: next payment, cancel, and the 14 day money-back guarantee.
+function Subscription({ member }: { member: MemberInfo }) {
+  const { track } = useAnalytics();
+  const utils = trpc.useUtils();
+  const [leaving, setLeaving] = useState<null | "cancel" | "refund">(null);
+  const [reason, setReason] = useState("");
+  const [refunded, setRefunded] = useState(false);
+  const setCancel = trpc.members.setCancel.useMutation({
+    onSuccess: () => {
+      setLeaving(null);
+      utils.members.me.invalidate();
+    },
+  });
+  const refund = trpc.members.refund.useMutation({
+    onSuccess: () => {
+      setRefunded(true);
+      track("cta_click", { button: "member_refund_done" });
+    },
+  });
+  const failed = setCancel.error || refund.error;
+
+  if (refunded) {
+    return (
+      <div className="bg-oat rounded-xl p-6 lg:p-8 mt-7 max-w-[640px]">
+        <h2 className="font-heading font-bold text-[22px]">Your money is on its way back.</h2>
+        <p className="text-body mt-3 leading-relaxed">
+          The refund is done and your subscription has ended. Banks take 5 to 10 days to show it. Thanks for giving it a go.
+        </p>
+        <button type="button" onClick={() => utils.members.me.invalidate()} className="ml-btn mt-5">
+          OK
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-oat rounded-xl p-6 lg:p-8 mt-7 max-w-[640px]">
+      <div className="ml-row border-t-0 pt-0">
+        <span>Email</span>
+        <span>{member.email}</span>
+      </div>
+      <div className="ml-row">
+        <span>{member.cancelAtPeriodEnd ? "Ends on" : "Next payment"}</span>
+        <span>{niceDate(member.currentPeriodEnd) || "Monthly"}</span>
+      </div>
+      {member.guaranteeEndsAt ? (
+        <div className="ml-row">
+          <span>Money-back guarantee</span>
+          <span>Until {niceDate(member.guaranteeEndsAt)}</span>
+        </div>
+      ) : null}
+      {member.status === "past_due" ? (
+        <p className="mt-3 text-[15px] text-ink">
+          Your last payment did not go through. Stripe will try the card again. Email me if you need to change the card.
+        </p>
+      ) : null}
+
+      {leaving ? (
+        <div className="mt-5">
+          <label htmlFor="leave-reason" className="block text-[15px] font-medium mb-2">
+            {leaving === "refund" ? "Before you go: what did not work for you? (optional)" : "Why are you leaving? (optional)"}
+          </label>
+          <textarea
+            id="leave-reason"
+            value={reason}
+            onChange={e => setReason(e.target.value)}
+            maxLength={500}
+            rows={3}
+            placeholder="One line helps me make it better"
+            className="ml-input w-full h-auto py-3"
+          />
+          <div className="flex flex-wrap gap-2 mt-3">
+            {leaving === "refund" ? (
+              <button
+                type="button"
+                disabled={refund.isPending}
+                onClick={() => {
+                  track("cta_click", { button: "member_refund" });
+                  refund.mutate({ reason });
+                }}
+                className="ml-btn ml-btn-dark"
+              >
+                {refund.isPending ? "Refunding" : "Refund me and end my subscription"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={setCancel.isPending}
+                onClick={() => {
+                  track("cta_click", { button: "member_cancel" });
+                  setCancel.mutate({ cancel: true, reason });
+                }}
+                className="ml-btn ml-btn-dark"
+              >
+                {setCancel.isPending ? "Cancelling" : "Confirm cancel"}
+              </button>
+            )}
+            <button type="button" onClick={() => setLeaving(null)} className="ml-btn">
+              Keep my subscription
+            </button>
+          </div>
+          <p className="ml-small mt-3">
+            {leaving === "refund"
+              ? "You get your first payment back in full and your member page closes now."
+              : "You will not be charged again. Your member page and program stay open until the end of the time you paid for."}
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2 mt-5">
+            {member.cancelAtPeriodEnd ? (
+              <button type="button" disabled={setCancel.isPending} onClick={() => setCancel.mutate({ cancel: false })} className="ml-btn ml-btn-dark">
+                Keep my subscription
+              </button>
+            ) : (
+              <button type="button" onClick={() => setLeaving("cancel")} className="ml-btn">
+                Cancel subscription
+              </button>
+            )}
+            {member.guaranteeEndsAt ? (
+              <button type="button" onClick={() => setLeaving("refund")} className="ml-btn">
+                Refund me
+              </button>
+            ) : null}
+          </div>
+          <p className="ml-small mt-4">
+            {member.cancelAtPeriodEnd
+              ? "You will not be charged again. Your member page stays open until the date above."
+              : member.guaranteeEndsAt
+                ? `Cancel any time. Not for you? Press Refund me before ${niceDate(member.guaranteeEndsAt)} and you get your first payment back.`
+                : "Cancel any time. You keep your member page until the end of the time you paid for."}
+          </p>
+        </>
+      )}
+      {failed ? (
+        <p className="mt-3 flex items-center gap-2 text-sm text-ink" role="alert">
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" /> That did not work. Email marin@marinlazic.coach and I
+          will sort it.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export default function Members() {
   const { track } = useAnalytics();
   const utils = trpc.useUtils();
@@ -128,7 +280,6 @@ export default function Members() {
       window.history.replaceState(null, "", "/members");
     },
   });
-  const setCancel = trpc.members.setCancel.useMutation({ onSuccess: () => utils.members.me.invalidate() });
   const signOut = trpc.members.signOut.useMutation({ onSuccess: () => utils.members.me.invalidate() });
 
   useEffect(() => {
@@ -196,55 +347,7 @@ export default function Members() {
 
             <section aria-label="Your subscription" className="mt-14 lg:mt-[88px]">
               <Label right="Basic">Your subscription</Label>
-              <div className="bg-oat rounded-xl p-6 lg:p-8 mt-7 max-w-[640px]">
-                <div className="ml-row border-t-0 pt-0">
-                  <span>Email</span>
-                  <span>{member.email}</span>
-                </div>
-                <div className="ml-row">
-                  <span>{member.cancelAtPeriodEnd ? "Ends on" : "Next payment"}</span>
-                  <span>{niceDate(member.currentPeriodEnd) || "Monthly"}</span>
-                </div>
-                {member.status === "past_due" ? (
-                  <p className="mt-3 text-[15px] text-ink">
-                    Your last payment did not go through. Stripe will try the card again. Email me if you need to
-                    change the card.
-                  </p>
-                ) : null}
-                <div className="flex flex-wrap gap-2 mt-5">
-                  {member.cancelAtPeriodEnd ? (
-                    <button type="button" disabled={setCancel.isPending} onClick={() => setCancel.mutate({ cancel: false })} className="ml-btn ml-btn-dark">
-                      Keep my subscription
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={setCancel.isPending}
-                      onClick={() => {
-                        track("cta_click", { button: "member_cancel" });
-                        setCancel.mutate({ cancel: true });
-                      }}
-                      className="ml-btn"
-                    >
-                      Cancel subscription
-                    </button>
-                  )}
-                  <button type="button" onClick={() => signOut.mutate()} className="ml-btn">
-                    Sign out
-                  </button>
-                </div>
-                <p className="ml-small mt-4">
-                  {member.cancelAtPeriodEnd
-                    ? "You will not be charged again. Your member page stays open until the date above."
-                    : "Cancel any time. You keep your member page until the end of the time you paid for."}
-                </p>
-                {setCancel.error ? (
-                  <p className="mt-3 flex items-center gap-2 text-sm text-ink" role="alert">
-                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" /> That did not work. Email
-                    marin@marinlazic.coach and I will sort it.
-                  </p>
-                ) : null}
-              </div>
+              <Subscription member={member} />
             </section>
           </>
         )}

@@ -50,6 +50,13 @@
       "when": 1796957607000,
       "tag": "0006_member_programs",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796963844075,
+      "tag": "0007_member_guarantee",
+      "breakpoints": true
     }
   ]
 }
