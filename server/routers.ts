@@ -342,13 +342,14 @@ export const appRouter = router({
         // Build the PDF once, store it, and save the report behind a token.
         let pdfBuffer: Buffer | undefined;
         let reportToken: string | undefined;
+        // The token is made first so the PDF's choices can carry it.
+        const token = newToken();
         try {
-          pdfBuffer = await generateAssessmentPDF({ name: name || "Your Results", analysis, answers });
+          pdfBuffer = await generateAssessmentPDF({ name: name || "Your Results", analysis, answers, reportToken: token });
         } catch (e) {
           console.warn("[Assessment] PDF generation failed:", e);
         }
         try {
-          const token = newToken();
           let pdfKey: string | null = null;
           if (pdfBuffer && storageConfigured()) {
             const stored = await storagePut(`reports/${token}.pdf`, pdfBuffer, "application/pdf");
@@ -444,6 +445,7 @@ export const appRouter = router({
             answers,
             pdfBuffer,
             reportUrl: reportToken ? reportUrlFor(reportToken) : undefined,
+            reportToken,
           });
         } catch (e) {
           console.warn("[Assessment] Failed to send results email:", e);
