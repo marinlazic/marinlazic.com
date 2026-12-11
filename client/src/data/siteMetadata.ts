@@ -10,7 +10,7 @@ export const SITE_NAME = "Marin Lazic";
 export const CANONICAL_ORIGIN = "https://marinlazic.com";
 const PREVIOUS_CONTENT_DATE = "2026-10-12";
 export const HOME_DESCRIPTION =
-  "Performance coach for founders, training and recovery. Marin Lazic is the Strength and Conditioning Coach for the Australian Men's Water Polo Team and coaches founders from Sydney, online.";
+  "Performance coach for founders, training and recovery. Marin Lazic is the National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team and coaches founders from Sydney, online.";
 export const DEFAULT_IMAGE =
   "/images/site/og-homepage-5TTgpTWqZd2uZue4W5vq6e.png";
 const PERSON_ID = `${CANONICAL_ORIGIN}/#person`;
@@ -64,7 +64,7 @@ export const PUBLIC_PAGES: Record<string, Page> = {
   "/about": {
     title: "About Marin Lazic | Performance Coach for Founders, Training and Recovery",
     description:
-      "Marin Lazic, performance coach for founders, training and recovery. Strength and Conditioning Coach for the Australian Men's Water Polo Team, Paris 2024, founder of Otion.",
+      "Marin Lazic, performance coach for founders, training and recovery. National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team, Paris 2024, founder of Otion.",
     socialTitle: "About Marin Lazic | Coaching Background and Media",
     socialDescription: "Meet Sydney health and performance coach Marin Lazic. Australian Men's Water Polo strength and conditioning, Paris 2024 preparation and Otion.",
     schemaTitle: "About Marin Lazic | Coaching Background and Media",
@@ -117,7 +117,7 @@ export const PUBLIC_PAGES: Record<string, Page> = {
   "/speaking": {
     title: "Speaking: Performance Science for Business Leaders | Marin Lazic",
     description:
-      "Keynotes and sessions for founders, CEOs and executives from the Strength and Conditioning Coach of the Australian Men's Water Polo Team. HRV, recovery, sleep, jet lag and decision making.",
+      "Keynotes and sessions for founders, CEOs and executives from the National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team. HRV, recovery, sleep, jet lag and decision making.",
     socialTitle: "Speaking | Marin Lazic",
     socialDescription:
       "Olympic level performance science for business leaders. Eight practical sessions on HRV, recovery, sleep, jet lag and training.",
@@ -127,7 +127,7 @@ export const PUBLIC_PAGES: Record<string, Page> = {
   "/library": {
     title: "Training Program Library | Marin Lazic",
     description:
-      "Training programs for leaders, founders and busy professionals from Marin Lazic, Strength and Conditioning Coach of the Australian Men's Water Polo Team. Women, hobby and water polo programs too. Delivered in the Bridge app.",
+      "Training programs for leaders, founders and busy professionals from Marin Lazic, National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team. Women, hobby and water polo programs too. Delivered in the Bridge app.",
     socialTitle: "Program library | Marin Lazic",
     socialDescription:
       "Training programs you buy once and run in the Bridge app. Water polo programs are available now.",
@@ -249,9 +249,9 @@ const person = {
   url: "https://marinlazic.com/about",
   image: `${CANONICAL_ORIGIN}/images/site/marin-lazic-portrait-800.jpg`,
   jobTitle:
-    "Performance Coach for Founders, Training and Recovery; Strength and Conditioning Coach, Australian Men's Water Polo Team; Founder, Otion",
+    "Performance Coach for Founders, Training and Recovery; National Lead Strength and Conditioning Coach, Australian Men's Water Polo Team; Founder, Otion",
   description:
-    "Performance coach for founders, training and recovery. Strength and Conditioning Coach for the Australian Men's Water Polo Team since 2021, including the Paris 2024 Olympic Games. Founder of Otion. Based in Sydney, coaching online.",
+    "Performance coach for founders, training and recovery. National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team since 2021, including the Paris 2024 Olympic Games. Founder of Otion. Based in Sydney, coaching online.",
   worksFor: [
     {
       "@type": "SportsOrganization",
@@ -282,7 +282,7 @@ const person = {
     },
     {
       "@type": "EducationalOccupationalCredential",
-      name: "TRX Master Instructor",
+      name: "TRX Master Trainer",
       credentialCategory: "Professional certification",
     },
   ],

@@ -613,7 +613,7 @@ requestAnimationFrame(()=>$$('.astep').forEach(li=>pio.observe(li)));
 const ATL=[
  ['wave','sky','The player','Played water polo in Serbia, home of the three time Olympic champions, and in New Zealand.'],
  ['kb','butter','The coach of coaches','TRX Master Trainer for 15 years. TriggerPoint Master Trainer for 9. Taught courses to fitness coaches.'],
- ['plane','mint','Olympic sport','In the national program since 2015. Four international campaigns, Paris 2024 included.'],
+ ['plane','mint','Olympic sport','National Lead since 2021. Four international campaigns, Paris 2024 included.'],
  ['watch','sky','Your week','Founded Otion in 2023. Now I coach 30+ executives to train like athletes, in the time they have.']];
 $$('[data-atl]').forEach(el=>{el.innerHTML=ATL.map(([d,c,h,p],i)=>`<li><div class="sp">${tile(d,c)}</div><p class="sh">${i+1}</p><h3>${h}</h3><p>${p}</p></li>`).join('');requestAnimationFrame(()=>$$('li',el).forEach(li=>pio.observe(li)))});
 

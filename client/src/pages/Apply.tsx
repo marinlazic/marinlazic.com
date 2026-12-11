@@ -25,7 +25,7 @@ const FIELD_ERROR = "border-red-600";
 const ERROR = "text-red-700 text-[13px] mt-2";
 
 const PROOF = [
-  "Strength and Conditioning Coach for the Australian Men's Water Polo Team, including preparation for Paris 2024.",
+  "National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team, including preparation for Paris 2024.",
   "Your training and recovery plan is shaped around your goals, current fitness and available time.",
   "The coaching scope, communication and availability are agreed before you start.",
 ];

@@ -490,7 +490,7 @@ function Services() {
 // ─── About ───────────────────────────────────────────────
 const EXPERIENCE = [
   [
-    "Strength and Conditioning Coach",
+    "National Lead Strength and Conditioning Coach",
     "Australian Men's Water Polo Team",
     "Supported the team's preparation for Paris 2024 and continues to support the LA28 pathway.",
   ],
@@ -534,7 +534,7 @@ function About() {
             That experience shaped how I coach. I work with founders, CEOs and
             business owners who want training and recovery plans that fit
             their work and family commitments. The method comes from my role as
-            Strength and Conditioning Coach for the Australian Men's Water Polo
+            National Lead Strength and Conditioning Coach for the Australian Men's Water Polo
             Team, where I supported preparation for Paris 2024 and continue to
             support the LA28 pathway.
           </p>

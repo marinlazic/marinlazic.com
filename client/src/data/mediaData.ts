@@ -51,7 +51,7 @@ export const mediaItems: MediaItem[] = [
     heading: "The Fitness Industry Podcast, Australian Institute of Fitness",
     meta: "3 March 2020. Host: Oliver Kitchingman. Episode: Be curious, try new training and keep growing.",
     paragraphs: [
-      "Recorded when I was a TRX Master Instructor. We talked about suspension training, why new training methods can challenge even very fit people, using body temperature data to spot illness before it hits, and reaching out to the people you admire in the industry to learn from them.",
+      "Recorded when I was a TRX Master Trainer. We talked about suspension training, why new training methods can challenge even very fit people, using body temperature data to spot illness before it hits, and reaching out to the people you admire in the industry to learn from them.",
     ],
     links: [
       { label: "Listen on the Australian Institute of Fitness site", href: AIF_PODCAST_URL },
@@ -61,7 +61,7 @@ export const mediaItems: MediaItem[] = [
     heading: "Delfina Sport interview",
     meta: "2019. Written interview.",
     paragraphs: [
-      "A short interview on recovery, performance and mobility for water polo players, from my time as a TRX Master Instructor and Trigger Point Master Trainer. It covers my playing background with the New Zealand national team and Balmain Tigers in the Australian National Water Polo League.",
+      "A short interview on recovery, performance and mobility for water polo players, from my time as a TRX Master Trainer and Trigger Point Master Trainer. It covers my playing background with the New Zealand national team and Balmain Tigers in the Australian National Water Polo League.",
     ],
     links: [{ label: "Read on Delfina Sport", href: DELFINA_URL }],
   },

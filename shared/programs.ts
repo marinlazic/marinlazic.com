@@ -87,7 +87,7 @@ export const SECTIONS: ProgramSection[] = [
     heading: "Written for water polo players.",
     title: "Water polo",
     blurb:
-      "Built by the strength and conditioning coach of the Australian Men's Water Polo Team.",
+      "Built by the National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team.",
   },
 ];
 
@@ -121,7 +121,7 @@ const BASE_PROGRAMS: Program[] = [
     name: "Water Polo Hypertrophy",
     line: "Build muscle for the pool over 4 weeks.",
     description:
-      "A four week gym program for water polo players who want more muscle, strength that holds up in contact and shoulders that stay healthy. It is hypertrophy training built for water polo, not general bodybuilding. It comes from the strength and conditioning work Marin Lazic does as the Strength and Conditioning Coach of the Australian Men's Water Polo Team, including the Paris Olympic Games.",
+      "A four week gym program for water polo players who want more muscle, strength that holds up in contact and shoulders that stay healthy. It is hypertrophy training built for water polo, not general bodybuilding. It comes from the strength and conditioning work Marin Lazic does as the National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team, including the Paris Olympic Games.",
     highlights: [
       "Water polo specific hypertrophy",
       "Shoulder smart training volume",
@@ -166,7 +166,7 @@ const BASE_PROGRAMS: Program[] = [
     name: "Water Polo Max Strength and Power",
     line: "Get stronger and more powerful in 4 weeks, 3 sessions a week.",
     description:
-      "A four week gym program, three days a week, that builds maximum strength and power for water polo players. Each main lift is paired with a jump or a throw, so the strength you build gets used at speed. It comes from the work Marin Lazic does as the Strength and Conditioning Coach of the Australian Men's Water Polo Team.",
+      "A four week gym program, three days a week, that builds maximum strength and power for water polo players. Each main lift is paired with a jump or a throw, so the strength you build gets used at speed. It comes from the work Marin Lazic does as the National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team.",
     highlights: [
       "Trap bar deadlift, bench press and Zercher squat, each paired with a jump or a throw",
       "3 pulls for every 1 push, to look after your shoulders",
