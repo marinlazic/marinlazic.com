@@ -19,17 +19,17 @@ export default function BookACall() {
           </a>
         </div>
       </header>
-      <PageBand src="/images/guide/coast.jpg" alt="Coastline near Sydney" word="call" emoji={"\u{1F4DE}"} pin="Book a call" position="center" />
+      <PageBand src="/images/guide/coast.jpg" alt="Coastline near Sydney" word="email" emoji={"\u{2709}\u{FE0F}"} pin="Ask a question" position="center" />
       <main className="flex-1 max-w-3xl mx-auto w-full px-5 py-16 sm:py-24">
         <div className="w-3 h-3 hidden mb-8" aria-hidden="true" />
         <h1 className="font-heading text-3xl sm:text-5xl font-bold tracking-tight mb-6">
-          Request a short call
+          Ask me a question
         </h1>
         <p className="text-mute leading-relaxed mb-8">
-          Tell me where to reach you and what you want to cover. I reply by email with a few times.
-          It is not a sales pitch, and asking for a call does not enrol you in anything.
+          Tell me where to reach you and what you want to know. I answer by email.
+          Asking does not enrol you in anything.
         </p>
-        <CallRequest placement="call_page" heading="Request a short call." />
+        <CallRequest placement="call_page" heading="Ask me a question." />
         <p className="text-sm text-mute mt-8">
           Prefer to start with your numbers? <a href="/assessment" className="underline underline-offset-2 text-ink">Take the free assessment</a>.
         </p>

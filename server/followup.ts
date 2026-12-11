@@ -425,7 +425,7 @@ function stageBrief(l: FollowupLead): string {
     case "Reply owed":
       return l.promised
         ? `Marin told them he would come back to them and has not, ${l.days} days ago. Deliver on that promise now (or give a firm date), briefly own the gap in one line, and propose the next step.`
-        : `They wrote last and have been waiting ${l.days} days for Marin. Answer what they raised, keep it moving, and propose the next step (a short call, or starting).`;
+        : `They wrote last and have been waiting ${l.days} days for Marin. Answer what they raised, keep it moving, and propose the next step (starting coaching, or the program that fits). Never suggest a call or meeting: Marin works by email only.`;
     case "Never replied":
       return `They filled in the assessment ${l.days} days ago and have not had a personal email from Marin yet. Open with one specific observation from their assessment, give one practical thing to try this week, and ask one question about their goal. If it has been more than a week, one short line acknowledging the delay at most.`;
     case "Won":

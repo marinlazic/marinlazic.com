@@ -1,4 +1,4 @@
-// A short call request. It uses the same lead form as the contact box on the
+// An "ask me a question" form, answered by email. Marin does not take calls. It uses the same lead form as the contact box on the
 // home page, so the request lands in Contacts and Follow up and Marin gets the
 // usual alert. When the page already knows who the person is (the quiz results,
 // the saved report), it asks for nothing but an optional note.
@@ -52,7 +52,7 @@ export function CallRequest({ placement, email: knownEmail = "", name: knownName
       return;
     }
     track("cta_click", { button: `call_request_${placement}` });
-    const message = ["Asked for a short call.", context, note.trim() ? `Note: ${note.trim()}` : ""]
+    const message = ["Asked a question by email.", context, note.trim() ? `Note: ${note.trim()}` : ""]
       .filter(Boolean)
       .join(" ");
     submit.mutate({
@@ -71,7 +71,7 @@ export function CallRequest({ placement, email: knownEmail = "", name: knownName
           <div>
             <h3 className="font-heading font-semibold text-xl mb-2">Got it.</h3>
             <p className="text-body leading-relaxed">
-              I will reply by email with a few times. If you do not see it, check your junk folder.
+              I will answer by email, usually within a day. If you do not see it, check your junk folder.
             </p>
           </div>
         </div>
@@ -82,10 +82,10 @@ export function CallRequest({ placement, email: knownEmail = "", name: knownName
   return (
     <form onSubmit={send} className={`bg-oat rounded-xl p-5 lg:p-8 ${className}`}>
       <h3 className="font-heading font-bold text-[22px] leading-tight tracking-[-0.01em]">
-        {heading ?? "Talk it through with me."}
+        {heading ?? "Ask me a question."}
       </h3>
       <p className="text-[15px] leading-normal text-body mt-2 max-w-xl">
-        A short call to go through your results and what to change first. No sales pitch. I reply by email with a few times.
+        Send me your question about your results or your training. I answer every one myself, by email, usually within a day.
       </p>
       {needsEmail && (
         <div className="grid gap-3 sm:grid-cols-2 mt-5">
@@ -118,7 +118,7 @@ export function CallRequest({ placement, email: knownEmail = "", name: knownName
         </div>
       )}
       <label htmlFor={`call-note-${placement}`} className="block text-[13px] font-medium text-mute mt-4 mb-1.5">
-        What would you like to cover? (optional)
+        Your question
       </label>
       <textarea
         id={`call-note-${placement}`}
@@ -131,7 +131,7 @@ export function CallRequest({ placement, email: knownEmail = "", name: knownName
       />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="submit" disabled={submit.isPending} className="ml-btn ml-btn-dark w-full sm:w-auto">
-          {submit.isPending ? "Sending..." : "Request a short call"} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          {submit.isPending ? "Sending..." : "Send my question"} <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
       {error && (

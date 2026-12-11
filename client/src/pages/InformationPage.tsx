@@ -60,7 +60,7 @@ export const informationPages: Record<string, InformationPageConfig> = {
         heading: "What I collect",
         content: [
           "When you take the Performance Assessment: your first name, your email address and your answers. The answers cover sleep, stress, training, nutrition, recovery and whether you have any current injuries or pain. If you use a wearable you can add your resting heart rate, heart rate variability and respiratory rate. Those three are optional.",
-          "When you ask for the Recovery Guide, send an enquiry, request a call or apply for coaching: your name, your email address and whatever you write in the form.",
+          "When you ask for the Recovery Guide, send an enquiry, ask a question or apply for coaching: your name, your email address and whatever you write in the form.",
           "When you browse: which pages you open, which buttons you press, the site that sent you here and the type of device. This is recorded against a random number kept in your browser tab for that visit.",
           "If you buy a program, Bridge Athletic takes the payment on its own site. I see your name, your email address and what you bought. I do not see or keep your card details.",
         ],
