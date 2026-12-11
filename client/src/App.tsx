@@ -28,6 +28,7 @@ import Members from "./pages/Members";
 import { Head } from "./components/Head";
 import { RouteAnalytics } from "./components/RouteAnalytics";
 import Report from "./pages/Report";
+import { BurnoutHome, BurnoutPrograms, BurnoutInsights, BurnoutAbout } from "./pages/BurnoutPage";
 // Report is imported directly: a lazy page renders as a spinner on the first
 // server render of each function instance, and the saved report link is the
 // page people open from the results email.
@@ -48,7 +49,7 @@ const Loading = () => (
 function Routes() {
   return (
     <Switch>
-      <Route path="/" component={Home} />
+      <Route path="/" component={BurnoutHome} />
       <Route path="/assessment" component={Assessment} />
       <Route path="/apply" component={Apply} />
       <Route path="/free-assessment" component={FreeAssessment} />
@@ -75,10 +76,10 @@ function Routes() {
           <CoachingWelcome />
         </Suspense>
       </Route>
-      <Route path="/library" component={Library} />
+      <Route path="/library" component={BurnoutPrograms} />
       <Route path="/library/:slug" component={LibraryProgram} />
       <Route path="/resources/:slug" component={ResourcePage} />
-      <Route path="/about" component={InformationPage} />
+      <Route path="/about" component={BurnoutAbout} />
       <Route path="/privacy" component={InformationPage} />
       <Route path="/executive-health-performance" component={InformationPage} />
       <Route path="/corporate-health-performance" component={InformationPage} />
@@ -86,7 +87,7 @@ function Routes() {
         path="/training-for-long-term-health"
         component={InformationPage}
       />
-      <Route path="/insights" component={Insights} />
+      <Route path="/insights" component={BurnoutInsights} />
       <Route path="/insights/:slug" component={ArticleDetail} />
       <Route path="/report/:token" component={Report} />
       <Route path="/admin">
