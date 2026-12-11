@@ -17,12 +17,12 @@ export default function RecoveryGuide() {
         <div className="max-w-[1280px] mx-auto">
           <Breadcrumbs label="Recovery Guide" />
 
-          <WordHero {...PAGE_WORDS["/recovery-guide"]} def={G.title} lede={<>{G.subtitle} {G.promise}</>}>
+          <WordHero {...PAGE_WORDS["/recovery-guide"]} def={<>{G.title}. {G.subtitle}.</>} lede="Free guide, 34 pages.">
             <div className="w-full max-w-[560px] text-left">
               <GuideSignup placement="recovery-guide-page" />
             </div>
           </WordHero>
-          <p className="ml-small text-center mt-3 mb-16">Free guide, 34 pages.</p>
+          <p className="text-base sm:text-lg text-body leading-relaxed max-w-2xl mx-auto mt-10 mb-16">{G.promise}</p>
 
           <section className="border-t border-line pt-7 mb-16">
             <h2 className="text-[13px] text-mute font-medium mb-6">What is inside</h2>
