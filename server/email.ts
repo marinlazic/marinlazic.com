@@ -162,7 +162,27 @@ function markdownToHtml(md: string): string {
 }
 
 // ─── Build Assessment Results Email HTML ────────────────
-function buildAssessmentEmailHtml(name: string, email: string, analysis: string, hasPdf: boolean = false, reportUrl?: string): string {
+/** The four ways to train, with prices, for the results email. */
+function planRowsHtml(email: string, firstName: string): string {
+  const site = "https://www.marinlazic.com";
+  const utm = "utm_source=assessment&utm_medium=email&utm_campaign=results";
+  const rows: [string, string, string, string][] = [
+    ["Basic", "$39 a month", "A 4 week program built from your answers. A new one every 4 weeks.", `${site}/pricing?${utm}#the-four`],
+    ["Programs in the app", "$69 a month", "My programs in the Bridge app, with a video for every exercise. Opens soon.", `${site}/pricing?${utm}#the-four`],
+    ["1:1 coaching", "$1,500 a month", "I build the plan around your calendar. 3 month minimum.", `${site}/apply?email=${encodeURIComponent(email)}&name=${encodeURIComponent(firstName)}&${utm}`],
+    ["Enterprise", "By quote", "One program for a leadership or sports team.", `${site}/?enquiry=corporate&${utm}#contact`],
+  ];
+  return rows
+    .map(
+      ([name, price, line, href]) => `<table width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${LINE};"><tr>
+        <td style="padding:12px 12px 12px 0; vertical-align:top;"><a href="${href}" style="color:${INK}; font-weight:700; text-decoration:none; font-family:${BODY_FONT}; font-size:16px;">${name}</a><div style="color:${MUTE}; font-size:14px; line-height:1.45; margin-top:3px; font-family:${BODY_FONT};">${line}</div></td>
+        <td style="padding:12px 0; vertical-align:top; text-align:right; white-space:nowrap; color:${INK}; font-weight:700; font-family:${BODY_FONT}; font-size:16px;">${price}</td>
+      </tr></table>`,
+    )
+    .join("");
+}
+
+export function buildAssessmentEmailHtml(name: string, email: string, analysis: string, hasPdf: boolean = false, reportUrl?: string): string {
   const analysisHtml = markdownToHtml(analysis);
   const firstName = name.split(" ")[0] || "there";
   const pdfLine = hasPdf
@@ -184,8 +204,10 @@ function buildAssessmentEmailHtml(name: string, email: string, analysis: string,
               ${analysisHtml}
               </div>
               <div style="margin:32px 0 0 0;">${emailCard(`
-                <p style="color:${INK}; font-size:22px; font-weight:700; line-height:1.2; letter-spacing:-0.3px; margin:0 0 10px 0; font-family:${HEAD_FONT};">Ready to go further?</p>
-                <p style="${P_STYLE} margin:0 0 20px 0;">If you want a personalised program built around these results, the same system I use with Olympic athletes, apply below. I work with a limited number of clients and every program is built from your data, your goals, and your life.</p>
+                <p style="color:${INK}; font-size:22px; font-weight:700; line-height:1.2; letter-spacing:-0.3px; margin:0 0 10px 0; font-family:${HEAD_FONT};">Four ways to train with me</p>
+                <p style="${P_STYLE} margin:0 0 14px 0;">Prices in Australian dollars.</p>
+                ${planRowsHtml(email, firstName)}
+                <p style="${P_STYLE} margin:20px 0 20px 0;">Want me to build the plan around your week? Apply below. I read each application myself.</p>
                 ${emailButton("Apply for coaching", applyHref)}
                 <p style="color:${MUTE}; font-size:13px; line-height:1.5; margin:14px 0 0 0; font-family:${BODY_FONT};">Short application. I reply personally within 24 hours.</p>`)}</div>`,
   });
