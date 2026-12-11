@@ -234,6 +234,12 @@ export function kitOnAssessmentComplete(
   );
 }
 
+/** "Which fits you?" pick on the results page: tagged plan-basic, plan-coaching and so on. */
+export function kitOnPlanPick(email: string, plan: string) {
+  if (!ENV.kitApiKey || !email) return;
+  runInBackground(`plan-pick-${email}`, () => tagByName(email, `plan-${plan}`));
+}
+
 /** Coaching application submitted. */
 export function kitOnApplicationSubmit(email: string, firstName?: string) {
   if (!ENV.kitApiKey || !email) return;

@@ -28,6 +28,8 @@ import {
 import { toast } from "sonner";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { CallRequest, scoreContext } from "@/components/CallRequest";
+import { PlanPicker } from "@/components/PlanPicker";
+import { bestFit } from "@shared/planPick";
 import { QuickStart, takeQuickStart } from "@/components/QuickStart";
 import { useSearch } from "wouter";
 import { getCampaignValue } from "@/lib/attribution";
@@ -507,6 +509,7 @@ export default function Assessment() {
   const [analysisResult, setAnalysisResult] = useState<string | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [reportUrl, setReportUrl] = useState<string | null>(null);
+  const [reportToken, setReportToken] = useState<string | null>(null);
   const [validationError, setValidationError] = useState("");
   const [showAllAreas, setShowAllAreas] = useState(false);
   const [textInput, setTextInput] = useState("");
@@ -701,6 +704,7 @@ export default function Assessment() {
       });
       setAnalysisResult(result.analysis);
       setReportUrl(result.reportUrl ?? null);
+      setReportToken(result.reportToken ?? null);
       track("assessment_completed", {
         score: result.scores?.overallPct,
         band: result.scores ? scoreBandOf(result.scores.overallPct) : undefined,
@@ -1355,6 +1359,13 @@ export default function Assessment() {
                       ? "You said you are ready to start. The quickest way is to talk it through."
                       : "Pick the size of step that suits you now."}
               </p>
+              <PlanPicker
+                best={bestFit(answers)}
+                reportToken={reportToken}
+                email={(answers.email as string) || ""}
+                applyHref={applyHref}
+                onApply={carryToApply}
+              />
               {readyNow ? (
                 <div className="grid gap-5">
                   {callBlock}
