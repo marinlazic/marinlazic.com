@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { ENV } from "./_core/env";
 import { generateAssessmentPDF } from "./pdf";
+import { firstQuestion, OTHER_QUESTIONS, scoreSummary } from "./nextStep";
 import { recordEmail, type EmailKind } from "./emailLog";
 import { isTestEmail } from "../shared/testData";
 import { RECOVERY_GUIDE } from "../shared/recoveryGuide";
@@ -162,33 +163,47 @@ function markdownToHtml(md: string): string {
 }
 
 // ─── Build Assessment Results Email HTML ────────────────
-function buildAssessmentEmailHtml(name: string, email: string, analysis: string, hasPdf: boolean = false, reportUrl?: string): string {
-  const analysisHtml = markdownToHtml(analysis);
+// The results email: short, Daniel Priestley style. The score, the one area to
+// work on, the report, then 5 questions to reply to. The analysis itself lives
+// in the PDF and on the report page, not in the email.
+export function buildAssessmentEmailHtml(name: string, answers: Record<string, unknown> | undefined, hasPdf: boolean = false, reportUrl?: string): string {
   const firstName = name.split(" ")[0] || "there";
-  const pdfLine = hasPdf
-    ? "Your full report is also attached as a PDF for easy reference."
-    : "Your full report is below.";
-  const reportLinkBlock = reportUrl
-    ? `<p style="${P_STYLE}"><a href="${reportUrl}" style="color:${INK}; font-weight:600; text-decoration:underline;">View your report online</a>. The link works for 90 days and includes the PDF download.</p>`
-    : "";
-  const applyHref = `https://www.marinlazic.com/apply?email=${encodeURIComponent(email)}&name=${encodeURIComponent(firstName)}&utm_source=assessment&utm_medium=email&utm_campaign=results`;
+  const a = answers ?? {};
+  const hasScores = Object.keys(a).length > 0;
+  const { overallPct, best, worst } = hasScores ? scoreSummary(a) : { overallPct: 0, best: undefined, worst: undefined };
+  const scoreLine = hasScores
+    ? `You scored ${overallPct} out of 100.${best ? ` Your strongest area is ${escHtml(best.name.toLowerCase())} (${best.percentage}).` : ""}${worst && worst !== best ? ` Your weakest is ${escHtml(worst.name.toLowerCase())} (${worst.percentage}), so that's where your next gains are.` : ""}`
+    : "Thanks for doing my assessment.";
+  const online = reportUrl ? `<a href="${reportUrl}" style="color:${INK}; font-weight:600; text-decoration:underline;">view it online</a>` : "";
+  const reportLine = hasPdf
+    ? `Your full report is attached as a PDF${online ? `, or ${online}` : ""}. The last page shows the ways I can help.`
+    : online
+      ? `Your full report is ready: ${online}.`
+      : "";
+  const questions = [firstQuestion(a), ...OTHER_QUESTIONS]
+    .map((q, i) => `<p style="${P_STYLE} margin:0 0 10px 0;">${i + 1}. ${escHtml(q)}</p>`)
+    .join("");
 
   return emailShell({
-    title: "Your ML Performance Assessment Results",
-    label: "Performance Assessment Results",
+    title: "Your assessment results",
     content: `${greeting(firstName)}
-              <p style="${P_STYLE}">Here is your personalised performance analysis based on your recent assessment. This is the same framework I use with Olympic athletes and high-performing executives. ${pdfLine}</p>
-              <p style="${P_STYLE}">Read it carefully. There are specific protocols in here you can start implementing today.</p>
-              ${reportLinkBlock}
-              <div style="border-top:1px solid ${LINE}; margin:26px 0 0 0; padding-top:4px;">
-              ${analysisHtml}
-              </div>
-              <div style="margin:32px 0 0 0;">${emailCard(`
-                <p style="color:${INK}; font-size:22px; font-weight:700; line-height:1.2; letter-spacing:-0.3px; margin:0 0 10px 0; font-family:${HEAD_FONT};">Ready to go further?</p>
-                <p style="${P_STYLE} margin:0 0 20px 0;">If you want a personalised program built around these results, the same system I use with Olympic athletes, apply below. I work with a limited number of clients and every program is built from your data, your goals, and your life.</p>
-                ${emailButton("Apply for coaching", applyHref)}
-                <p style="color:${MUTE}; font-size:13px; line-height:1.5; margin:14px 0 0 0; font-family:${BODY_FONT};">Short application. I reply personally within 24 hours.</p>`)}</div>`,
+              <p style="${P_STYLE}">${scoreLine}</p>
+              ${reportLine ? `<p style="${P_STYLE}">${reportLine}</p>` : ""}
+              <p style="${P_STYLE}">Before I suggest anything, I'd like to know a bit more. Reply with a short answer to each:</p>
+              ${questions}
+              <p style="${P_STYLE} margin:16px 0 0 0;">Once I have your answers, I'll tell you exactly what I'd do and what it costs.</p>
+              <p style="${P_STYLE} margin:26px 0 0 0;">Marin</p>`,
   });
+}
+
+function escHtml(s: string): string {
+  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+/** "Your score: 63 out of 100", or a plain subject when there are no answers. */
+export function resultsSubject(answers?: Record<string, unknown>): string {
+  if (!answers || Object.keys(answers).length === 0) return "Your assessment results";
+  return `Your score: ${scoreSummary(answers).overallPct} out of 100`;
 }
 
 // ─── Send Assessment Results Email ──────────────────────
@@ -201,6 +216,8 @@ export async function sendAssessmentResultsEmail(params: {
   pdfBuffer?: Buffer;
   /** Link to the saved report page, shown near the top of the email. */
   reportUrl?: string;
+  /** The saved report's token, for the tracked choices in the PDF. */
+  reportToken?: string;
 }): Promise<boolean> {
   const { email, name, analysis, answers, reportUrl } = params;
 
@@ -233,6 +250,7 @@ export async function sendAssessmentResultsEmail(params: {
             name: name || "Your Results",
             analysis,
             answers: answers ?? {},
+            reportToken: params.reportToken,
           }));
 
         attachments = [
@@ -252,7 +270,7 @@ export async function sendAssessmentResultsEmail(params: {
     }
 
     // Build HTML after PDF attempt so we know whether to say "attached" or "below"
-    const html = buildAssessmentEmailHtml(name || "there", email, analysis, hasPdf, reportUrl);
+    const html = buildAssessmentEmailHtml(name || "there", answers, hasPdf, reportUrl);
 
     const emailPayload: {
       from: string;
@@ -263,7 +281,7 @@ export async function sendAssessmentResultsEmail(params: {
     } = {
       from: senderEmail,
       to: [email],
-      subject: "Your ML Performance Assessment Results",
+      subject: resultsSubject(answers),
       html,
     };
 

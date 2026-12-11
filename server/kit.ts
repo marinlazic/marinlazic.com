@@ -283,6 +283,12 @@ export function kitOnEnquiry(email: string, firstName?: string, corporate = fals
   });
 }
 
+/** A choice clicked on the last page of the assessment PDF (see server/nextStep.ts). */
+export function kitOnNextStepClick(email: string, tag: string, firstName?: string) {
+  if (!ENV.kitApiKey || !email) return;
+  runInBackground(`next-${tag}-${email}`, () => tagByName(email, tag, firstName));
+}
+
 /**
  * Takes a test address out of Kit: every tag removed, then unsubscribed.
  * Kit's API has no delete, so the record stays in the account as cancelled.

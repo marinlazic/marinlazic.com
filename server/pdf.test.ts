@@ -309,15 +309,24 @@ describe("buildPdfHtml", () => {
     expect(html).toContain('<div class="analysis-text">Recovery text here.</div>');
   });
 
+  it("tracks each choice through /go when the report has a token", () => {
+    const html = buildPdfHtml({ ...baseParams, reportToken: "tok_1234567890" });
+    expect(html).toContain("https://www.marinlazic.com/go/coaching?r=tok_1234567890");
+    expect(html).toContain("https://www.marinlazic.com/go/basic?r=tok_1234567890");
+    expect(html).toContain("https://www.marinlazic.com/go/question?r=tok_1234567890");
+    expect(html).not.toMatch(/\bbook a call\b|free call/i);
+  });
+
   it("includes the next step page with the same coaching list as the site", () => {
     const html = buildPdfHtml(baseParams);
     expect(html).toContain("Next step");
-    expect(html).toContain("Turn insight into your next action.");
-    expect(html).toContain("What coaching with me includes");
-    expect(html).toContain("Monthly, 3 month minimum");
-    expect(html).toContain("Apply for coaching");
-    expect(html).toContain("marinlazic.com/apply");
-    expect(html).toContain("marin@marinlazic.coach");
+    expect(html).toContain("Your next step. Pick one.");
+    expect(html).toContain("1:1 online coaching");
+    expect(html).toContain("A$1,500 a month, 3 month minimum");
+    expect(html).toContain("Start 1:1 coaching");
+    expect(html).toContain("marinlazic.com/coaching/start");
+    expect(html).toContain("Ask me a question first");
+    expect(html).toContain("A$39 a month");
     expect(html).not.toMatch(/limited spots/i);
     // The arrow is drawn, not typed: the report fonts on the server have no arrow character.
     expect(html).not.toMatch(/&rarr;|\u2192/);

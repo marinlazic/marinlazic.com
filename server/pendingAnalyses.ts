@@ -42,7 +42,7 @@ export async function retryPendingAnalyses(limit = 10): Promise<RetryResult> {
     let pdfBuffer: Buffer | undefined;
     let pdfKey = r.pdfKey;
     try {
-      pdfBuffer = await generateAssessmentPDF({ name: r.name || "Your Results", analysis, answers });
+      pdfBuffer = await generateAssessmentPDF({ name: r.name || "Your Results", analysis, answers, reportToken: r.token });
       if (storageConfigured()) {
         const stored = await storagePut(`reports/${r.token}.pdf`, pdfBuffer, "application/pdf");
         pdfKey = stored.key;
@@ -55,7 +55,7 @@ export async function retryPendingAnalyses(limit = 10): Promise<RetryResult> {
     await d.update(assessmentReports).set({ analysis, scores, pdfKey }).where(sql`${assessmentReports.id} = ${r.id}`);
     out.written++;
     try {
-      await sendAssessmentResultsEmail({ email: r.email, name: r.name || "", analysis, answers, pdfBuffer, reportUrl: reportUrlFor(r.token) });
+      await sendAssessmentResultsEmail({ email: r.email, name: r.name || "", analysis, answers, pdfBuffer, reportUrl: reportUrlFor(r.token), reportToken: r.token });
     } catch (err) {
       console.warn("[Assessment] Could not email the completed report:", err);
     }
