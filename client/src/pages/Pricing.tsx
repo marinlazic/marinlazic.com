@@ -2,10 +2,9 @@
 // approved "Marin Lazic Pricing Page" design (Dec 2026). The offers and their
 // prices live in client/src/data/pricing.ts.
 //
-// Basic and the app are not open yet, so their buttons lead to a short list
-// form on this page instead of a checkout. Basic turns into a real checkout
-// when BASIC_OPEN is set in shared/membership.ts. Then remove `opening` from
-// the offer.
+// Basic is open (BASIC_OPEN in shared/membership.ts), so its card shows the
+// Subscribe buttons, also in the first HTML that search engines and AI tools
+// read. The app is not open yet, so its button leads to a short list form.
 import { WordHero } from "@/components/site/WordHero";
 import { useState } from "react";
 import { ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
@@ -17,6 +16,7 @@ import { Navigation } from "./InformationPage";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
 import { ConsentNote } from "@/components/ConsentNote";
+import { BASIC_OPEN } from "@shared/membership";
 const BASIC = OFFERS.find(o => o.id === "basic")!;
 const programPrices = PROGRAMS.map(p => p.price);
 const ONE_PROGRAM = `$${Math.min(...programPrices)} to $${Math.max(...programPrices)}`;
@@ -381,7 +381,7 @@ export default function Pricing() {
                         .
                       </p>
                     ) : null}
-                    {c.id === "basic" && basicPlan.data?.canBuy ? (
+                    {c.id === "basic" && (basicPlan.data ? basicPlan.data.canBuy : BASIC_OPEN) ? (
                       <>
                         <button
                           type="button"
