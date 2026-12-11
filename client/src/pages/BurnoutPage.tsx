@@ -27,9 +27,19 @@ export default function BurnoutPage({ view }: { view: View }) {
   useEffect(() => {
     const path = window.location.pathname;
     let mounted = true;
+    const dbg = (m: string) => {
+      if (!/bodebug/.test(window.location.search)) return;
+      const el = document.createElement("pre");
+      el.className = "bo-debug";
+      el.textContent = m;
+      document.body.prepend(el);
+    };
+    dbg("effect ran");
+    window.addEventListener("error", (e) => dbg("ERR " + e.message + " @" + e.filename + ":" + e.lineno));
     import("@/burnout/engine").then(({ mountBurnout }) => {
+      dbg("engine loaded, mounted=" + mounted);
       if (!mounted) return;
-      mountBurnout({
+      try { mountBurnout({
         track: (name: string, data?: Record<string, unknown>) => trackRef.current(name, data as never),
         subscribe: ({ email, firstName, placement }: { email: string; firstName?: string; placement: string }) => {
           const a = getAttribution();
@@ -46,8 +56,8 @@ export default function BurnoutPage({ view }: { view: View }) {
             utmCampaign: a.utm_campaign,
           });
         },
-      });
-    });
+      }); dbg("mount done"); } catch (e) { dbg("MOUNT ERR " + String((e as Error)?.stack || e)); }
+    }).catch((e) => dbg("IMPORT ERR " + String(e)));
     return () => {
       mounted = false;
       // The engine owns global listeners and styles for the whole window. When
