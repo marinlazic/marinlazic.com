@@ -2,6 +2,7 @@
 // training app: one column, big tap targets, ink when done, oat cards.
 // Every ticked set is saved to the site at once (kg, reps, date).
 import { useMemo, useState } from "react";
+import { e1rm } from "@shared/basicTracker";
 import { Check, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAnalytics } from "@/hooks/useAnalytics";
@@ -16,11 +17,6 @@ const todayIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-/** Estimated 1RM (Epley), rounded to 0.5 kg. */
-export function e1rm(kg: number | null, reps: number | null): number | null {
-  if (!kg || !reps || reps < 1 || reps > 15) return null;
-  return Math.round(kg * (1 + reps / 30) * 2) / 2;
-}
 
 function firstNumber(s: string): number | null {
   const m = s.match(/\d+(\.\d+)?/);
