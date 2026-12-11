@@ -554,7 +554,7 @@ const PROGS=[
  ['work','Leader Performance Program','6 weeks','Gym','Strength, energy and sleep habits for leaders.','/library/leader-performance-program'],
  ['work','The Corporate Athlete','8 weeks','Gym','Train, recover and perform at work like an athlete.','/library/the-corporate-athlete'],
  ['work','Women Leaders Performance','6 weeks','Gym or home','Strength, energy and stress control for women who lead.','/library/women-leaders-performance'],
- ['work','Travel Week Training','4 weeks','No gym','30 minute hotel room sessions.','/library/travel-week-training'],
+ ['work','Travel Week Training','4 weeks','Hotel or gym','30 minute sessions for the road.','/library/travel-week-training'],
  ['health','Perimenopause Strength','8 weeks','Gym','Heavy, progressive lifting through hormonal change.',''],
  ['health','Menopause Strength','8 weeks','Gym','Heavier lifting for life after periods stop.',''],
  ['health','Strength for Bone Health','8 weeks','Gym','Heavy, progressive loading for bone strength. Check with your doctor first.',''],

@@ -91,20 +91,28 @@ export const SECTIONS: ProgramSection[] = [
   },
 ];
 
-const DEFAULT_FAQS = [
+const GYM_ANSWERS: Record<string, string> = {
+  Gym: "Yes. This program uses gym equipment.",
+  "Gym or home": "No. Train at home or at the gym. The sessions can be adjusted for either.",
+  "Hotel room or gym": "No. Every session works in a hotel room or at home, and can be adjusted for a gym when you have one.",
+};
+
+const faqsFor = (place = "Gym") => [
   {
     q: "Where do I do the program?",
     a: "In the Bridge app. After you buy, Bridge adds the program to your account. You open it on your phone, see each session and log your sets.",
   },
   {
     q: "Do I need a gym?",
-    a: "Yes. This program uses gym equipment.",
+    a: GYM_ANSWERS[place] ?? GYM_ANSWERS.Gym,
   },
   {
     q: "Is this a medical program?",
     a: "No. It is training support. If you have an injury or a health condition, check with your doctor before you start.",
   },
 ];
+
+const DEFAULT_FAQS = faqsFor("Gym");
 
 const BASE_PROGRAMS: Program[] = [
   {
@@ -395,13 +403,13 @@ const PLANNED: Upcoming[] = [
   {
     section: "leaders",
     name: "Travel Week Training",
-    line: "A 4 week travel workout plan. 30 minute hotel room sessions that keep your training going on the road, with no gym needed.",
-    highlights: ["30 minute sessions you can do in a hotel room", "No gym needed", "3 sessions a week", "4 weeks, delivered in the Bridge app"],
+    line: "A 4 week travel workout plan. 30 minute sessions that keep your training going on the road, in a hotel room, at home or in a gym.",
+    highlights: ["30 minute sessions you can do in a hotel room", "Can be adjusted for a gym", "3 sessions a week", "4 weeks, delivered in the Bridge app"],
     weeks: 4,
     sessionsPerWeek: 3,
     price: shownPrice(119),
     tag: "leaders",
-    place: "Hotel room",
+    place: "Hotel room or gym",
     word: "travel",
     emoji: "\u2708\uFE0F",
     image: unsplash("photo-1760084081757-6f918c08403b"),
@@ -510,7 +518,7 @@ const LIVE: Record<string, { slug: string; buyUrl: string; level: string; forWho
     slug: "travel-week-training",
     buyUrl: "https://bridgeathletic.com/product/travelweektraining-1748851",
     level: "Frequent travellers",
-    forWho: ["People who travel for work and miss sessions", "People who want 30 minute hotel room workouts with no gym"],
+    forWho: ["People who travel for work and miss sessions", "People who want 30 minute workouts in a hotel room, at home or in a gym"],
     faq: "How long is the Travel Week Training program?",
   },
   "The Corporate Athlete": {
@@ -541,11 +549,11 @@ const LIVE_PROGRAMS: Program[] = PLANNED.filter(u => LIVE[u.name]).map(u => {
     buyUrl: l.buyUrl,
     forWho: l.forWho,
     includes: [
-      `${u.weeks} weeks, ${u.sessionsPerWeek} gym sessions a week, in the Bridge app`,
+      `${u.weeks} weeks, ${u.sessionsPerWeek} ${u.place === "Gym" ? "gym " : ""}sessions a week, in the Bridge app`,
       "Sets, reps and exercise demos for each session",
       "A log for your weights, so you can see progress week to week",
     ],
-    faqs: [{ q: l.faq, a: `${NUM_WORDS[u.weeks][0].toUpperCase()}${NUM_WORDS[u.weeks].slice(1)} weeks, ${NUM_WORDS[u.sessionsPerWeek]} sessions a week.` }, ...DEFAULT_FAQS],
+    faqs: [{ q: l.faq, a: `${NUM_WORDS[u.weeks][0].toUpperCase()}${NUM_WORDS[u.weeks].slice(1)} weeks, ${NUM_WORDS[u.sessionsPerWeek]} sessions a week.` }, ...faqsFor(u.place)],
     modified: "2026-10-25",
     image: u.image,
     imageAlt: u.imageAlt,
