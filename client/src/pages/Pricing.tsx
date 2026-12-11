@@ -49,12 +49,12 @@ const CARDS: Card[] = [
     rows: [
       ["Program", "Built from your answers"],
       ["New program", "Every 4 weeks"],
-      ["Check in", "Week 4, by form"],
+      ["Check in", "Week 4, by email"],
       ["Coach contact", "None"],
     ],
     cta: "Join the list",
     href: "#list",
-    priceNote: `Or ${BASIC.yearly!.price} for a year, ${BASIC.yearly!.saving}. Opens soon.`,
+    priceNote: `Or ${BASIC.yearly!.price} for a year, ${BASIC.yearly!.saving}. Cancel any time.`,
   },
   {
     id: "app",
@@ -218,12 +218,12 @@ function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o
 
   return (
     <section id="list" className="mt-14 lg:mt-[88px] scroll-mt-24">
-      <Label right="Basic and the app">Opening soon</Label>
+      <Label right="The app">Opening soon</Label>
       <div className="mt-7 lg:mt-11 grid gap-7 lg:gap-[72px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start">
         <div className="min-w-0">
-          <h2 className="ml-h2">Basic and the app are not open yet.</h2>
+          <h2 className="ml-h2">The app is not open yet.</h2>
           <p className="ml-lede mt-4 max-w-[520px]">
-            Leave your email and pick the one you want. I will send you the link the day it opens. No charge until
+            Leave your email and I will send you the link the day it opens. No charge until
             then.
           </p>
         </div>
@@ -243,7 +243,7 @@ function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o
               <fieldset>
                 <legend className="block text-[13px] font-medium text-mute mb-1.5">Which one?</legend>
                 <div className="flex flex-wrap gap-2">
-                  {(["basic", "app"] as const).map(id => {
+                  {(["app"] as const).map(id => {
                     const o = OFFERS.find(x => x.id === id)!;
                     const on = offer === id;
                     return (
@@ -294,7 +294,7 @@ function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o
 
 export default function Pricing() {
   const { track } = useAnalytics();
-  const [listOffer, setListOffer] = useState<"basic" | "app">("basic");
+  const [listOffer, setListOffer] = useState<"basic" | "app">("app");
   // Basic: shows real Subscribe buttons once it is open (or to
   // a signed in admin before that, for the test purchase).
   const basicPlan = trpc.members.plan.useQuery(undefined, { retry: false, staleTime: 60_000 });

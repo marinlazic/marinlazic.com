@@ -27,7 +27,7 @@ export function basicPriceInCents(interval: BillingInterval): number {
 // shows "Join the list" and only a signed in admin can start a checkout (for
 // the test purchase). Turn it on once the program builder works and one real
 // payment has gone through.
-export const BASIC_OPEN = false;
+export const BASIC_OPEN = true;
 
 export type MemberStatus = "active" | "trialing" | "past_due" | "canceled" | "unpaid" | "incomplete" | "incomplete_expired" | "paused";
 
