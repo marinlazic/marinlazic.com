@@ -566,7 +566,7 @@ const PROGS=[
  ['sport','Ski and Snowboard Pre Season','8 weeks','Gym','Legs, glutes and knees.',''],
  ['polo','Water Polo Hypertrophy','4 weeks','Gym','Muscle building for the pool.',''],
  ['polo','Water Polo Max Strength and Power','4 weeks','Gym','Strength and power in 4 weeks.',''],
- ['team','Team Program, 6 Weeks','6 weeks','Gym or home','One program for 10 or more people, with a team check in at week 3.','/apply'],
+ ['team','Team Program, 6 Weeks','6 weeks','Gym or home','One program for 10 or more people, with a team check in at week 3.','/?enquiry=corporate#contact'],
 ];
 $$('[data-progs]').forEach(el=>{
  const pics={};PG.forEach(([g,,pic])=>pics[g]=svgImg(PIC[pic](800,500)));
