@@ -118,7 +118,7 @@ export default function Speaking() {
         <div className="max-w-[1280px] mx-auto">
           <Breadcrumbs label="Speaking" />
           <WordHero {...PAGE_WORDS["/speaking"]} def="Olympic level performance science for business leaders." />
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-end pt-10 lg:pt-16 mb-14 lg:mb-24">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-center pt-10 lg:pt-16 mb-14 lg:mb-24">
             <div className="lg:col-span-7">
               <p className="font-heading text-[21px] leading-[1.32] text-body sm:text-2xl lg:text-[27px] max-w-[640px]">
                 The systems used to prepare athletes for the Paris 2024 Olympics,

@@ -591,7 +591,7 @@ function CoachingMagazine({ page }: { page: InformationPageConfig }) {
           <Breadcrumbs label={page.label} />
           <WordHero {...PAGE_WORDS["/executive-health-performance"]} def="Train two to three times a week. Get stronger for years." />
 
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-end pt-10 lg:pt-16">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-center pt-10 lg:pt-16">
             <div className="lg:col-span-7">
               <p className="font-heading text-[21px] leading-[1.32] text-body sm:text-2xl lg:text-[27px] max-w-[640px]">
                 One to one coaching for founders, CEOs and executives. I build the plan around your calendar, put it in
@@ -849,7 +849,7 @@ function MagazineInfo({ page, extra }: { page: InformationPageConfig; extra: (ty
             def={page.h1}
           />
 
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-end pt-10 lg:pt-16">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-center pt-10 lg:pt-16">
             <div className="lg:col-span-7">
               <p className="font-heading text-[21px] leading-[1.32] text-body sm:text-2xl lg:text-[27px] max-w-[640px]">
                 {page.description}
