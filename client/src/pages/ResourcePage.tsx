@@ -458,11 +458,10 @@ export default function ResourcePage() {
             </span>
           </nav>
 
-          <div className="w-3 h-3 hidden mb-8" aria-hidden="true" />
           <p className="text-[13px] text-black font-semibold mb-4">
             Keyword: {resource.keyword}
           </p>
-          <h1 className="font-heading text-3xl sm:text-5xl font-bold tracking-[-0.03em] leading-[0.93] mb-6">
+          <h1 className="bo-title mb-6">
             {resource.title}
           </h1>
           <div

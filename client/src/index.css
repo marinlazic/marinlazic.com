@@ -257,3 +257,17 @@ html {
   .mg * { animation: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* The Burnout design's page opener (WordHero), Dec 2026. Same sizes as the
+   Burnout pages' dictionary word: DM Sans 700, tight, centred. */
+.bo-hero { text-align: center; padding: 24px 0 8px; }
+.bo-hero h1 { margin: 0; display: flex; flex-direction: column; align-items: center; font-weight: 400; }
+.bo-word { display: block; font-family: 'DM Sans', Inter, sans-serif; font-weight: 700; color: #141413; line-height: .92; letter-spacing: -.045em; white-space: nowrap; }
+.bo-say { display: block; margin-top: 14px; font: 400 clamp(14px, 1.2vw, 18px)/1.4 Inter, sans-serif; color: #3d3d3a; }
+.bo-def { display: block; margin-top: 4px; max-width: 900px; padding: 0 12px; font: 500 clamp(19px, 1.9vw, 28px)/1.3 'DM Sans', Inter, sans-serif; color: #141413; letter-spacing: -.01em; text-wrap: balance; }
+.bo-lede { margin: 18px auto 0; max-width: 640px; font: 400 17px/1.55 Inter, sans-serif; color: #3d3d3a; text-wrap: pretty; }
+.bo-act { margin-top: 28px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; }
+@media (max-width: 760px) { .bo-hero { padding-top: 8px; } .bo-lede { font-size: 16px; } }
+
+/* Page titles on program, guide and article pages, at the Burnout design's display size. */
+.bo-title { font-family: 'DM Sans', Inter, sans-serif; font-weight: 700; color: #141413; font-size: clamp(36px, 5vw, 72px); line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }

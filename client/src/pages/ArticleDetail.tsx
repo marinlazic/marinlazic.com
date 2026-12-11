@@ -546,7 +546,7 @@ export default function ArticleDetail() {
               <Clock className="w-3 h-3" /> {article.readTime}
             </span>
           </div>
-          <h1 className="font-heading text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] leading-[1.1] mb-6">
+          <h1 className="bo-title mb-6">
             {article.title}
           </h1>
           {article.dateModified && (

@@ -1,10 +1,10 @@
 // /recovery-guide: the page every Instagram link and email can point to.
 // What the guide is, what is inside, the signup, and a taste of section 04.
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { PageBand } from "@/components/PageBand";
 import { Breadcrumbs, Navigation } from "./InformationPage";
 import { GuideSignup } from "@/components/GuideSignup";
 import { GUIDE_PHOTOS, RECOVERY_GUIDE } from "@shared/recoveryGuide";
+import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
 
 const G = RECOVERY_GUIDE;
 const fatigue = G.sections.find(s => s.number === "04")?.blocks.find(b => b.type === "tiles");
@@ -13,26 +13,16 @@ export default function RecoveryGuide() {
   return (
     <div className="min-h-screen bg-ivory text-black flex flex-col">
       <Navigation />
-      <PageBand src="/images/guide/ice.jpg" alt="Ice baths used for recovery" word="recover" emoji={"\u{1F9CA}"} pin="Recovery guide" position="center" />
       <main className="flex-1 px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
         <div className="max-w-[1280px] mx-auto">
           <Breadcrumbs label="Recovery Guide" />
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch mb-16">
-            <div className="lg:col-span-7">
-              <div className="w-3 h-3 hidden mb-8" aria-hidden="true" />
-              <p className="text-[13px] text-black font-semibold mb-4">Free guide, 34 pages</p>
-              <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.03em] leading-[0.93] mb-6">
-                {G.title}
-              </h1>
-              <p className="font-heading text-xl sm:text-2xl tracking-[-0.02em] leading-snug mb-6">{G.subtitle}</p>
-              <p className="text-base sm:text-lg text-black/65 leading-relaxed max-w-2xl mb-8">{G.promise}</p>
+          <WordHero {...PAGE_WORDS["/recovery-guide"]} def={G.title} lede={<>{G.subtitle} {G.promise}</>}>
+            <div className="w-full max-w-[560px] text-left">
               <GuideSignup placement="recovery-guide-page" />
             </div>
-            <div className="hidden lg:block lg:col-span-5 min-h-[320px] bg-black overflow-hidden">
-              <img src={GUIDE_PHOTOS.hero} alt="" className="w-full h-full object-cover" />
-            </div>
-          </div>
+          </WordHero>
+          <p className="ml-small text-center mt-3 mb-16">Free guide, 34 pages.</p>
 
           <section className="border-t border-line pt-7 mb-16">
             <h2 className="text-[13px] text-mute font-medium mb-6">What is inside</h2>

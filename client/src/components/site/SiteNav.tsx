@@ -3,6 +3,7 @@
 // page shares one menu. Every destination the old header had is still here:
 // the main pages as pills, About, Insights, Speaking, Contact and Apply under
 // More (Menu on small screens), and the assessment button.
+import React from "react";
 import { useEffect, useRef } from "react";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { NAV_HTML } from "@/burnout/chrome-html";

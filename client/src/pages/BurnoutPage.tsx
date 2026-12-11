@@ -37,19 +37,9 @@ export default function BurnoutPage({ view }: { view: View }) {
   useEffect(() => {
     const path = window.location.pathname;
     let mounted = true;
-    const dbg = (m: string) => {
-      if (!/bodebug/.test(window.location.search)) return;
-      const el = document.createElement("pre");
-      el.className = "bo-debug";
-      el.textContent = m;
-      document.body.prepend(el);
-    };
-    dbg("effect ran");
-    window.addEventListener("error", (e) => dbg("ERR " + e.message + " @" + e.filename + ":" + e.lineno));
     import("@/burnout/engine").then(({ mountBurnout }) => {
-      dbg("engine loaded, mounted=" + mounted);
       if (!mounted) return;
-      try { mountBurnout({
+      mountBurnout({
         track: (name: string, data?: Record<string, unknown>) => trackRef.current(name, data as never),
         subscribe: ({ email, firstName, placement }: { email: string; firstName?: string; placement: string }) => {
           const a = getAttribution();
@@ -66,8 +56,8 @@ export default function BurnoutPage({ view }: { view: View }) {
             utmCampaign: a.utm_campaign,
           });
         },
-      }); dbg("mount done"); const rep = () => { const out: string[] = []; document.querySelectorAll(".stage").forEach((st) => { const e = st as HTMLElement; out.push("stage " + e.clientWidth + "x" + e.clientHeight + " css h=" + getComputedStyle(e).height + " top=" + getComputedStyle(e).top); }); document.querySelectorAll(".bxp").forEach((b) => { const e = b as HTMLElement; const im = e.querySelector("img"); const cs = getComputedStyle(e); out.push("bxp " + e.className + " w=" + e.style.width + " box=" + e.offsetWidth + "x" + e.offsetHeight + " op=" + cs.opacity + " tf=" + cs.transform + " vis=" + cs.visibility + " disp=" + cs.display + " img=" + (im ? im.naturalWidth + "/" + im.complete + " " + im.offsetWidth + "x" + im.offsetHeight + " op=" + getComputedStyle(im).opacity : "none")); }); const q = document.querySelector(".qz-q"); out.push("quiz=" + (q ? q.textContent : "none")); out.push("proof svg=" + document.querySelectorAll("[data-proof] svg").length + " menu=" + (document.querySelector("[data-menu2]")?.children.length ?? -1) + " forms=" + document.querySelectorAll("[data-form] input").length + " bodyPad=" + getComputedStyle(document.body).paddingTop); dbg(out.join("\n")); }; setTimeout(rep, 1500); setTimeout(rep, 6000); } catch (e) { dbg("MOUNT ERR " + String((e as Error)?.stack || e)); }
-    }).catch((e) => dbg("IMPORT ERR " + String(e)));
+      });
+    });
     return () => {
       mounted = false;
       // The engine owns global listeners and styles for the whole window. When

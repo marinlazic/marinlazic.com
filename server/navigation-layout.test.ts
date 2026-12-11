@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { XMLParser } from "fast-xml-parser";
 
 vi.mock("../client/src/hooks/useAnalytics", () => ({
   useAnalytics: () => ({ track: vi.fn() }),
@@ -9,58 +8,44 @@ vi.mock("../client/src/hooks/useAnalytics", () => ({
 
 import { Nav } from "../client/src/pages/Home";
 
+// Dec 2026: the site header is the Burnout design's header (client/src/burnout).
+// The main pages show as pills, the rest sit under More (Menu on phones), and
+// the assessment button is always visible.
 function navigation() {
-  const html = renderToStaticMarkup(createElement(Nav));
-  const parsed = new XMLParser({
-    ignoreAttributes: false,
-    attributeNamePrefix: "@",
-  }).parse(html);
-  return { html, nav: parsed.nav };
+  return renderToStaticMarkup(createElement(Nav));
 }
+const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
 
 describe("Site header layout and destinations", () => {
-  it("keeps the name as the home link with a full size tap target", () => {
-    const { nav } = navigation();
-    const row = nav.div;
-    expect(nav["@aria-label"]).toBe("Main navigation");
-    expect(row.a["@aria-label"]).toBe("Marin Lazic home");
-    expect(row.a["@href"]).toBe("/");
-    expect(row.a["@class"]).toContain("shrink-0");
-    expect(row.a["@class"]).toContain("min-h-11");
-    expect(row.a["#text"]).toBe("Marin Lazic");
+  it("keeps the name as the home link", () => {
+    const html = navigation();
+    expect(html).toContain('aria-label="Main navigation"');
+    expect(html).toMatch(/<a class="wm" href="\/">Marin Lazic<\/a>/);
   });
 
-  it("uses the menu button until the full header has enough desktop space", () => {
-    const { nav } = navigation();
-    const [left, right, compact] = nav.div.div;
-    expect(left["@class"]).toContain("hidden xl:flex");
-    expect(left["@class"]).toContain("whitespace-nowrap");
-    expect(right["@class"]).toContain("hidden xl:flex");
-    expect(compact["@class"]).toContain("xl:hidden");
-    expect(compact.a["@href"]).toBe("/assessment");
-    expect(compact.button["@class"]).toContain("min-w-11");
-    expect(compact.button["@aria-expanded"]).toBe("false");
-    expect(compact.button["@aria-controls"]).toBe("main-mobile-menu");
+  it("keeps a menu for the pages that do not fit, and the assessment button", () => {
+    const html = navigation();
+    expect(html).toContain('<details class="nmore">');
+    expect(html).toContain("<summary>");
+    expect(html).toMatch(/<a class="btn" href="\/assessment">Take the assessment/);
   });
 
   it("keeps every existing navigation and conversion destination", () => {
-    const { nav } = navigation();
-    const [left, right] = nav.div.div;
-    const hrefs = (group: { a: Record<string, string>[] }) =>
-      group.a.map(a => a["@href"]);
-    expect(hrefs(left)).toEqual([
+    const links = hrefs(navigation());
+    for (const href of [
       "/library",
       "/executive-health-performance",
       "/pricing",
       "/corporate-health-performance",
       "/resources",
-    ]);
-    expect(hrefs(right)).toEqual([
       "/about",
       "/speaking",
       "/#contact",
       "/apply",
       "/assessment",
-    ]);
+      "/insights",
+    ]) {
+      expect(links).toContain(href);
+    }
   });
 });
