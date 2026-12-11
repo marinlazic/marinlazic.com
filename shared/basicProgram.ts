@@ -387,7 +387,35 @@ export function topSetGuideKg(goals: BasicGoals, exerciseName: string, reps: num
   return roundKg(best * link.factor * (REPS_ADJ[reps] ?? 0.92));
 }
 
-function mainWeeks(goals: BasicGoals, ex: Ex): { weeks: WeekPrescription[]; loadBox: boolean } {
+/**
+ * What the member lifted last block: exercise name to best estimated 1RM (kg).
+ * The next block uses it for kg targets in place of the numbers they typed.
+ */
+export type LoggedLifts = Record<string, number>;
+
+/** Turns last block's logged lifts into a best set of 5 for squat, bench and deadlift. */
+export function bestFromLogs(logged: LoggedLifts): Partial<Record<"squat" | "bench" | "deadlift", number>> {
+  const out: Partial<Record<"squat" | "bench" | "deadlift", number>> = {};
+  for (const [name, oneRm] of Object.entries(logged)) {
+    const link = BEST_LINK[name];
+    if (!link || !(oneRm > 0)) continue;
+    // Epley backwards: the 5 rep max that gives this 1RM, then to the parent lift.
+    const five = oneRm / (1 + 5 / 30) / link.factor;
+    if (!out[link.lift] || five > out[link.lift]!) out[link.lift] = Math.round(five * 2) / 2;
+  }
+  return out;
+}
+
+/**
+ * Top set kg from last block's 1RM on the same exercise. Their logged sets
+ * already had reps left in the tank, so this is what they did for these reps,
+ * plus 2.5% to start the new block a little heavier.
+ */
+export function topSetFromLogged(oneRm: number, reps: number): number {
+  return roundKg((oneRm / (1 + reps / 30)) * 1.025);
+}
+
+function mainWeeks(goals: BasicGoals, ex: Ex, logged?: LoggedLifts): { weeks: WeekPrescription[]; loadBox: boolean } {
   const plan = mainPlan(goals);
   if (goals.season === "in") plan.sets = plan.sets.map((n, i) => (i === 1 || i === 2 ? Math.max(2, n - 1) : n));
   const each = ex.each ? " each side" : "";
@@ -401,7 +429,9 @@ function mainWeeks(goals: BasicGoals, ex: Ex): { weeks: WeekPrescription[]; load
     };
   }
   const leftInTank = goals.level === "new" || goals.age === "60+" ? 3 : 2;
-  const guide = topSetGuideKg(goals, ex.name, plan.reps);
+  const fromLog = logged?.[ex.name];
+  const guide = fromLog ? topSetFromLogged(fromLog, plan.reps) : topSetGuideKg(goals, ex.name, plan.reps);
+  const guideText = guide ? (fromLog ? ` Last block says aim near ${guide} kg.` : ` Aim near ${guide} kg.`) : "";
   return {
     loadBox: true,
     weeks: plan.pct.map((pct, i) => {
@@ -409,7 +439,7 @@ function mainWeeks(goals: BasicGoals, ex: Ex): { weeks: WeekPrescription[]; load
         return {
           sets: 1,
           reps: `${plan.reps}${each}`,
-          load: `Ramp up in 4 to 5 sets to a top set of ${plan.reps} with ${leftInTank} reps left in the tank.${guide ? ` Aim near ${guide} kg.` : ""} Write the kg. This is your number`,
+          load: `Ramp up in 4 to 5 sets to a top set of ${plan.reps} with ${leftInTank} reps left in the tank.${guideText} Write the kg. This is your number`,
         };
       }
       if (i === 3) {
@@ -429,8 +459,10 @@ function goalLabel(goals: BasicGoals) {
 }
 
 /** Builds a 4 week program. block 1 is the first; each later block swaps exercises. */
-export function buildProgram(goalsIn: BasicGoals, block = 1, previous?: BasicProgram | null): BasicProgram {
-  const goals = goalsSchema.parse(goalsIn);
+export function buildProgram(goalsIn: BasicGoals, block = 1, previous?: BasicProgram | null, logged?: LoggedLifts): BasicProgram {
+  const parsed = goalsSchema.parse(goalsIn);
+  // Logged numbers beat typed ones: they are newer and real.
+  const goals = logged ? { ...parsed, best: { ...parsed.best, ...bestFromLogs(logged) } } : parsed;
   // Names used in the last block are skipped where another option exists.
   const used = new Set<string>(previous ? programExerciseNames(previous) : []);
   // Main lifts first, so a day's main lift is never taken by another day's accessory.
@@ -457,7 +489,7 @@ export function buildProgram(goalsIn: BasicGoals, block = 1, previous?: BasicPro
 
     // Main lift with its mobility pair.
     const main = mains[dayIndex];
-    const mw = mainWeeks(goals, main);
+    const mw = mainWeeks(goals, main, logged);
     const mob = pick(MOB_FOR[t.main] ?? "mob-hip", goals, block, new Set());
     pairs.push({
       rest: goals.goal === "strength" ? "Rest 2 to 3 minutes after the pair" : "Rest 90 seconds after the pair",

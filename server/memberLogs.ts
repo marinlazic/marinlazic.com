@@ -67,3 +67,15 @@ export async function finishSession(member: Member, input: FinishInput): Promise
     .onConflictDoUpdate({ target: [memberSessionLogs.programId, memberSessionLogs.week, memberSessionLogs.day], set: values });
   return true;
 }
+
+/** All logs for a program, for the daily jobs (no owner check). */
+export async function logsByProgramId(programId: number) {
+  const db = await getDb();
+  if (!db) return { sets: [], sessions: [] };
+  const sets = await db.select().from(memberSetLogs).where(eq(memberSetLogs.programId, programId));
+  const sessions = await db.select().from(memberSessionLogs).where(eq(memberSessionLogs.programId, programId));
+  return {
+    sets: sets.map(s => ({ week: s.week, day: s.day, code: s.code, setIndex: s.setIndex, kg: s.kg, reps: s.reps, doneOn: s.doneOn })),
+    sessions: sessions.map(s => ({ week: s.week, day: s.day, sleep: s.sleep, energy: s.energy, soreness: s.soreness, note: s.note, finishedOn: s.finishedOn })),
+  };
+}

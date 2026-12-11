@@ -141,7 +141,7 @@ export function registerJobRoutes(app: Express) {
         console.warn("[Jobs] Program cycle failed:", e);
         return null;
       });
-      if (cycle && (cycle.checkins || cycle.built)) console.log(`[Jobs] Programs: ${JSON.stringify(cycle)}`);
+      if (cycle && (cycle.weekly || cycle.checkins || cycle.reports || cycle.built)) console.log(`[Jobs] Programs: ${JSON.stringify(cycle)}`);
       // Basic: tell Marin when a member hits 14 days with nothing logged.
       const quiet = await runQuietAlerts().catch(e => {
         console.warn("[Jobs] Quiet alerts failed:", e);

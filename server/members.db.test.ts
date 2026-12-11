@@ -153,4 +153,31 @@ describe.skipIf(!process.env.DATABASE_URL)("members against the database", () =>
     expect(back?.status).toBe("active");
     expect(back?.stripeSubscriptionId).toBe("sub_test_2");
   });
+
+  it("sends weekly emails, then the block report and a next block with kg from the logs", async () => {
+    const { runMemberProgramCycle, programsForMember } = await import("./memberPrograms");
+    const { getMemberByEmail } = await import("./members");
+    const member = (await getMemberByEmail(EMAIL))!;
+    const [block1] = await programsForMember(member.id);
+    const day = 86400000;
+    const at = (n: number) => new Date(block1.createdAt.getTime() + n * day + 3600000);
+
+    await runMemberProgramCycle(at(3));
+    expect((await programsForMember(member.id))[0].weeklySent).toBe(0);
+    await runMemberProgramCycle(at(8));
+    expect((await programsForMember(member.id))[0].weeklySent).toBe(1);
+    await runMemberProgramCycle(at(9));
+    expect((await programsForMember(member.id))[0].weeklySent).toBe(1);
+    await runMemberProgramCycle(at(15));
+    expect((await programsForMember(member.id))[0].weeklySent).toBe(2);
+
+    await runMemberProgramCycle(at(29));
+    const after = await programsForMember(member.id);
+    expect(after).toHaveLength(2);
+    expect(after[0].block).toBe(block1.block + 1);
+    expect(after[1].reportSentAt).not.toBeNull();
+    // A second run the same day builds nothing more.
+    await runMemberProgramCycle(at(29));
+    expect(await programsForMember(member.id)).toHaveLength(2);
+  });
 });
