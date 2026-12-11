@@ -42,6 +42,7 @@ export async function programSummaryForMember(memberId: number) {
           createdAt: current.createdAt,
           nextAt: new Date(current.createdAt.getTime() + BLOCK_DAYS * DAY),
           days: (current.program as BasicProgram).days.map(d => ({ title: d.title, exercises: d.pairs.flatMap(p => p.exercises.map(e => `${e.code} ${e.name}`)) })),
+          program: current.program as BasicProgram,
         }
       : null,
     earlier: rows.slice(1).map(r => ({ id: r.id, block: r.block, title: (r.program as BasicProgram).title, createdAt: r.createdAt })),

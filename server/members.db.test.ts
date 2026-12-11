@@ -87,6 +87,18 @@ describe.skipIf(!process.env.DATABASE_URL)("members against the database", () =>
     expect(again.current?.block).toBe(1);
     expect(again.current?.days).toHaveLength(4);
     expect(again.earlier).toHaveLength(0);
+    // The tracker: tick a set, read it back, untick it, finish the session.
+    const pid = again.current!.id;
+    await caller.members.logSet({ programId: pid, week: 1, day: 0, code: "A1", setIndex: 0, kg: 80, reps: 5, doneOn: "2026-12-11", done: true });
+    await caller.members.logSet({ programId: pid, week: 1, day: 0, code: "A1", setIndex: 0, kg: 82.5, reps: 5, doneOn: "2026-12-11", done: true });
+    await caller.members.logSet({ programId: pid, week: 1, day: 0, code: "B1", setIndex: 1, kg: 20, reps: 10, doneOn: "2026-12-11", done: true });
+    await caller.members.logSet({ programId: pid, week: 1, day: 0, code: "B1", setIndex: 1, kg: null, reps: null, doneOn: "2026-12-11", done: false });
+    await caller.members.finishSession({ programId: pid, week: 1, day: 0, sleep: 4, energy: 3, soreness: 2, finishedOn: "2026-12-11" });
+    const logs = await caller.members.logs({ programId: pid });
+    expect(logs.sets).toEqual([{ week: 1, day: 0, code: "A1", setIndex: 0, kg: 82.5, reps: 5, doneOn: "2026-12-11" }]);
+    expect(logs.sessions[0]).toMatchObject({ week: 1, day: 0, sleep: 4, energy: 3, soreness: 2 });
+    // Someone else's program is not theirs to write.
+    await expect(caller.members.logSet({ programId: pid + 999, week: 1, day: 0, code: "A1", setIndex: 0, kg: 1, reps: 1, doneOn: "2026-12-11", done: true })).rejects.toThrow();
     // Only the owner gets the PDF.
     const anon = await fetch(`${base}/api/members/program/${again.current!.id}/pdf`, { redirect: "manual" });
     expect(anon.status).toBe(302);
