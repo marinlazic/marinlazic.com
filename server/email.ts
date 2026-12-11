@@ -306,7 +306,7 @@ export async function sendApplicationNotificationEmail(params: {
 
   try {
     const resend = getResendClient();
-    const investmentLabel = params.q3_investment === "yes" ? "Yes, ready to invest" : params.q3_investment === "questions" ? "Has questions first" : "Not ready";
+    const investmentLabel = params.q3_investment === "yes" ? "Yes, ready to invest" : params.q3_investment === "questions" ? "Yes, but has questions" : "Not yet";
 
     const html = emailShell({
       title: "New coaching application",
@@ -500,6 +500,195 @@ export async function sendPurchaseConfirmationEmail(params: {
     return true;
   } catch (err) {
     console.error("[Email] Purchase confirmation failed:", err);
+    return false;
+  }
+}
+
+// ─── Paper subscription: welcome and sign in link ───────
+export async function sendMemberWelcomeEmail(params: {
+  email: string;
+  name?: string | null;
+  planName: string;
+  amountFormatted: string;
+  loginUrl: string;
+}): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "member_welcome", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "You are in",
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        [
+          `Thanks. Your ${params.planName} subscription has started at ${params.amountFormatted}.`,
+          "The button below opens your member page. Answer six quick questions there and your 4 week program is built on the spot, as a PDF.",
+          "The button signs you in on this device. To sign in on another one, go to marinlazic.com/members and enter this email address.",
+          "Not for you? You have a 14 day money-back guarantee. On your member page, press Refund me. To stop later payments, press Cancel subscription on the same page. You keep your program until the end of the time you paid for.",
+        ],
+        { label: "Open my member page", href: params.loginUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Member welcome failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member welcome failed:", err);
+    return false;
+  }
+}
+
+// ─── 1:1 online coaching ────────────────────────────────
+
+export async function sendCoachingWelcomeEmail(params: { email: string; name?: string | null; amountFormatted: string; formUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "coaching_welcome", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "Welcome. Your first step",
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        [
+          `Thanks. Your 1:1 online coaching has started at ${params.amountFormatted}.`,
+          "Your first step is the start questions. They take about 8 minutes. I build your program from your answers, so the more detail, the better it fits.",
+          "Then: your invite to the Bridge Athletic app within 2 days, and your first 2 weeks in the app within 5 days. Every Monday you send me a short check in by email and I change your next week from it.",
+          "If anything is unclear, reply to this email.",
+        ],
+        { label: "Answer the start questions", href: params.formUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Coaching welcome failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Coaching welcome failed:", err);
+    return false;
+  }
+}
+
+export async function sendCoachingIntakeReceivedEmail(params: { email: string; name?: string | null; appEmail: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "coaching_intake_received", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "Got your answers",
+      html: plainEmailHtml(firstNameOf(params.name), [
+        "Thanks. I have your answers and I am building your first 2 weeks now.",
+        `Your Bridge Athletic app invite goes to ${params.appEmail} within 2 days. Download the app and accept it. Your sessions show up there with sets, reps, loads and video.`,
+        "Week 1 includes a few simple tests, so we have your starting numbers to compare against at week 12.",
+        "If something changes before then, an injury or a new date, reply to this email.",
+      ]),
+    });
+    if (error) {
+      console.error("[Email] Coaching intake receipt failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Coaching intake receipt failed:", err);
+    return false;
+  }
+}
+
+export async function sendMemberLoginEmail(params: { email: string; name?: string | null; loginUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "member_login", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "Your sign in link",
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        ["Here is your sign in link for your member page. It works for 30 minutes.", "If you did not ask for it, ignore this email."],
+        { label: "Sign in", href: params.loginUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Member login link failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member login link failed:", err);
+    return false;
+  }
+}
+
+// ─── Basic: program ready and week 4 check in ───────────
+export async function sendMemberProgramEmail(params: { email: string; name?: string | null; block: number; goalLabel: string; loginUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const first = params.block === 1;
+    const { error } = await sendLogged(resend, "member_program", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: first ? "Your program is ready" : `Your next program is ready (block ${params.block})`,
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        [
+          first
+            ? `Your 4 week program is built. Goal: ${params.goalLabel.toLowerCase()}.`
+            : `Block ${params.block} is built. New exercises, same goal: ${params.goalLabel.toLowerCase()}.`,
+          "Open your member page and download the PDF. Print it or keep it on your phone, and write every load in the boxes.",
+          "Week 1 sets your numbers. Week 4 tests them again. Questions? Reply to this email.",
+          "To cancel, open your member page and press Cancel subscription. You can do it any time.",
+        ],
+        { label: "Get my program", href: params.loginUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Member program failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member program failed:", err);
+    return false;
+  }
+}
+
+export async function sendMemberCheckinEmail(params: { email: string; name?: string | null; block: number; loginUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "member_checkin", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "Week 4. How did it go?",
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        [
+          `You are in the last week of block ${params.block}. Do the week 4 tests and compare them with week 1.`,
+          "Reply to this email with: how many sessions you did, your week 1 and week 4 numbers, and anything that was sore.",
+          "Want a different goal, more or fewer days, or different equipment for the next block? Change your answers on your member page before it is built. Your next program arrives in a few days.",
+        ],
+        { label: "Open my member page", href: params.loginUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Member check in failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member check in failed:", err);
     return false;
   }
 }

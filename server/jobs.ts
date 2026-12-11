@@ -16,6 +16,8 @@ import { describePurge, purgeTestData } from "./testData";
 import { gmailStatus, recordSyncError, syncGmail } from "./gmail";
 import { refreshFollowups } from "./followup";
 import { retryPendingAnalyses } from "./pendingAnalyses";
+import { refreshAllMembers } from "./members";
+import { runMemberProgramCycle } from "./memberPrograms";
 
 function authorised(req: Request): boolean {
   if (!ENV.cronSecret) return false;
@@ -127,6 +129,18 @@ export function registerJobRoutes(app: Express) {
         return null;
       });
       if (pendingReports?.pending) console.log(`[Jobs] Pending analyses: ${JSON.stringify(pendingReports)}`);
+      // Subscribers: copy each one's current state from Stripe (cancelled, card failed, renewed).
+      const membersSync = await refreshAllMembers().catch(e => {
+        console.warn("[Jobs] Member refresh failed:", e);
+        return null;
+      });
+      if (membersSync?.checked) console.log(`[Jobs] Members: ${JSON.stringify(membersSync)}`);
+      // Basic: day 24 check in email, day 28 next program.
+      const cycle = await runMemberProgramCycle().catch(e => {
+        console.warn("[Jobs] Program cycle failed:", e);
+        return null;
+      });
+      if (cycle && (cycle.checkins || cycle.built)) console.log(`[Jobs] Programs: ${JSON.stringify(cycle)}`);
       // Follow up: read new mail when Gmail is connected, then refresh the drafts.
       let followup: Record<string, unknown> = {};
       try {
@@ -145,7 +159,7 @@ export function registerJobRoutes(app: Express) {
         console.warn("[Jobs] Follow up refresh failed:", e);
         followup = { error: String((e as Error)?.message ?? e) };
       }
-      res.json({ ok: true, reminders, diagnostics, indexNow, purged, pendingReports, followup, ranAt: new Date().toISOString() });
+      res.json({ ok: true, reminders, diagnostics, indexNow, purged, pendingReports, membersSync, followup, ranAt: new Date().toISOString() });
     } catch (error) {
       console.error("[Jobs] Daily job failed:", error);
       res.status(500).json({ ok: false });

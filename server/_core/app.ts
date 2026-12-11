@@ -13,6 +13,8 @@ import { registerManusImportRoute } from "../manusImport";
 import { registerGmailRoutes } from "../gmail";
 import { registerShortLinks } from "../shortLinks";
 import { registerAiCrawlerLog } from "../aiCrawlers";
+import { registerMemberRoutes } from "../members";
+import { registerProgramRoutes } from "../memberPrograms";
 
 /**
  * Builds the Express app. Used by the local server (index.ts) and by the
@@ -41,6 +43,10 @@ export async function createApp(options: { httpServer?: Server } = {}): Promise<
 
   // Gmail connection for the Follow up section (admin session, Google OAuth)
   registerGmailRoutes(app);
+
+  // Member sign in link, program PDF downloads and the admin PDF upload
+  registerMemberRoutes(app);
+  registerProgramRoutes(app);
 
   // Tagged short links: /ig, /yt/a and the like redirect with UTM tags attached
   registerShortLinks(app);

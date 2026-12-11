@@ -12,7 +12,7 @@ import {
 
 // On Vercel (and any Lambda style host) use the bundled headless Chromium.
 // Elsewhere use a local Chromium binary.
-async function launchBrowser() {
+export async function launchBrowser() {
   const serverless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
   if (serverless) {
     return puppeteer.launch({

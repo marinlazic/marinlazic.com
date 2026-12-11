@@ -24,6 +24,7 @@ export const KIT_TAGS = {
   assessmentAbandoned: "assessment-abandoned",
   applicationSubmitted: "application-submitted",
   purchased: "purchased",
+  coachingClient: "client-1to1",
   enquiry: "enquiry",
   corporateEnquiry: "corporate_enquiry",
   speakingEnquiry: "speaking_enquiry",
@@ -318,6 +319,22 @@ export function kitOnPurchase(
       purchase_date: data.date,
     })
   );
+}
+
+/** 1:1 online coaching started: tagged purchased and client-1to1. */
+export function kitOnCoachingStart(
+  email: string,
+  data: { product: string; amount: string; date: string; firstName?: string }
+) {
+  if (!ENV.kitApiKey || !email) return;
+  runInBackground(`coaching-${email}`, async () => {
+    await tagByName(email, KIT_TAGS.purchased, data.firstName, {
+      purchase_product: data.product,
+      purchase_amount: data.amount,
+      purchase_date: data.date,
+    });
+    await tagByName(email, KIT_TAGS.coachingClient, data.firstName);
+  });
 }
 
 /**

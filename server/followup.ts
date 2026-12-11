@@ -567,7 +567,10 @@ export async function logContact(input: { email: string; kind: "sent" | "reply";
     threadId: null,
   });
   if (input.kind === "sent") {
-    await d.update(leads).set({ lastContactedAt: new Date(), status: sql`CASE WHEN ${leads.status} = 'new' THEN 'contacted'::lead_status ELSE ${leads.status} END` }).where(sql`lower(${leads.email}) = ${email}`);
+    // The contact date is when the email went, not when it was logged: an
+    // email from last month logged today must not read as "contacted today".
+    const at = input.at ? new Date(input.at) : new Date();
+    await d.update(leads).set({ lastContactedAt: sql`GREATEST(COALESCE(${leads.lastContactedAt}, ${at}), ${at})`, status: sql`CASE WHEN ${leads.status} = 'new' THEN 'contacted'::lead_status ELSE ${leads.status} END` }).where(sql`lower(${leads.email}) = ${email}`);
   }
 }
 

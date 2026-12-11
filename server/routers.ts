@@ -1,9 +1,12 @@
 import { TRPCError } from "@trpc/server";
+import { isOwnerRequest, markOwnerEvent, rememberOwnerBrowser } from "./ownerVisits";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { adminRouter } from "./adminRouter";
+import { membersRouter } from "./membersRouter";
+import { coachingRouter } from "./coachingRouter";
 import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
 import {
@@ -254,6 +257,8 @@ export function fallbackAnalysis(answers: Record<string, unknown>, name?: string
 
 export const appRouter = router({
   admin: adminRouter,
+  members: membersRouter,
+  coaching: coachingRouter,
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
@@ -894,9 +899,20 @@ export const appRouter = router({
           }
         }
 
+        // Marin's own browser (signed in to the dashboard now or before) is
+        // marked so the dashboard can leave his visits out of the numbers.
+        let eventData = input.eventData;
+        try {
+          const owner = isOwnerRequest(ctx.req, ctx.user);
+          if (owner) rememberOwnerBrowser(ctx.req, ctx.res);
+          eventData = markOwnerEvent(input.eventData, owner);
+        } catch {
+          // Telling the owner apart must never stop an event being recorded.
+        }
+
         await trackEvent({
           eventType: input.eventType,
-          eventData: input.eventData,
+          eventData,
           sessionId: input.sessionId,
           userAgent: ctx.req.headers["user-agent"]?.toString(),
           referrer,

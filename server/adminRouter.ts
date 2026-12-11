@@ -66,7 +66,19 @@ const enquiryWhere = sql`(${leads.source} IS NULL OR (${leads.source} NOT LIKE '
 
 // event_data is JSON written by the site's tracker. Guard the cast so one odd
 // row can never break a whole query.
-import { HUMAN_EVENT } from "./botFilter";
+import { AUTOMATED_VISIT_EVENT, HUMAN_EVENT, OWNER_MARK_SINCE, OWN_VISIT_EVENT } from "./botFilter";
+import { EMAIL_SHAPE_SQL_REGEX, TEST_EMAIL_SQL_REGEX, withoutPlusTag } from "../shared/testData";
+
+/**
+ * SQL for "a real outside person made this row". Mirrors isRealPersonEmail in
+ * shared/testData.ts: shaped like an email, not a test address, not the
+ * owner's own address. Counts and charts use it; nothing is deleted by it.
+ */
+function realPerson(emailCol: unknown) {
+  const owner = ENV.ownerEmail ? withoutPlusTag(ENV.ownerEmail) : "";
+  return sql`(trim(${emailCol}) ~ ${EMAIL_SHAPE_SQL_REGEX} and ${emailCol} !~* ${TEST_EMAIL_SQL_REGEX} and regexp_replace(lower(trim(${emailCol})), '\\+[^@]*@', '@') <> ${owner})`;
+}
+const notRealPerson = (emailCol: unknown) => sql`(not coalesce(${realPerson(emailCol)}, false))`;
 
 const EV_JSON = sql`CASE WHEN ${analyticsEvents.eventData} LIKE '{%' THEN ${analyticsEvents.eventData}::jsonb ELSE '{}'::jsonb END`;
 
@@ -117,16 +129,16 @@ async function overview(days: number) {
     await Promise.all([
       kpi((s, u) => countEvents("page_view", s, u, true)),
       kpi((s, u) => countEvents("page_view", s, u)),
-      kpi((s, u) => countTable(assessmentProgress, assessmentProgress.createdAt, s, u)),
-      kpi((s, u) => countTable(assessmentProgress, assessmentProgress.createdAt, s, u, eq(assessmentProgress.completed, true))),
-      kpi((s, u) => countTable(leads, leads.createdAt, s, u, enquiryWhere)),
-      kpi((s, u) => countTable(applications, applications.createdAt, s, u)),
-      kpi((s, u) => countTable(leads, leads.paidAt, s, u)),
+      kpi((s, u) => countTable(assessmentProgress, assessmentProgress.createdAt, s, u, realPerson(assessmentProgress.email))),
+      kpi((s, u) => countTable(assessmentProgress, assessmentProgress.createdAt, s, u, and(eq(assessmentProgress.completed, true), realPerson(assessmentProgress.email)))),
+      kpi((s, u) => countTable(leads, leads.createdAt, s, u, and(enquiryWhere, realPerson(leads.email)))),
+      kpi((s, u) => countTable(applications, applications.createdAt, s, u, realPerson(applications.email))),
+      kpi((s, u) => countTable(leads, leads.paidAt, s, u, realPerson(leads.email))),
       kpi((s, u) => countEvents("guide_signup", s, u)),
     ]);
 
   const revenue = async (s: Date, u?: Date) => {
-    const parts = [gte(leads.paidAt, s)];
+    const parts = [gte(leads.paidAt, s), realPerson(leads.email)];
     if (u) parts.push(lt(leads.paidAt, u));
     const [row] = await d.select({ c: sql<number>`coalesce(sum(${leads.amountCents}), 0)` }).from(leads).where(and(...parts));
     return n(row?.c);
@@ -148,7 +160,7 @@ async function overview(days: number) {
   const dailyLeads = await d
     .select({ date: leadDay.as("date"), c: sql<number>`count(*)` })
     .from(leads)
-    .where(gte(leads.createdAt, since))
+    .where(and(gte(leads.createdAt, since), realPerson(leads.email)))
     .groupBy(leadDay);
   const progDay = sql<string>`to_char(${assessmentProgress.createdAt} at time zone 'UTC', 'YYYY-MM-DD')`;
   const dailyAssessments = await d
@@ -158,7 +170,7 @@ async function overview(days: number) {
       completed: sql<number>`count(*) filter (where ${assessmentProgress.completed})`,
     })
     .from(assessmentProgress)
-    .where(gte(assessmentProgress.createdAt, since))
+    .where(and(gte(assessmentProgress.createdAt, since), realPerson(assessmentProgress.email)))
     .groupBy(progDay);
 
   const byDate = <T extends { date: string }>(rows: T[]) => new Map(rows.map(r => [r.date, r]));
@@ -206,19 +218,36 @@ async function overview(days: number) {
     select * from (
       select 'lead' as kind, l.name, l.email, l.source as detail, l.created_at as at, l.id as lead_id from ${leads} l
         where coalesce(l.source, '') not like 'performance-assessment%' and coalesce(l.source, '') not in ('coaching-application', 'stripe-purchase')
+          and ${realPerson(sql.raw("l.email"))}
       union all
       select 'application', a.name, a.email, a.q1_90day_goal, a.created_at, null from ${applications} a
+        where ${realPerson(sql.raw("a.email"))}
       union all
       select case when p.completed then 'assessment_completed' else 'assessment_started' end, p.name, p.email,
         (p.answered_count::text || '/' || p.total_questions::text), coalesce(p.last_activity_at, p.created_at), null
         from ${assessmentProgress} p
+        where ${realPerson(sql.raw("p.email"))}
       union all
       select 'purchase', l.name, l.email, l.product, l.paid_at, l.id from ${leads} l where l.paid_at is not null
+        and ${realPerson(sql.raw("l.email"))}
     ) x order by at desc nulls last limit 25`);
+
+  // What the numbers above leave out, so the page can say so.
+  const [ownVisits] = await raw<{ c: number }>(sql`
+    select count(distinct ${analyticsEvents.sessionId}) as c from ${analyticsEvents}
+    where ${analyticsEvents.eventType} = 'page_view' and ${analyticsEvents.createdAt} >= ${since} and ${OWN_VISIT_EVENT}`);
+  const [automatedVisits] = await raw<{ c: number }>(sql`
+    select count(distinct ${analyticsEvents.sessionId}) as c from ${analyticsEvents}
+    where ${analyticsEvents.eventType} = 'page_view' and ${analyticsEvents.createdAt} >= ${since} and ${AUTOMATED_VISIT_EVENT}`);
+  const testEntries =
+    (await countTable(leads, leads.createdAt, since, undefined, notRealPerson(leads.email))) +
+    (await countTable(assessmentProgress, assessmentProgress.createdAt, since, undefined, notRealPerson(assessmentProgress.email))) +
+    (await countTable(applications, applications.createdAt, since, undefined, notRealPerson(applications.email)));
 
   return {
     period: { days, since: since.toISOString(), now: now.toISOString() },
     kpis: { visitors, pageViews, assessmentsStarted, assessmentsCompleted, enquiries, applications: applicationsCount, purchases, revenueCents, guideSignups },
+    leftOut: { ownVisits: n(ownVisits?.c), automatedVisits: n(automatedVisits?.c), testEntries, markSince: OWNER_MARK_SINCE.toISOString(), estimated: since < OWNER_MARK_SINCE },
     daily,
     funnel,
     followUps,
@@ -554,13 +583,65 @@ async function contactDetail(id: number) {
 
 // ─── Assessments ───────────────────────────────────────────────────────────
 
+/**
+ * The steps before the email, where there is no progress row to count. Read
+ * from the tracker's events, one browser session at a time. A session that
+ * answered on the home page is a home start; every other one is a quiz page
+ * start. The tap first start went live on 17 Nov 2026, so older data has no
+ * question taps.
+ */
+async function openingSteps(since: Date) {
+  const [r] = await raw<Record<string, number>>(sql`
+    with s as (
+      select ${analyticsEvents.sessionId} as session_id,
+        bool_or(${analyticsEvents.eventType} = 'page_view' and ${EV_JSON} ->> 'path' = '/assessment') as saw_quiz,
+        bool_or(${analyticsEvents.eventType} = 'page_view' and ${EV_JSON} ->> 'path' = '/') as saw_home,
+        bool_or(${analyticsEvents.eventType} = 'quick_start_answer' and ${EV_JSON} ->> 'placement' = 'home') as home_start,
+        bool_or(${analyticsEvents.eventType} = 'quick_start_answer' and ${EV_JSON} ->> 'step' = '1') as q1,
+        bool_or(${analyticsEvents.eventType} = 'quick_start_answer' and ${EV_JSON} ->> 'step' = '2') as q2,
+        bool_or(${analyticsEvents.eventType} = 'quick_start_answer' and ${EV_JSON} ->> 'step' = '3') as q3,
+        bool_or(${analyticsEvents.eventType} = 'assessment_question' and ${EV_JSON} ->> 'questionId' = 'name') as gave_name,
+        bool_or(${analyticsEvents.eventType} = 'assessment_question' and ${EV_JSON} ->> 'questionId' = 'email') as gave_email,
+        bool_or(${analyticsEvents.eventType} = 'assessment_completed') as finished
+      from ${analyticsEvents}
+      where ${analyticsEvents.createdAt} >= ${since} and ${HUMAN_EVENT} and ${analyticsEvents.sessionId} is not null
+      group by ${analyticsEvents.sessionId}
+    )
+    select
+      count(*) filter (where saw_quiz and not home_start) as quiz_saw,
+      count(*) filter (where q1 and not home_start) as quiz_q1,
+      count(*) filter (where q2 and not home_start) as quiz_q2,
+      count(*) filter (where q3 and not home_start) as quiz_q3,
+      count(*) filter (where gave_name and not home_start) as quiz_name,
+      count(*) filter (where gave_email and not home_start) as quiz_email,
+      count(*) filter (where finished and not home_start) as quiz_finished,
+      count(*) filter (where saw_home) as home_saw,
+      count(*) filter (where q1 and home_start) as home_q1,
+      count(*) filter (where q2 and home_start) as home_q2,
+      count(*) filter (where q3 and home_start) as home_q3,
+      count(*) filter (where gave_name and home_start) as home_name,
+      count(*) filter (where gave_email and home_start) as home_email,
+      count(*) filter (where finished and home_start) as home_finished
+    from s`);
+  const steps: Array<[string, string]> = [
+    ["saw", "Saw the first question"],
+    ["q1", "Answered question 1, role"],
+    ["q2", "Answered question 2, goal"],
+    ["q3", "Answered question 3, age"],
+    ["name", "Gave a first name"],
+    ["email", "Gave an email"],
+    ["finished", "Finished"],
+  ];
+  return steps.map(([key, label]) => ({ key, label, quiz: n(r?.[`quiz_${key}`]), home: n(r?.[`home_${key}`]) }));
+}
+
 async function assessments(days: number) {
   const { since } = windows(days);
   const d = await db();
   const rows = await d
     .select({ id: assessmentProgress.id, email: assessmentProgress.email, name: assessmentProgress.name, answers: assessmentProgress.answers, completed: assessmentProgress.completed, answeredCount: assessmentProgress.answeredCount, totalQuestions: assessmentProgress.totalQuestions, createdAt: assessmentProgress.createdAt, lastActivityAt: assessmentProgress.lastActivityAt, utmSource: assessmentProgress.utmSource })
     .from(assessmentProgress)
-    .where(gte(assessmentProgress.createdAt, since))
+    .where(and(gte(assessmentProgress.createdAt, since), realPerson(assessmentProgress.email)))
     .orderBy(desc(assessmentProgress.createdAt));
 
   // Progress rows hold the answers saved while the person was mid way. The
@@ -641,6 +722,7 @@ async function assessments(days: number) {
     goals: tally("primary-goal"),
     commitment: tally("commitment"),
     occupations: tally("occupation"),
+    opening: await openingSteps(since),
     dropOff,
     recent: rows.slice(0, 30).map(r => ({
       id: r.id,
@@ -851,12 +933,51 @@ async function geo(days: number) {
   };
 }
 
+async function visitShapes(days: number) {
+  const { since } = windows(days);
+  const rows = await raw<{ ua: string | null; sessions: number; arrived: number; engaged: number; first_seen: string; last_seen: string; active_days: number; landings: string | null }>(sql`
+    with s as (
+      select ${analyticsEvents.sessionId} as session_id,
+             max(${analyticsEvents.userAgent}) as ua,
+             bool_or(coalesce(${analyticsEvents.referrer}, '') <> '' or coalesce(${analyticsEvents.eventData}, '') like '%"utm_source"%') as arrived,
+             count(*) filter (where ${analyticsEvents.eventType} = 'page_view') as views,
+             count(*) filter (where ${analyticsEvents.eventType} <> 'page_view'
+               and not (${analyticsEvents.eventType} = 'section_view' and coalesce(${analyticsEvents.eventData}, '') like '%"section":"hero"%')) as actions,
+             min(${analyticsEvents.createdAt}) as first_at,
+             (array_agg(${EV_JSON} ->> 'path' order by ${analyticsEvents.createdAt}) filter (where ${analyticsEvents.eventType} = 'page_view'))[1] as landing
+      from ${analyticsEvents}
+      where ${analyticsEvents.createdAt} >= ${since} and ${HUMAN_EVENT} and ${analyticsEvents.sessionId} is not null
+      group by ${analyticsEvents.sessionId}
+      having count(*) filter (where ${analyticsEvents.eventType} = 'page_view') > 0
+    )
+    select s.ua, count(*) as sessions, count(*) filter (where s.arrived) as arrived, count(*) filter (where s.views > 1 or s.actions > 0) as engaged,
+           min(s.first_at) as first_seen, max(s.first_at) as last_seen, count(distinct date_trunc('day', s.first_at)) as active_days,
+           (select string_agg(x.landing || ' x' || x.c, ', ') from (
+              select coalesce(s2.landing, '/') as landing, count(*) as c from s s2 where s2.ua is not distinct from s.ua
+              group by 1 order by count(*) desc limit 5) x) as landings
+    from s group by s.ua order by count(*) desc limit 80`);
+  return rows.map(r => ({
+    ua: r.ua ?? "",
+    sessions: n(r.sessions),
+    arrived: n(r.arrived),
+    engaged: n(r.engaged),
+    firstSeen: r.first_seen ? new Date(r.first_seen).toISOString() : null,
+    lastSeen: r.last_seen ? new Date(r.last_seen).toISOString() : null,
+    activeDays: n(r.active_days),
+    landings: r.landings ?? "",
+  }));
+}
+
 const daysInput = z.object({ days: z.number().int().min(1).max(365).default(30) }).optional();
 
 export const adminRouter = router({
   overview: adminProcedure.input(daysInput).query(({ input }) => overview(input?.days ?? 30)),
   content: adminProcedure.input(daysInput).query(({ input }) => content(input?.days ?? 30)),
   traffic: adminProcedure.input(daysInput).query(({ input }) => traffic(input?.days ?? 30)),
+  // A check on who the counted visitors are. No page shows it yet. For each
+  // browser string: visits, how many arrived from somewhere (a referrer or a
+  // tagged link), and how many did anything beyond loading one page.
+  visitShapes: adminProcedure.input(daysInput).query(({ input }) => visitShapes(input?.days ?? 30)),
   geo: adminProcedure.input(daysInput).query(({ input }) => geo(input?.days ?? 30)),
   assessments: adminProcedure.input(daysInput).query(({ input }) => assessments(input?.days ?? 90)),
   system: adminProcedure.input(z.object({ force: z.boolean().optional() }).optional()).query(({ input }) => system(input?.force)),
@@ -949,7 +1070,9 @@ export const adminRouter = router({
         return { ok: true };
       }),
     // Deletes a person and everything attached to them. Cannot be undone.
-    remove: adminProcedure.input(z.object({ email: z.string().email() })).mutation(async ({ input }) => {
+    // Any text is accepted, not only a well formed address: old test rows
+    // hold values such as "Test entry" in the email column and must be removable.
+    remove: adminProcedure.input(z.object({ email: z.string().trim().min(1).max(320) })).mutation(async ({ input }) => {
       const r = await removeContact(input.email);
       return { ok: true, summary: describePurge(r), ...r };
     }),

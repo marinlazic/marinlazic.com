@@ -94,6 +94,42 @@ export function Assessments({ days, setDays }: { days: number; setDays: (d: numb
         </Panel>
       </div>
 
+      <Panel title="The opening steps, before the email">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-black/10 bg-white">
+                <th className={th}>Step</th>
+                <th className={th}>Started on the quiz page</th>
+                <th className={th}>Started on the home page</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.opening.map((row, i) => {
+                const cell = (value: number, previous: number | undefined) => (
+                  <td className={td}>
+                    <span className="font-semibold">{fmtInt(value)}</span>
+                    {previous !== undefined && previous > 0 && (
+                      <span className="text-black/40"> {Math.round((value / previous) * 100)}% of the step before</span>
+                    )}
+                  </td>
+                );
+                return (
+                  <tr key={row.key} className="border-b border-black/5">
+                    <td className={td}>{row.label}</td>
+                    {cell(row.quiz, d.opening[i - 1]?.quiz)}
+                    {cell(row.home, d.opening[i - 1]?.home)}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="px-4 py-4 text-[11px] text-black/40">
+          One row is one browser visit, with your own visits and automatic visits left out. The home page shows question 1 to everyone who opens it, so its first row is everyone who saw the home page. The biggest step down is where the quiz loses people.
+        </p>
+      </Panel>
+
       <Panel
         title="Where people drop off"
         right={

@@ -25,7 +25,15 @@ export function Overview({ days, setDays, openContact }: { days: number; setDays
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-black/50">Compared with the previous {days} days.</p>
+        <div className="text-xs text-black/50 space-y-1">
+          <p>Compared with the previous {days} days.</p>
+          <p>
+            Left out: {fmtInt(data.leftOut.ownVisits)} of your own visits, {fmtInt(data.leftOut.automatedVisits)} automatic visits
+            (scripts and crawlers that look like a browser) and {fmtInt(data.leftOut.testEntries)} test{" "}
+            {data.leftOut.testEntries === 1 ? "entry" : "entries"}.
+            {data.leftOut.estimated ? " Before 10 Dec 2026 your visits are an estimate: direct visits from Chrome on a Mac." : ""}
+          </p>
+        </div>
         <PeriodSelect value={days} onChange={setDays} />
       </div>
 

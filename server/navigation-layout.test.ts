@@ -51,6 +51,7 @@ describe("Site header layout and destinations", () => {
     expect(hrefs(left)).toEqual([
       "/library",
       "/executive-health-performance",
+      "/pricing",
       "/corporate-health-performance",
       "/resources",
     ]);
