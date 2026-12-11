@@ -19,7 +19,10 @@ type View = keyof typeof BURNOUT_VIEWS;
 // changes identity, which would wipe everything the engine draws on the next
 // re-render. These objects are made once, so React never touches the markup
 // again after the first render.
-const CSS_HTML = { __html: burnoutCss };
+// .sec and .cta set "padding: X 0 0", which wipes the side padding of .pg on
+// wide screens. Put the 64px sides back above the tablet breakpoint.
+const PAD_FIX = "@media (min-width:1025px){.pg.sec,.pg.cta{padding-left:64px;padding-right:64px}}";
+const CSS_HTML = { __html: burnoutCss + PAD_FIX };
 const VIEW_HTML = Object.fromEntries(
   Object.entries(BURNOUT_VIEWS).map(([k, v]) => [k, { __html: v }]),
 ) as Record<View, { __html: string }>;
