@@ -10,6 +10,8 @@ import { useAnalytics } from "@/hooks/useAnalytics";
 import { Breadcrumbs, Navigation } from "./InformationPage";
 
 
+import { ConsentNote } from "@/components/ConsentNote";
+import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
 const FACTS = [
   { big: "Paris 2024", small: "Olympic Games" },
   { big: "2023 to 2025", small: "World Championships" },
@@ -115,16 +117,10 @@ export default function Speaking() {
       <main className="flex-1 px-5 py-10 sm:px-8 sm:py-14 lg:px-12">
         <div className="max-w-[1280px] mx-auto">
           <Breadcrumbs label="Speaking" />
-          <div className="flex items-center justify-between gap-4 border-y border-ink py-3 text-[13px] font-semibold">
-            <span>Speaking</span>
-            <span className="font-normal text-mute">Keynotes and workshops</span>
-          </div>
-          <header className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-end pt-8 lg:pt-12 mb-14 lg:mb-24">
+          <WordHero {...PAGE_WORDS["/speaking"]} def="Olympic level performance science for business leaders." />
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-center pt-10 lg:pt-16 mb-14 lg:mb-24">
             <div className="lg:col-span-7">
-              <h1 className="font-heading font-bold text-[44px] leading-[0.98] tracking-[-0.035em] sm:text-7xl lg:text-[84px] lg:leading-[0.95]">
-                Olympic level performance science for business leaders
-              </h1>
-              <p className="font-heading text-[21px] leading-[1.32] text-body mt-6 sm:text-2xl lg:mt-9 lg:text-[27px] max-w-[640px]">
+              <p className="font-heading text-[21px] leading-[1.32] text-body sm:text-2xl lg:text-[27px] max-w-[640px]">
                 The systems used to prepare athletes for the Paris 2024 Olympics,
                 applied to founders, CEOs and executives. How you manage your
                 biology decides how you perform.
@@ -153,7 +149,7 @@ export default function Speaking() {
               />
               <figcaption className="ml-small mt-2.5">Board meetings, retreats and leadership summits.</figcaption>
             </figure>
-          </header>
+          </div>
 
           <div className="space-y-14 lg:space-y-24">
             <section id="about" className="border-t border-ink pt-6 lg:pt-8">
@@ -362,6 +358,7 @@ export default function Speaking() {
                           {error}
                         </div>
                       )}
+                      <ConsentNote />
                     </form>
                   )}
                 </div>

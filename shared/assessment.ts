@@ -161,7 +161,7 @@ export const QUESTIONS: Question[] = [
     type: "text",
     required: true,
     text: "What's your email?",
-    subtext: "Your score and personal report go here. No spam.",
+    subtext: "Your score and personal report go here. You also get my weekly email. Unsubscribe any time.",
     placeholder: "your@email.com",
   },
 

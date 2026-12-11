@@ -17,6 +17,8 @@ import { gmailStatus, recordSyncError, syncGmail } from "./gmail";
 import { refreshFollowups } from "./followup";
 import { retryPendingAnalyses } from "./pendingAnalyses";
 import { refreshAllMembers } from "./members";
+import { runMemberProgramCycle } from "./memberPrograms";
+import { runQuietAlerts } from "./memberCoach";
 
 function authorised(req: Request): boolean {
   if (!ENV.cronSecret) return false;
@@ -134,6 +136,18 @@ export function registerJobRoutes(app: Express) {
         return null;
       });
       if (membersSync?.checked) console.log(`[Jobs] Members: ${JSON.stringify(membersSync)}`);
+      // Basic: day 24 check in email, day 28 next program.
+      const cycle = await runMemberProgramCycle().catch(e => {
+        console.warn("[Jobs] Program cycle failed:", e);
+        return null;
+      });
+      if (cycle && (cycle.weekly || cycle.checkins || cycle.reports || cycle.built)) console.log(`[Jobs] Programs: ${JSON.stringify(cycle)}`);
+      // Basic: tell Marin when a member hits 14 days with nothing logged.
+      const quiet = await runQuietAlerts().catch(e => {
+        console.warn("[Jobs] Quiet alerts failed:", e);
+        return 0;
+      });
+      if (quiet) console.log(`[Jobs] Quiet members: ${quiet}`);
       // Follow up: read new mail when Gmail is connected, then refresh the drafts.
       let followup: Record<string, unknown> = {};
       try {

@@ -6,6 +6,7 @@
 // form on this page instead of a checkout. Basic turns into a real checkout
 // when BASIC_OPEN is set in shared/membership.ts. Then remove `opening` from
 // the offer.
+import { WordHero } from "@/components/site/WordHero";
 import { useState } from "react";
 import { ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -15,6 +16,7 @@ import { OFFERS, COACHING_FIRST_TOTAL, offerPrice, type OfferId } from "@/data/p
 import { Navigation } from "./InformationPage";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
+import { ConsentNote } from "@/components/ConsentNote";
 const BASIC = OFFERS.find(o => o.id === "basic")!;
 const programPrices = PROGRAMS.map(p => p.price);
 const ONE_PROGRAM = `$${Math.min(...programPrices)} to $${Math.max(...programPrices)}`;
@@ -49,12 +51,12 @@ const CARDS: Card[] = [
     rows: [
       ["Program", "Built from your answers"],
       ["New program", "Every 4 weeks"],
-      ["Check in", "Week 4, by form"],
+      ["Check ins", "1:1 coaching only"],
       ["Coach contact", "None"],
     ],
     cta: "Join the list",
     href: "#list",
-    priceNote: `Or ${BASIC.yearly!.price} for a year, ${BASIC.yearly!.saving}. Opens soon.`,
+    priceNote: `Or ${BASIC.yearly!.price} for a year, ${BASIC.yearly!.saving}. 14 day money back guarantee. Cancel any time from your member page.`,
   },
   {
     id: "app",
@@ -111,9 +113,9 @@ const CARDS: Card[] = [
     rows: [
       ["For", "Leadership and sports teams"],
       ["Length", "12 weeks or a season"],
-      ["Starts with", "A call"],
+      ["Starts with", "An email"],
     ],
-    cta: "Talk to me",
+    cta: "Ask about teams",
     href: "/?enquiry=corporate#contact",
   },
 ];
@@ -128,7 +130,6 @@ const WHY: { id: OfferId; gets: string[]; time: 0 | 2 | 3; timeLabel: string; wh
       "A short goals form when you join",
       "A 4 week program built from your answers, as a PDF",
       "A new program every 4 weeks",
-      "A check in form in week 4 that shapes the next one",
     ],
     time: 0,
     timeLabel: "None",
@@ -218,12 +219,12 @@ function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o
 
   return (
     <section id="list" className="mt-14 lg:mt-[88px] scroll-mt-24">
-      <Label right="Basic and the app">Opening soon</Label>
+      <Label right="The app">Opening soon</Label>
       <div className="mt-7 lg:mt-11 grid gap-7 lg:gap-[72px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start">
         <div className="min-w-0">
-          <h2 className="ml-h2">Basic and the app are not open yet.</h2>
+          <h2 className="ml-h2">The app is not open yet.</h2>
           <p className="ml-lede mt-4 max-w-[520px]">
-            Leave your email and pick the one you want. I will send you the link the day it opens. No charge until
+            Leave your email and I will send you the link the day it opens. No charge until
             then.
           </p>
         </div>
@@ -243,7 +244,7 @@ function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o
               <fieldset>
                 <legend className="block text-[13px] font-medium text-mute mb-1.5">Which one?</legend>
                 <div className="flex flex-wrap gap-2">
-                  {(["basic", "app"] as const).map(id => {
+                  {(["app"] as const).map(id => {
                     const o = OFFERS.find(x => x.id === id)!;
                     const on = offer === id;
                     return (
@@ -284,6 +285,7 @@ function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o
                   {error}
                 </div>
               )}
+              <ConsentNote />
             </form>
           )}
         </div>
@@ -294,7 +296,7 @@ function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o
 
 export default function Pricing() {
   const { track } = useAnalytics();
-  const [listOffer, setListOffer] = useState<"basic" | "app">("basic");
+  const [listOffer, setListOffer] = useState<"basic" | "app">("app");
   // Basic: shows real Subscribe buttons once it is open (or to
   // a signed in admin before that, for the test purchase).
   const basicPlan = trpc.members.plan.useQuery(undefined, { retry: false, staleTime: 60_000 });
@@ -311,22 +313,15 @@ export default function Pricing() {
     <div className="min-h-screen bg-ivory text-ink flex flex-col">
       <Navigation />
       <main className="flex-1 ml-wrap pt-10 pb-2">
-        <header>
-          <div className="flex items-center justify-between gap-4 border-y border-ink py-3 text-[13px] font-semibold">
-            <span>Pricing</span>
-            <span className="font-normal text-mute">Prices in Australian dollars</span>
-          </div>
-          <div className="flex flex-wrap items-end gap-x-14 gap-y-8 mt-10 lg:mt-14">
-            <h1 className="flex-[7_1_520px] min-w-0 font-heading font-bold tracking-[-0.035em] leading-[0.96] text-[clamp(46px,6.4vw,92px)] text-balance">
-              Four ways to train with me.
-            </h1>
-            <p className="flex-[5_1_360px] min-w-0 max-w-[640px] font-heading text-[clamp(21px,1.9vw,27px)] leading-[1.32] text-body">
-              Start with Basic. Move to the app. Or hand me the whole week.
-            </p>
-          </div>
-        </header>
+        <WordHero
+          word="pricing"
+          say="/ˈpraɪsɪŋ/"
+          kind="noun"
+          def="Four ways to train with me."
+          lede="Start with Basic. Move to the app. Or hand me the whole week. Prices in Australian dollars."
+        />
 
-        <section aria-label="The four" className="mt-14 lg:mt-[72px]">
+        <section id="the-four" aria-label="The four" className="mt-14 lg:mt-[72px]">
           <Label right="Basic, app, coaching, teams">The four</Label>
           <div className="flex flex-wrap items-stretch gap-3 lg:gap-4 mt-6 lg:mt-8">
             {CARDS.map(c => {

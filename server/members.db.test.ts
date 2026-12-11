@@ -35,6 +35,7 @@ describe.skipIf(!process.env.DATABASE_URL)("members against the database", () =>
     const { registerMemberRoutes } = await import("./members");
     const app = express();
     registerMemberRoutes(app);
+    (await import("./memberPrograms")).registerProgramRoutes(app);
     server = app.listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
@@ -71,14 +72,44 @@ describe.skipIf(!process.env.DATABASE_URL)("members against the database", () =>
     expect(bad.headers.get("location")).toBe("/members?link=expired");
   });
 
-  it("shows the member and all programs to the signed in member", async () => {
+  it("shows the goals form, then builds a program from the answers", async () => {
     const { appRouter } = await import("./routers");
-    const { PROGRAMS } = await import("../shared/programs");
     const caller = appRouter.createCaller({ req: { headers: { cookie } } as any, res: {} as any, user: null });
     const me = await caller.members.me();
     expect(me?.email).toBe(EMAIL);
     expect(me?.access).toBe(true);
-    expect(me?.programs.length).toBe(PROGRAMS.length);
+    expect(me?.programs?.current).toBeNull();
+    const built = await caller.members.saveGoals({ goal: "strength", level: "some", equipment: "gym", days: 3, limits: [], sport: "", notes: "" });
+    expect(built.current?.block).toBe(1);
+    expect(built.current?.days).toHaveLength(3);
+    // Changing answers rebuilds the same block.
+    const again = await caller.members.saveGoals({ goal: "muscle", level: "some", equipment: "gym", days: 4, limits: [], sport: "", notes: "" });
+    expect(again.current?.block).toBe(1);
+    expect(again.current?.days).toHaveLength(4);
+    expect(again.earlier).toHaveLength(0);
+    // The tracker: tick a set, read it back, untick it, finish the session.
+    const pid = again.current!.id;
+    await caller.members.logSet({ programId: pid, week: 1, day: 0, code: "A1", setIndex: 0, kg: 80, reps: 5, doneOn: "2026-12-11", done: true });
+    await caller.members.logSet({ programId: pid, week: 1, day: 0, code: "A1", setIndex: 0, kg: 82.5, reps: 5, doneOn: "2026-12-11", done: true });
+    await caller.members.logSet({ programId: pid, week: 1, day: 0, code: "B1", setIndex: 1, kg: 20, reps: 10, doneOn: "2026-12-11", done: true });
+    await caller.members.logSet({ programId: pid, week: 1, day: 0, code: "B1", setIndex: 1, kg: null, reps: null, doneOn: "2026-12-11", done: false });
+    await caller.members.finishSession({ programId: pid, week: 1, day: 0, sleep: 4, energy: 3, soreness: 2, finishedOn: "2026-12-11" });
+    const logs = await caller.members.logs({ programId: pid });
+    expect(logs.sets).toEqual([{ week: 1, day: 0, code: "A1", setIndex: 0, kg: 82.5, reps: 5, doneOn: "2026-12-11" }]);
+    expect(logs.sessions[0]).toMatchObject({ week: 1, day: 0, sleep: 4, energy: 3, soreness: 2 });
+    // The coach dashboard sees the same logs.
+    const { coachOverview, coachMember } = await import("./memberCoach");
+    const row = (await coachOverview()).find(r => r.email === EMAIL)!;
+    expect(row.program?.id).toBe(pid);
+    expect(row.summary).toMatchObject({ sessionsDone: 1, setsLogged: 1, lastLogOn: "2026-12-11" });
+    const detail = await coachMember(row.id);
+    expect(detail?.sets).toHaveLength(1);
+    expect(detail?.sessions[0]).toMatchObject({ sleep: 4, energy: 3, soreness: 2 });
+    // Someone else's program is not theirs to write.
+    await expect(caller.members.logSet({ programId: pid + 999, week: 1, day: 0, code: "A1", setIndex: 0, kg: 1, reps: 1, doneOn: "2026-12-11", done: true })).rejects.toThrow();
+    // Only the owner gets the PDF.
+    const anon = await fetch(`${base}/api/members/program/${again.current!.id}/pdf`, { redirect: "manual" });
+    expect(anon.status).toBe(302);
   });
 
   it("guards the PDF download", async () => {
@@ -113,7 +144,7 @@ describe.skipIf(!process.env.DATABASE_URL)("members against the database", () =>
     const { appRouter } = await import("./routers");
     const me = await appRouter.createCaller({ req: { headers: { cookie } } as any, res: {} as any, user: null }).members.me();
     expect(me?.access).toBe(false);
-    expect(me?.programs.length).toBe(0);
+    expect(me?.programs).toBeNull();
   });
 
   it("opens it again when the same person subscribes again", async () => {
@@ -121,5 +152,32 @@ describe.skipIf(!process.env.DATABASE_URL)("members against the database", () =>
     const back = await handleSubscriptionCheckout(session("sub_test_2"));
     expect(back?.status).toBe("active");
     expect(back?.stripeSubscriptionId).toBe("sub_test_2");
+  });
+
+  it("sends weekly emails, then the block report and a next block with kg from the logs", async () => {
+    const { runMemberProgramCycle, programsForMember } = await import("./memberPrograms");
+    const { getMemberByEmail } = await import("./members");
+    const member = (await getMemberByEmail(EMAIL))!;
+    const [block1] = await programsForMember(member.id);
+    const day = 86400000;
+    const at = (n: number) => new Date(block1.createdAt.getTime() + n * day + 3600000);
+
+    await runMemberProgramCycle(at(3));
+    expect((await programsForMember(member.id))[0].weeklySent).toBe(0);
+    await runMemberProgramCycle(at(8));
+    expect((await programsForMember(member.id))[0].weeklySent).toBe(1);
+    await runMemberProgramCycle(at(9));
+    expect((await programsForMember(member.id))[0].weeklySent).toBe(1);
+    await runMemberProgramCycle(at(15));
+    expect((await programsForMember(member.id))[0].weeklySent).toBe(2);
+
+    await runMemberProgramCycle(at(29));
+    const after = await programsForMember(member.id);
+    expect(after).toHaveLength(2);
+    expect(after[0].block).toBe(block1.block + 1);
+    expect(after[1].reportSentAt).not.toBeNull();
+    // A second run the same day builds nothing more.
+    await runMemberProgramCycle(at(29));
+    expect(await programsForMember(member.id)).toHaveLength(2);
   });
 });

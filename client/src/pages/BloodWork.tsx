@@ -1,28 +1,14 @@
-import { PageBand } from "@/components/PageBand";
+import { SiteNav } from "@/components/site/SiteNav";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
 export default function BloodWork() {
   return (
     <div className="min-h-screen bg-ivory flex flex-col">
-      <header className="border-b border-line">
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 h-16 flex items-center justify-between">
-          <a
-            href="/"
-            className="font-heading font-bold text-[20px] tracking-[-0.01em] text-ink no-underline"
-          >
-            Marin Lazic
-          </a>
-          <span className="text-[13px] text-mute">
-            Blood Work Service
-          </span>
-        </div>
-      </header>
+      <SiteNav />
 
-      <PageBand src="/images/guide/plate.jpg" alt="A plate of food" word="labs" emoji={"\u{1FA78}"} pin="Blood work" position="center" />
       <main className="flex-1 flex items-center justify-center px-5 py-12 sm:py-16">
         <div className="max-w-2xl w-full">
-          <div className="w-3 h-3 hidden mb-8" aria-hidden="true" />
-          <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[0.95] mb-4">
-            Blood Work Coaching Context
-          </h1>
+          <WordHero {...PAGE_WORDS["/blood-work"]} def="Blood Work Coaching Context." />
           <p className="text-base text-mute leading-relaxed mb-10 max-w-xl">
             Service scope and availability are pending confirmation. If
             available, this service will support coaching only after your
@@ -136,16 +122,7 @@ export default function BloodWork() {
         </div>
       </main>
 
-      <footer className="border-t border-line py-6">
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 text-center">
-          <a
-            href="/"
-            className="text-[13px] text-mute hover:text-black transition-colors"
-          >
-            Back to marinlazic.com
-          </a>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

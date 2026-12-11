@@ -23,6 +23,7 @@ import { disconnect as gmailDisconnect, gmailStatus, recordSyncError, syncGmail 
 import { describePurge, removeContact } from "./testData";
 import { AI_CRAWLERS, crawlerById, matchAiReferrer } from "./aiCrawlers";
 import { runGeoScore } from "./geoScore";
+import { coachMember, coachOverview } from "./memberCoach";
 import { ENV } from "./_core/env";
 
 export { answersFromMessage, labelAnswer, leadKind };
@@ -971,6 +972,11 @@ async function visitShapes(days: number) {
 const daysInput = z.object({ days: z.number().int().min(1).max(365).default(30) }).optional();
 
 export const adminRouter = router({
+  // Basic members and their tracker logs.
+  members: router({
+    list: adminProcedure.query(() => coachOverview()),
+    detail: adminProcedure.input(z.object({ id: z.number().int() })).query(({ input }) => coachMember(input.id)),
+  }),
   overview: adminProcedure.input(daysInput).query(({ input }) => overview(input?.days ?? 30)),
   content: adminProcedure.input(daysInput).query(({ input }) => content(input?.days ?? 30)),
   traffic: adminProcedure.input(daysInput).query(({ input }) => traffic(input?.days ?? 30)),

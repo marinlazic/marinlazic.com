@@ -10,9 +10,13 @@ import {
   type CategoryScore,
 } from "@shared/assessment";
 
+import { nextStepUrl } from "./nextStep";
+import { BASIC_PLAN } from "../shared/membership";
+import { COACHING_PLAN } from "../shared/coaching";
+
 // On Vercel (and any Lambda style host) use the bundled headless Chromium.
 // Elsewhere use a local Chromium binary.
-async function launchBrowser() {
+export async function launchBrowser() {
   const serverless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
   if (serverless) {
     return puppeteer.launch({
@@ -341,6 +345,8 @@ function buildPdfHtml(params: {
   name: string;
   analysis: string;
   answers: Record<string, unknown>;
+  /** The saved report's token, so the choices on page 4 can tell Marin who clicked. */
+  reportToken?: string;
   categories: CategoryScore[];
   overallPct: number;
   overallLabel: string;
@@ -441,13 +447,15 @@ function buildPdfHtml(params: {
   const opening = trimToSentence(thirtySecondRead, 240);
 
   const included = [
-    "Periodised training program built from your data",
-    "Sleep and recovery planning guidance",
-    "Nutrition framework aligned to your goals",
-    "Weekly coaching and program adjustments",
-    "Wearable data analysis (WHOOP, Oura, etc.)",
-    "Direct access to your coach",
+    "A program built for you in the Bridge Athletic app",
+    "Changed every week from what you actually did",
+    "A weekly written check in by email",
+    "Your wearable read weekly (WHOOP, Oura, Garmin)",
+    "Questions by email, answered within 24 hours",
+    "Retest at week 12 to measure the change",
   ];
+  const aud = (cents: number) => `A$${(cents / 100).toLocaleString("en-AU")}`;
+  const link = (c: "coaching" | "basic" | "question") => esc(nextStepUrl(c, params.reportToken));
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -578,6 +586,12 @@ function buildPdfHtml(params: {
   .incl svg { flex: none; width: 13px; height: 13px; margin-top: 2px; }
   .btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 26px; background: ${PAPER}; color: ${INK}; border-radius: 8px; padding: 15px 24px; font-size: 14px; font-weight: 500; line-height: 1; text-decoration: none; }
   .dark .fine { font-size: 11px; line-height: 1.5; color: rgba(250,249,245,0.62); margin-top: 14px; max-width: 470px; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+  .opt { display: block; border: 1px solid ${LINE}; border-radius: 12px; padding: 20px 22px; color: ${INK}; text-decoration: none; }
+  .opt .k { font-size: 12px; font-weight: 500; color: ${MUTE}; }
+  .opt h4 { font-size: 18px; line-height: 1.2; letter-spacing: -0.01em; margin-top: 6px; }
+  .opt p { font-size: 12.5px; line-height: 1.5; color: ${MUTE}; margin-top: 8px; }
+  .opt .go { display: inline-block; margin-top: 14px; font-size: 13px; font-weight: 600; color: ${INK}; }
   .rows { margin-top: 34px; border-bottom: 1px solid ${LINE}; }
   .rows h3 { margin-bottom: 12px; }
   .row { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-top: 1px solid ${LINE}; font-size: 13px; }
@@ -691,29 +705,36 @@ function buildPdfHtml(params: {
 <!-- ═══ PAGE 4: NEXT STEP ═══ -->
 <div class="page p4">
   ${nav}
-  ${label("Next step", safeName ? `For ${safeName}` : "1:1 coaching")}
+  ${label("Next step", safeName ? `For ${safeName}` : "Pick one")}
 
   <div class="heading">
-    <h2>Turn insight into your next action.</h2>
-    <p class="lede">Use this questionnaire as a starting point for a coaching conversation. Coaching plans are agreed with you and adjusted to your preferences, goals and schedule.</p>
+    <h2>Your next step. Pick one.</h2>
+    <p class="lede">Three ways to work with me, all online. Tap the one that fits and I'll see it.</p>
   </div>
 
   <div class="dark">
-    <div class="k">1:1 coaching</div>
-    <h3>What coaching with me includes</h3>
+    <div class="k">Done with you</div>
+    <h3>1:1 online coaching</h3>
     <div class="incl">
       ${included.map(item => `<div><svg viewBox="0 0 16 16" fill="none" stroke="${PAPER}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.6"/><path d="M5.2 8.2l2 2 3.6-4.2"/></svg><span>${item}</span></div>`).join("")}
     </div>
-    <a class="btn" href="https://www.marinlazic.com/apply?utm_source=assessment&amp;utm_medium=pdf&amp;utm_campaign=results">Apply for coaching <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-    <p class="fine">Monthly, 3 month minimum. A short application. I read each one myself. Coaching does not diagnose, treat or replace medical, allied health or dietetic care.</p>
+    <a class="btn" href="${link("coaching")}">Start 1:1 coaching <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+    <p class="fine">${aud(COACHING_PLAN.priceInCents)} a month, ${COACHING_PLAN.minMonths} month minimum. Fully online, wherever you train. Coaching does not diagnose, treat or replace medical, allied health or dietetic care.</p>
   </div>
 
-  <div class="rows">
-    <h3>Or pick a smaller step</h3>
-    <div class="row"><span>A program you follow on your phone</span><span><a href="https://www.marinlazic.com/library?utm_source=assessment&amp;utm_medium=pdf&amp;utm_campaign=results">marinlazic.com/library</a></span></div>
-    <div class="row"><span>The Recovery Guide, free</span><span><a href="https://www.marinlazic.com/recovery-guide?utm_source=assessment&amp;utm_medium=pdf&amp;utm_campaign=results">marinlazic.com/recovery-guide</a></span></div>
-    <div class="row"><span>Apply for coaching</span><span><a href="https://www.marinlazic.com/apply?utm_source=assessment&amp;utm_medium=pdf&amp;utm_campaign=results">marinlazic.com/apply</a></span></div>
-    <div class="row"><span>Email</span><span><a href="mailto:marin@marinlazic.coach">marin@marinlazic.coach</a></span></div>
+  <div class="opts">
+    <a class="opt" href="${link("basic")}">
+      <div class="k">Do it yourself</div>
+      <h4>Basic</h4>
+      <p>A 4 week program built from your goals, as a PDF. A new one every 4 weeks. ${aud(BASIC_PLAN.priceInCents)} a month, cancel any time.</p>
+      <span class="go">See Basic <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+    </a>
+    <a class="opt" href="${link("question")}">
+      <div class="k">Not sure yet</div>
+      <h4>Ask me a question first</h4>
+      <p>Email me what you want to know. I read every email myself and reply within 24 hours.</p>
+      <span class="go">Email me <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+    </a>
   </div>
 
   ${scope}
@@ -729,8 +750,9 @@ export async function generateAssessmentPDF(params: {
   name: string;
   analysis: string;
   answers: Record<string, unknown>;
+  reportToken?: string;
 }): Promise<Buffer> {
-  const { name, analysis, answers } = params;
+  const { name, analysis, answers, reportToken } = params;
   const { categories, overallPct } = calculateScores(answers);
   const overallLabel = getScoreLabel(overallPct);
   const overallColour = getScoreColour(overallPct);
@@ -745,6 +767,7 @@ export async function generateAssessmentPDF(params: {
     overallLabel,
     overallColour,
     solutions,
+    reportToken,
   });
 
   const browser = await launchBrowser();

@@ -12,6 +12,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { cardLine } from "@/data/programCards";
 import { ProgramThumb } from "@/components/ProgramThumb";
 
+import { ConsentNote } from "@/components/ConsentNote";
 export function LibraryFooter() {
   return <SiteFooter className="mt-[72px] lg:mt-[120px]" />;
 }
@@ -120,6 +121,7 @@ function CustomProgram() {
               <button type="submit" disabled={submit.isPending} className="ml-btn ml-btn-dark sm:self-start">
                 {submit.isPending ? "Sending" : "Send my request"}
               </button>
+              <ConsentNote />
             </form>
           )}
         </div>

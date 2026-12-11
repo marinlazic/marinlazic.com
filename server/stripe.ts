@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { PRODUCTS } from "./products";
 import { BASIC_PLAN, basicPriceInCents, type BillingInterval } from "../shared/membership";
+import { COACHING_PLAN } from "../shared/coaching";
 
 // Initialize Stripe with the secret key
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
@@ -108,8 +109,43 @@ export async function createBasicSubscriptionCheckout(params: { origin: string; 
     ],
     subscription_data: { metadata: meta },
     metadata: meta,
+    custom_text: { submit: { message: "14 day money-back guarantee on your first payment. Cancel any time from your member page." } },
     success_url: `${params.origin}/members?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${params.origin}/pricing#basic`,
+  });
+  return { url: session.url, sessionId: session.id };
+}
+
+// ─── Subscriptions (1:1 online coaching) ────────────────
+
+/** Starts the monthly subscription for 1:1 online coaching. */
+export async function createCoachingCheckout(params: { origin: string; customerEmail?: string; leadId?: number }) {
+  const s = getStripe();
+  const meta = { product_id: COACHING_PLAN.productId, plan: COACHING_PLAN.id, interval: "month", lead_id: params.leadId ? String(params.leadId) : "" };
+  const session = await s.checkout.sessions.create({
+    mode: "subscription",
+    payment_method_types: ["card"],
+    ...(params.customerEmail ? { customer_email: params.customerEmail } : {}),
+    line_items: [
+      {
+        price_data: {
+          currency: COACHING_PLAN.currency,
+          product_data: { name: COACHING_PLAN.name, description: COACHING_PLAN.description },
+          unit_amount: COACHING_PLAN.priceInCents,
+          recurring: { interval: "month" },
+        },
+        quantity: 1,
+      },
+    ],
+    subscription_data: { metadata: meta },
+    metadata: meta,
+    custom_text: {
+      submit: {
+        message: `Online coaching. Billed monthly, ${COACHING_PLAN.minMonths} month minimum, then month to month. To stop after that, reply to any of my emails.`,
+      },
+    },
+    success_url: `${params.origin}/coaching/welcome?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${params.origin}/coaching/start`,
   });
   return { url: session.url, sessionId: session.id };
 }
@@ -133,6 +169,29 @@ export function snapshotSubscription(sub: any): SubscriptionSnapshot {
     currentPeriodEnd: end ? new Date(end * 1000) : null,
     cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
   };
+}
+
+/**
+ * The 14 day guarantee: refunds the subscription's paid invoices and ends it now.
+ * Returns the amount refunded in cents (0 when nothing was paid, for example a 100% code).
+ */
+export async function refundAndCancelSubscription(subscriptionId: string, reason: string): Promise<{ refundedCents: number; sub: SubscriptionSnapshot }> {
+  const s = getStripe();
+  const invoices = await s.invoices.list({ subscription: subscriptionId, status: "paid", limit: 3 });
+  let refundedCents = 0;
+  for (const inv of invoices.data as any[]) {
+    const pi = typeof inv.payment_intent === "string" ? inv.payment_intent : inv.payment_intent?.id;
+    const charge = typeof inv.charge === "string" ? inv.charge : inv.charge?.id;
+    if (!inv.amount_paid || (!pi && !charge)) continue;
+    const refund = await s.refunds.create({
+      ...(pi ? { payment_intent: pi } : { charge }),
+      reason: "requested_by_customer",
+      metadata: { why: "14 day guarantee", member_reason: reason.slice(0, 450) },
+    });
+    refundedCents += refund.amount ?? 0;
+  }
+  const sub = await s.subscriptions.cancel(subscriptionId, { cancellation_details: { comment: `14 day guarantee. ${reason}`.slice(0, 500) } as any });
+  return { refundedCents, sub: snapshotSubscription(sub) };
 }
 
 export async function retrieveSubscription(subscriptionId: string): Promise<SubscriptionSnapshot> {

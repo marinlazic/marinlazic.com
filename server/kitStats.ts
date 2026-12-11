@@ -2,7 +2,7 @@
 // broadcasts, sequences and tag counts. Results are cached for five minutes
 // because Kit allows 120 requests a minute and the dashboard polls.
 import { ENV } from "./_core/env";
-import { KIT_TAGS } from "./kit";
+import { KIT_SOURCE_TAGS, KIT_TAGS } from "./kit";
 
 const KIT_BASE = "https://api.kit.com/v4";
 const CACHE_MS = 5 * 60_000;
@@ -98,6 +98,7 @@ const PIPELINE_ORDER = [
   KIT_TAGS.purchased,
   KIT_TAGS.enquiry,
   KIT_TAGS.corporateEnquiry,
+  ...Object.values(KIT_SOURCE_TAGS),
 ] as string[];
 
 async function fetchOverview(days: number): Promise<KitOverview> {

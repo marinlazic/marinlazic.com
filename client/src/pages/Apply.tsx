@@ -11,6 +11,8 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { COACHING_PRICE, COACHING_FIRST_TOTAL } from "@/data/pricing";
 import { Breadcrumbs, Navigation } from "./InformationPage";
 
+import { ConsentNote } from "@/components/ConsentNote";
+import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
 const H1 =
   "font-heading font-bold text-[46px] leading-[0.98] tracking-[-0.035em] sm:text-7xl lg:text-[92px] lg:leading-[0.94]";
 const STANDFIRST =
@@ -54,10 +56,6 @@ function Shell({ note, children }: { note: string; children: ReactNode }) {
       <main className="flex-1 px-5 py-10 sm:px-8 sm:py-14 lg:px-12">
         <div className="max-w-[1280px] mx-auto">
           <Breadcrumbs label="Apply for coaching" />
-          <div className="flex items-center justify-between gap-4 border-y border-ink py-3 text-[13px] font-semibold">
-            <span>Coaching application</span>
-            <span className="font-normal text-mute">{note}</span>
-          </div>
           {children}
         </div>
       </main>
@@ -177,17 +175,15 @@ export default function Apply() {
   if (submitted) {
     return (
       <Shell note="Application received">
-        <header className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-end pt-8 lg:pt-12">
-          <div className="lg:col-span-7">
-            <h1 className={H1}>Application received</h1>
-            <p className={STANDFIRST}>You will hear from me personally by email.</p>
-            <p className="text-[17px] leading-[1.62] text-body mt-4">Check your inbox.</p>
-            <a href="/" className="ml-btn mt-7 px-6">
-              Back to site
-            </a>
-          </div>
-          <Picture />
-        </header>
+        <WordHero
+          {...PAGE_WORDS["/apply"]}
+          def="Application received."
+          lede="You will hear from me personally by email. Check your inbox."
+        >
+          <a href="/" className="ml-btn px-6">
+            Back to site
+          </a>
+        </WordHero>
       </Shell>
     );
   }
@@ -196,16 +192,11 @@ export default function Apply() {
 
   return (
     <Shell note="No sales call">
-      <header className="grid lg:grid-cols-12 gap-8 lg:gap-14 items-end pt-8 lg:pt-12">
-        <div className="lg:col-span-7">
-          <h1 className={H1}>Apply for coaching</h1>
-          <p className={STANDFIRST}>Short application. Personal email follow up.</p>
-          <a href="#application" className="ml-btn ml-btn-dark mt-7 px-6">
-            Start the application
-          </a>
-        </div>
-        <Picture />
-      </header>
+      <WordHero {...PAGE_WORDS["/apply"]} def="Apply for coaching." lede="Short application. Personal email follow up. No sales call.">
+        <a href="#application" className="ml-btn ml-btn-dark px-6">
+          Start the application
+        </a>
+      </WordHero>
 
       <section
         id="application"
@@ -394,6 +385,7 @@ export default function Apply() {
             I read every application myself and reply by email. No sales call. If coaching is not right for you, I
             will tell you straight.
           </p>
+          <ConsentNote />
         </form>
       </section>
 

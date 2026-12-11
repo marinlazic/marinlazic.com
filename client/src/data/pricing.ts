@@ -27,7 +27,7 @@ export type Offer = {
 };
 
 export const OFFERS: Offer[] = [
-  { id: "basic", title: "Basic", short: "Basic", row: "Basic", price: "$39", period: "a month", opening: true, amount: 39, yearly: { price: "$390", amount: 390, saving: "2 months free" } },
+  { id: "basic", title: "Basic", short: "Basic", row: "Basic", price: "$39", period: "a month", amount: 39, yearly: { price: "$390", amount: 390, saving: "2 months free" } },
   { id: "app", title: "Programs in the app", short: "App", row: "Programs in the app", price: "$69", period: "a month", opening: true, amount: 69 },
   { id: "coaching", title: "1:1 coaching", short: "1:1 coaching", row: "1:1 coaching", price: "$1,500", period: "a month", amount: 1500 },
   { id: "enterprise", title: "Enterprise", short: "Enterprise", row: "Enterprise, for teams", price: "By quote" },

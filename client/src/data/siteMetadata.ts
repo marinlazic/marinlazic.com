@@ -2,7 +2,7 @@ import { articles } from "./articlesData";
 import { articleCitations, articleWordCount } from "./articleMetadata";
 import { resources } from "../pages/ResourcePage";
 import { PROGRAMS, SECTIONS, SHOW_PROGRAM_PRICES, findProgram, programPath } from "@shared/programs";
-import { HOME_FAQS, APPLY_FAQS } from "@shared/siteFaq";
+import { HOME_FAQS, APPLY_FAQS, ABOUT_FAQS } from "@shared/siteFaq";
 import { OFFERS, COACHING_FIRST_TOTAL } from "./pricing";
 import { mediaSubjects, YOUTUBE_URL } from "./mediaData";
 
@@ -18,7 +18,7 @@ const WEBSITE_ID = `${CANONICAL_ORIGIN}/#website`;
 
 // One plain line per offer for the search markup on /pricing.
 const PRICING_OFFER_NOTES: Record<string, string> = {
-  basic: "A 4 week training program built from your goals, as a PDF, with a check in form in week 4 and a new program every 4 weeks. A$39 a month or A$390 for a year. Opening soon.",
+  basic: "A 4 week training program built from your goals, as a PDF, with a new program every 4 weeks. A$39 a month or A$390 for a year. Opening soon.",
   app: "Programs written by Marin in the Bridge app, with a video for every exercise, load tracking and a new block every 4 weeks. Monthly subscription, opening soon.",
   coaching: `1:1 executive performance coaching. A program written for you, read and adjusted by Marin. A$1,500 a month, minimum 3 months, A${COACHING_FIRST_TOTAL} for the first 3 months.`,
   enterprise: "One program for a leadership team or a sports team, with an assessment for each person and a team report. Price by quote.",
@@ -59,7 +59,7 @@ export const PUBLIC_PAGES: Record<string, Page> = {
     schemaTitle: "Marin Lazic | Health and Performance Coach for Executives, Sydney",
     schemaDescription: "Sydney health and performance coaching for founders and executives. Individual strength, aerobic fitness, sleep and recovery plans with Marin Lazic.",
     label: "Home",
-    modified: "2026-10-14",
+    modified: "2026-12-11",
   },
   "/about": {
     title: "About Marin Lazic | Performance Coach for Founders, Training and Recovery",
@@ -70,7 +70,7 @@ export const PUBLIC_PAGES: Record<string, Page> = {
     schemaTitle: "About Marin Lazic | Coaching Background and Media",
     schemaDescription: "Meet Sydney health and performance coach Marin Lazic. Australian Men's Water Polo strength and conditioning, Paris 2024 preparation and Otion.",
     label: "About",
-    modified: "2026-10-14",
+    modified: "2026-12-11",
   },
   "/privacy": {
     title: "Privacy | Marin Lazic",
@@ -132,7 +132,7 @@ export const PUBLIC_PAGES: Record<string, Page> = {
     socialDescription:
       "Training programs you buy once and run in the Bridge app. Water polo programs are available now.",
     label: "Program library",
-    modified: "2026-10-25",
+    modified: "2026-12-11",
   },
   "/pricing": {
     title: "Pricing | Marin Lazic",
@@ -291,6 +291,8 @@ const person = {
     "Water polo",
     "Olympic athlete preparation",
     "Executive health and performance",
+    "Burnout recovery",
+    "Kettlebell training",
     "Heart rate variability",
     "Sleep and recovery",
     "Periodisation",
@@ -349,6 +351,7 @@ export function getPageMeta(url: string): HeadMeta {
     path.startsWith("/admin/") ||
     path.startsWith("/payment/") ||
     path === "/members" ||
+    path.startsWith("/coaching/") ||
     path.startsWith("/report/")
   ) {
     return {
@@ -493,6 +496,7 @@ export function getPageMeta(url: string): HeadMeta {
   }
   if (path === "/") graph.push(faqGraph(HOME_FAQS, path));
   if (path === "/apply") graph.push(faqGraph(APPLY_FAQS, path));
+  if (path === "/about") graph.push(faqGraph(ABOUT_FAQS, path));
   if (path === "/" || path === "/executive-health-performance")
     graph.push({
       "@type": "Service",

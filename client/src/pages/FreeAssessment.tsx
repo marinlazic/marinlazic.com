@@ -1,29 +1,12 @@
-import { PageBand } from "@/components/PageBand";
+import { SiteNav } from "@/components/site/SiteNav";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
 export default function FreeAssessment() {
   return (
     <div className="min-h-screen bg-ivory text-black flex flex-col">
-      <header className="border-b border-line">
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
-          <a
-            href="/"
-            className="font-heading font-bold text-[20px] tracking-[-0.01em] text-ink no-underline"
-          >
-            Marin Lazic
-          </a>
-          <a
-            href="/apply"
-            className="text-[13px] font-medium text-mute hover:text-ink"
-          >
-            Apply for coaching
-          </a>
-        </div>
-      </header>
-      <PageBand src="/images/guide/squad.jpg" alt="A squad training on a field" word="start" emoji={"\u{1F680}"} pin="Free assessment" position="center" />
+      <SiteNav />
       <main className="flex-1 max-w-3xl mx-auto w-full px-5 py-16 sm:py-24">
-        <div className="w-3 h-3 hidden mb-8" aria-hidden="true" />
-        <h1 className="font-heading text-3xl sm:text-5xl font-bold tracking-tight mb-6">
-          Free online performance assessment
-        </h1>
+        <WordHero {...PAGE_WORDS["/free-assessment"]} def="Free online performance assessment." />
         <p className="text-mute leading-relaxed mb-8">
           Review your goals, training, sleep, stress, nutrition and recovery.
           The questionnaire produces a coaching score and an AI assisted report
@@ -53,11 +36,7 @@ export default function FreeAssessment() {
           </a>
         </div>
       </main>
-      <footer className="border-t border-line px-5 py-8 text-center">
-        <a href="/" className="text-xs text-black/50">
-          Back to marinlazic.com
-        </a>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

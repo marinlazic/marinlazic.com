@@ -57,43 +57,30 @@ describe("sendAssessmentResultsEmail", () => {
     const callArgs = mockSend.mock.calls[0][0];
     expect(callArgs.from).toBe("Marin Lazic <results@marinlazic.com>");
     expect(callArgs.to).toEqual(["test@example.com"]);
-    expect(callArgs.subject).toBe("Your ML Performance Assessment Results");
+    expect(callArgs.subject).toBe("Your assessment results");
     expect(callArgs.html).toContain("Test"); // first name from "Test User"
   });
 
-  it("includes analysis content in the email HTML", async () => {
-    mockSend.mockResolvedValue({
-      data: { id: "email_123" },
-      error: null,
-    });
+  it("is short: the score, the report and the 5 questions, not the analysis", async () => {
+    mockSend.mockResolvedValue({ data: { id: "email_123" }, error: null });
 
     await sendAssessmentResultsEmail({
       email: "test@example.com",
       name: "Test User",
-      analysis: "## Your Performance Profile\n\nYour sleep needs work.\n\n### Sleep Analysis\n\nYou should aim for 8 hours.",
+      analysis: "## Your Performance Profile\n\nYour sleep needs work.",
+      answers: { occupation: "athlete", "training-frequency": "3" },
+      reportUrl: "https://www.marinlazic.com/report/abc",
     });
 
-    const sentHtml = mockSend.mock.calls[0][0].html;
-    expect(sentHtml).toContain("Your Performance Profile");
-    expect(sentHtml).toContain("Your sleep needs work");
-    expect(sentHtml).toContain("Sleep Analysis");
-  });
-
-  it("includes the coaching CTA in the email", async () => {
-    mockSend.mockResolvedValue({
-      data: { id: "email_123" },
-      error: null,
-    });
-
-    await sendAssessmentResultsEmail({
-      email: "test@example.com",
-      name: "Test User",
-      analysis: "## Test Analysis",
-    });
-
-    const sentHtml = mockSend.mock.calls[0][0].html;
-    expect(sentHtml).toContain("/apply");
-    expect(sentHtml).toContain("Apply for coaching");
+    const args = mockSend.mock.calls[0][0];
+    expect(args.subject).toMatch(/^Your score: \d+ out of 100$/);
+    expect(args.html).not.toContain("Your sleep needs work");
+    expect(args.html).toContain("You scored");
+    expect(args.html).toContain("1. You told me you&#39;re a competitive athlete training 3 days a week.");
+    expect(args.html).toContain("What result do you want in the next 90 days?");
+    expect(args.html).toContain("do it yourself, done with you, or done for you");
+    expect(args.html).toContain("https://www.marinlazic.com/report/abc");
+    expect(args.html).not.toMatch(/\bcall\b|book a/i);
   });
 
   it("uses the site look and the Marin Lazic wordmark", async () => {
@@ -111,7 +98,6 @@ describe("sendAssessmentResultsEmail", () => {
     const sentHtml = mockSend.mock.calls[0][0].html;
     expect(sentHtml).toContain("Marin Lazic");
     expect(sentHtml).toContain("marinlazic.com");
-    expect(sentHtml).toContain("Performance Assessment Results");
     // The site look: ivory paper, ink type and button, none of the old red or the ML. mark.
     expect(sentHtml).toContain("#FAF9F5");
     expect(sentHtml).toContain("#141413");

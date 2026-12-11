@@ -6,6 +6,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { adminRouter } from "./adminRouter";
 import { membersRouter } from "./membersRouter";
+import { coachingRouter } from "./coachingRouter";
 import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
 import {
@@ -27,13 +28,21 @@ import {
   getReportTokensByEmails,
   upsertApplicantLead,
   getLatestLeadByEmail,
+  getDb,
 } from "./db";
+import { eq } from "drizzle-orm";
+import { leadNotes, leads } from "../drizzle/schema";
+import { PLAN_PICKS, PLAN_PICK_LABEL, bestFit, withPlanTag } from "@shared/planPick";
 import {
   kitOnEmailCapture,
   kitOnAssessmentComplete,
   kitOnApplicationSubmit,
-  kitOnEnquiry,
+  kitOnLead,
+  bucketForLead,
+  isWaitlistBucket,
+  KIT_SOURCE_TAGS,
   kitOnGuide,
+  kitOnPlanPick,
 } from "./kit";
 import { z } from "zod/v4";
 import { XMLParser } from "fast-xml-parser";
@@ -254,6 +263,7 @@ export function fallbackAnalysis(answers: Record<string, unknown>, name?: string
 export const appRouter = router({
   admin: adminRouter,
   members: membersRouter,
+  coaching: coachingRouter,
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
@@ -335,13 +345,14 @@ export const appRouter = router({
         // Build the PDF once, store it, and save the report behind a token.
         let pdfBuffer: Buffer | undefined;
         let reportToken: string | undefined;
+        // The token is made first so the PDF's choices can carry it.
+        const token = newToken();
         try {
-          pdfBuffer = await generateAssessmentPDF({ name: name || "Your Results", analysis, answers });
+          pdfBuffer = await generateAssessmentPDF({ name: name || "Your Results", analysis, answers, reportToken: token });
         } catch (e) {
           console.warn("[Assessment] PDF generation failed:", e);
         }
         try {
-          const token = newToken();
           let pdfKey: string | null = null;
           if (pdfBuffer && storageConfigured()) {
             const stored = await storagePut(`reports/${token}.pdf`, pdfBuffer, "application/pdf");
@@ -437,6 +448,7 @@ export const appRouter = router({
             answers,
             pdfBuffer,
             reportUrl: reportToken ? reportUrlFor(reportToken) : undefined,
+            reportToken,
           });
         } catch (e) {
           console.warn("[Assessment] Failed to send results email:", e);
@@ -450,6 +462,29 @@ export const appRouter = router({
           leadId: leadId ?? null,
           scores: { overallPct: scores.overallPct, categories: scores.categories },
         };
+      }),
+
+    /** "Which fits you?" on the results page: saves the pick on the lead and tells Marin. */
+    pickPlan: publicProcedure
+      .input(z.object({ reportToken: z.string().min(8).max(100), plan: z.enum(PLAN_PICKS) }))
+      .mutation(async ({ input }) => {
+        const report = await getAssessmentReportByToken(input.reportToken);
+        if (!report) return { ok: false as const };
+        const lead = await getLatestLeadByEmail(report.email);
+        if (lead) {
+          const db = await getDb();
+          await db?.update(leads).set({ tags: withPlanTag(lead.tags, input.plan) }).where(eq(leads.id, lead.id));
+          await db?.insert(leadNotes).values({ leadId: lead.id, body: `Picked on the results page: ${PLAN_PICK_LABEL[input.plan]}` });
+        }
+        kitOnPlanPick(report.email, input.plan);
+        if (!isTestEmail(report.email)) {
+          const score = (report.scores as { overallPct?: number } | null)?.overallPct;
+          notifyOwner({
+            title: `${input.plan === "coaching" ? "Hot lead" : "Assessment pick"}: ${report.name || report.email} chose ${PLAN_PICK_LABEL[input.plan]}`,
+            content: `${report.name || "-"} (${report.email})${score != null ? `, score ${score}` : ""}\nPicked: ${PLAN_PICK_LABEL[input.plan]}\nBest fit from their answers: ${PLAN_PICK_LABEL[bestFit(report.answers as Record<string, string>)]}`,
+          }).catch(() => {});
+        }
+        return { ok: true as const };
       }),
 
     saveProgress: publicProcedure
@@ -586,9 +621,17 @@ export const appRouter = router({
           message: input.message || null,
         });
 
-        kitOnEnquiry(input.email, input.name, corporate, speaking);
+        const bucket = bucketForLead(input.source, corporate, speaking);
+        kitOnLead(input.email, input.name, bucket);
+        const waitlistOffer = isWaitlistBucket(bucket)
+          ? bucket === "waitlistPaper"
+            ? "programs on paper"
+            : bucket === "waitlistApp"
+            ? "programs in the app"
+            : "the program"
+          : undefined;
         try {
-          await sendEnquiryConfirmationEmail({ email: input.email, name: input.name, corporate, speaking });
+          await sendEnquiryConfirmationEmail({ email: input.email, name: input.name, corporate, speaking, waitlistOffer });
         } catch (e) {
           console.warn("[Leads] Failed to send enquiry confirmation:", e);
         }
@@ -598,7 +641,7 @@ export const appRouter = router({
           const nameLine = input.name ? `Name: ${input.name}\n` : "";
           const msgLine = input.message ? `\nDetails: ${input.message}` : "";
           await notifyOwner({
-            title: "New Lead Submission",
+            title: `New Lead Submission: ${KIT_SOURCE_TAGS[bucket].replace("source-", "").replace(/-/g, " ")}`,
             content: `${nameLine}New lead from: ${input.email}\nSource: ${input.source || "direct"}\nTime: ${new Date().toISOString()}${msgLine}`,
           });
         } catch (e) {
@@ -806,7 +849,7 @@ export const appRouter = router({
         }
 
         // Kit: tag application-submitted
-        kitOnApplicationSubmit(input.email, input.name);
+        kitOnApplicationSubmit(input.email, input.name, input.q1_90day_goal.startsWith("CUSTOM PROGRAM REQUEST"));
 
         // Send formatted application notification email with reply-to set to applicant
         try {

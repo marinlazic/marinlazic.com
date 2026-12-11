@@ -27,7 +27,18 @@ export function basicPriceInCents(interval: BillingInterval): number {
 // shows "Join the list" and only a signed in admin can start a checkout (for
 // the test purchase). Turn it on once the program builder works and one real
 // payment has gone through.
-export const BASIC_OPEN = false;
+export const BASIC_OPEN = true;
+
+// Money back on the first payment if asked for within this many days of joining.
+export const GUARANTEE_DAYS = 14;
+
+/** The last moment a member can ask for their money back, or null when the guarantee is used or over. */
+export function guaranteeEndsAt(m: { createdAt: Date | string; refundedAt?: Date | string | null; status: string }): Date | null {
+  if (m.refundedAt) return null;
+  if (!statusGivesAccess(m.status)) return null;
+  const end = new Date(new Date(m.createdAt).getTime() + GUARANTEE_DAYS * 24 * 3600 * 1000);
+  return end.getTime() > Date.now() ? end : null;
+}
 
 export type MemberStatus = "active" | "trialing" | "past_due" | "canceled" | "unpaid" | "incomplete" | "incomplete_expired" | "paused";
 

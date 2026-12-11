@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { ENV } from "./_core/env";
 import { generateAssessmentPDF } from "./pdf";
+import { firstQuestion, OTHER_QUESTIONS, scoreSummary } from "./nextStep";
 import { recordEmail, type EmailKind } from "./emailLog";
 import { isTestEmail } from "../shared/testData";
 import { RECOVERY_GUIDE } from "../shared/recoveryGuide";
@@ -162,33 +163,47 @@ function markdownToHtml(md: string): string {
 }
 
 // ─── Build Assessment Results Email HTML ────────────────
-function buildAssessmentEmailHtml(name: string, email: string, analysis: string, hasPdf: boolean = false, reportUrl?: string): string {
-  const analysisHtml = markdownToHtml(analysis);
+// The results email: short, Daniel Priestley style. The score, the one area to
+// work on, the report, then 5 questions to reply to. The analysis itself lives
+// in the PDF and on the report page, not in the email.
+export function buildAssessmentEmailHtml(name: string, answers: Record<string, unknown> | undefined, hasPdf: boolean = false, reportUrl?: string): string {
   const firstName = name.split(" ")[0] || "there";
-  const pdfLine = hasPdf
-    ? "Your full report is also attached as a PDF for easy reference."
-    : "Your full report is below.";
-  const reportLinkBlock = reportUrl
-    ? `<p style="${P_STYLE}"><a href="${reportUrl}" style="color:${INK}; font-weight:600; text-decoration:underline;">View your report online</a>. The link works for 90 days and includes the PDF download.</p>`
-    : "";
-  const applyHref = `https://www.marinlazic.com/apply?email=${encodeURIComponent(email)}&name=${encodeURIComponent(firstName)}&utm_source=assessment&utm_medium=email&utm_campaign=results`;
+  const a = answers ?? {};
+  const hasScores = Object.keys(a).length > 0;
+  const { overallPct, best, worst } = hasScores ? scoreSummary(a) : { overallPct: 0, best: undefined, worst: undefined };
+  const scoreLine = hasScores
+    ? `You scored ${overallPct} out of 100.${best ? ` Your strongest area is ${escHtml(best.name.toLowerCase())} (${best.percentage}).` : ""}${worst && worst !== best ? ` Your weakest is ${escHtml(worst.name.toLowerCase())} (${worst.percentage}), so that's where your next gains are.` : ""}`
+    : "Thanks for doing my assessment.";
+  const online = reportUrl ? `<a href="${reportUrl}" style="color:${INK}; font-weight:600; text-decoration:underline;">view it online</a>` : "";
+  const reportLine = hasPdf
+    ? `Your full report is attached as a PDF${online ? `, or ${online}` : ""}. The last page shows the ways I can help.`
+    : online
+      ? `Your full report is ready: ${online}.`
+      : "";
+  const questions = [firstQuestion(a), ...OTHER_QUESTIONS]
+    .map((q, i) => `<p style="${P_STYLE} margin:0 0 10px 0;">${i + 1}. ${escHtml(q)}</p>`)
+    .join("");
 
   return emailShell({
-    title: "Your ML Performance Assessment Results",
-    label: "Performance Assessment Results",
+    title: "Your assessment results",
     content: `${greeting(firstName)}
-              <p style="${P_STYLE}">Here is your personalised performance analysis based on your recent assessment. This is the same framework I use with Olympic athletes and high-performing executives. ${pdfLine}</p>
-              <p style="${P_STYLE}">Read it carefully. There are specific protocols in here you can start implementing today.</p>
-              ${reportLinkBlock}
-              <div style="border-top:1px solid ${LINE}; margin:26px 0 0 0; padding-top:4px;">
-              ${analysisHtml}
-              </div>
-              <div style="margin:32px 0 0 0;">${emailCard(`
-                <p style="color:${INK}; font-size:22px; font-weight:700; line-height:1.2; letter-spacing:-0.3px; margin:0 0 10px 0; font-family:${HEAD_FONT};">Ready to go further?</p>
-                <p style="${P_STYLE} margin:0 0 20px 0;">If you want a personalised program built around these results, the same system I use with Olympic athletes, apply below. I work with a limited number of clients and every program is built from your data, your goals, and your life.</p>
-                ${emailButton("Apply for coaching", applyHref)}
-                <p style="color:${MUTE}; font-size:13px; line-height:1.5; margin:14px 0 0 0; font-family:${BODY_FONT};">Short application. I reply personally within 24 hours.</p>`)}</div>`,
+              <p style="${P_STYLE}">${scoreLine}</p>
+              ${reportLine ? `<p style="${P_STYLE}">${reportLine}</p>` : ""}
+              <p style="${P_STYLE}">Before I suggest anything, I'd like to know a bit more. Reply with a short answer to each:</p>
+              ${questions}
+              <p style="${P_STYLE} margin:16px 0 0 0;">Once I have your answers, I'll tell you exactly what I'd do and what it costs.</p>
+              <p style="${P_STYLE} margin:26px 0 0 0;">Marin</p>`,
   });
+}
+
+function escHtml(s: string): string {
+  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+/** "Your score: 63 out of 100", or a plain subject when there are no answers. */
+export function resultsSubject(answers?: Record<string, unknown>): string {
+  if (!answers || Object.keys(answers).length === 0) return "Your assessment results";
+  return `Your score: ${scoreSummary(answers).overallPct} out of 100`;
 }
 
 // ─── Send Assessment Results Email ──────────────────────
@@ -201,6 +216,8 @@ export async function sendAssessmentResultsEmail(params: {
   pdfBuffer?: Buffer;
   /** Link to the saved report page, shown near the top of the email. */
   reportUrl?: string;
+  /** The saved report's token, for the tracked choices in the PDF. */
+  reportToken?: string;
 }): Promise<boolean> {
   const { email, name, analysis, answers, reportUrl } = params;
 
@@ -233,6 +250,7 @@ export async function sendAssessmentResultsEmail(params: {
             name: name || "Your Results",
             analysis,
             answers: answers ?? {},
+            reportToken: params.reportToken,
           }));
 
         attachments = [
@@ -252,7 +270,7 @@ export async function sendAssessmentResultsEmail(params: {
     }
 
     // Build HTML after PDF attempt so we know whether to say "attached" or "below"
-    const html = buildAssessmentEmailHtml(name || "there", email, analysis, hasPdf, reportUrl);
+    const html = buildAssessmentEmailHtml(name || "there", answers, hasPdf, reportUrl);
 
     const emailPayload: {
       from: string;
@@ -263,7 +281,7 @@ export async function sendAssessmentResultsEmail(params: {
     } = {
       from: senderEmail,
       to: [email],
-      subject: "Your ML Performance Assessment Results",
+      subject: resultsSubject(answers),
       html,
     };
 
@@ -524,8 +542,9 @@ export async function sendMemberWelcomeEmail(params: {
         firstNameOf(params.name),
         [
           `Thanks. Your ${params.planName} subscription has started at ${params.amountFormatted}.`,
-          "The button below opens your member page. Your program and your subscription details live there.",
-          "The button signs you in on this device. To sign in on another one, go to marinlazic.com/members and enter this email address. You can cancel from the same page at any time.",
+          "The button below opens your member page. Answer six quick questions there and your 4 week program is built on the spot, as a PDF.",
+          "The button signs you in on this device. To sign in on another one, go to marinlazic.com/members and enter this email address.",
+          "Not for you? You have a 14 day money-back guarantee. On your member page, press Refund me. To stop later payments, press Cancel subscription on the same page. You keep your program until the end of the time you paid for.",
         ],
         { label: "Open my member page", href: params.loginUrl },
       ),
@@ -537,6 +556,66 @@ export async function sendMemberWelcomeEmail(params: {
     return true;
   } catch (err) {
     console.error("[Email] Member welcome failed:", err);
+    return false;
+  }
+}
+
+// ─── 1:1 online coaching ────────────────────────────────
+
+export async function sendCoachingWelcomeEmail(params: { email: string; name?: string | null; amountFormatted: string; formUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "coaching_welcome", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "Welcome. Your first step",
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        [
+          `Thanks. Your 1:1 online coaching has started at ${params.amountFormatted}.`,
+          "Your first step is the start questions. They take about 8 minutes. I build your program from your answers, so the more detail, the better it fits.",
+          "Then: your invite to the Bridge Athletic app within 2 days, and your first 2 weeks in the app within 5 days. Every Monday you send me a short check in by email and I change your next week from it.",
+          "If anything is unclear, reply to this email.",
+        ],
+        { label: "Answer the start questions", href: params.formUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Coaching welcome failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Coaching welcome failed:", err);
+    return false;
+  }
+}
+
+export async function sendCoachingIntakeReceivedEmail(params: { email: string; name?: string | null; appEmail: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "coaching_intake_received", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "Got your answers",
+      html: plainEmailHtml(firstNameOf(params.name), [
+        "Thanks. I have your answers and I am building your first 2 weeks now.",
+        `Your Bridge Athletic app invite goes to ${params.appEmail} within 2 days. Download the app and accept it. Your sessions show up there with sets, reps, loads and video.`,
+        "Week 1 includes a few simple tests, so we have your starting numbers to compare against at week 12.",
+        "If something changes before then, an injury or a new date, reply to this email.",
+      ]),
+    });
+    if (error) {
+      console.error("[Email] Coaching intake receipt failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Coaching intake receipt failed:", err);
     return false;
   }
 }
@@ -563,6 +642,201 @@ export async function sendMemberLoginEmail(params: { email: string; name?: strin
     return true;
   } catch (err) {
     console.error("[Email] Member login link failed:", err);
+    return false;
+  }
+}
+
+// ─── Basic: program ready and week 4 check in ───────────
+export async function sendMemberProgramEmail(params: { email: string; name?: string | null; block: number; goalLabel: string; loginUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const first = params.block === 1;
+    const { error } = await sendLogged(resend, "member_program", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: first ? "Your program is ready" : `Your next program is ready (block ${params.block})`,
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        [
+          first
+            ? `Your 4 week program is built. Goal: ${params.goalLabel.toLowerCase()}.`
+            : `Block ${params.block} is built. New exercises, same goal: ${params.goalLabel.toLowerCase()}.`,
+          "Open your member page and download the PDF. Print it or keep it on your phone, and write every load in the boxes.",
+          "Week 1 sets your numbers. Week 4 tests them again. Questions? Reply to this email.",
+          "To cancel, open your member page and press Cancel subscription. You can do it any time.",
+        ],
+        { label: "Get my program", href: params.loginUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Member program failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member program failed:", err);
+    return false;
+  }
+}
+
+export async function sendMemberCheckinEmail(params: { email: string; name?: string | null; block: number; loginUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "member_checkin", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "Week 4. How did it go?",
+      html: plainEmailHtml(
+        firstNameOf(params.name),
+        [
+          `You are in the last week of block ${params.block}. Do the week 4 tests and compare them with week 1.`,
+          "Reply to this email with: how many sessions you did, your week 1 and week 4 numbers, and anything that was sore.",
+          "Want a different goal, more or fewer days, or different equipment for the next block? Change your answers on your member page before it is built. Your next program arrives in a few days.",
+        ],
+        { label: "Open my member page", href: params.loginUrl },
+      ),
+    });
+    if (error) {
+      console.error("[Email] Member check in failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member check in failed:", err);
+    return false;
+  }
+}
+
+export type MemberLiftLine = { name: string; week1: number | null; best: number | null; change: number | null };
+
+function liftRowsHtml(lifts: MemberLiftLine[]): string {
+  const rows = lifts
+    .filter(l => l.week1 != null)
+    .map(l => {
+      const change = l.change == null ? "" : l.change > 0 ? `<span style="color:#1a7f37;">+${l.change} kg</span>` : l.change < 0 ? `${l.change} kg` : "same";
+      return `<tr><td style="padding:6px 12px 6px 0;border-bottom:1px solid #eee;">${l.name}</td><td style="padding:6px 12px;border-bottom:1px solid #eee;white-space:nowrap;">${l.week1} kg</td><td style="padding:6px 12px;border-bottom:1px solid #eee;white-space:nowrap;">${l.best != null ? `${l.best} kg` : "-"}</td><td style="padding:6px 0 6px 12px;border-bottom:1px solid #eee;white-space:nowrap;">${change}</td></tr>`;
+    })
+    .join("");
+  if (!rows) return "";
+  return `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:15px;line-height:1.4;margin:4px 0 0 0;"><tr style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:0.08em;white-space:nowrap;"><td style="padding:0 12px 6px 0;">Lift</td><td style="padding:0 12px 6px;">Week 1</td><td style="padding:0 12px 6px;">Best since</td><td style="padding:0 0 6px 12px;">Change</td></tr>${rows}</table>`;
+}
+
+/** Weekly progress: sent after weeks 1, 2 and 3 of a block. */
+type MemberWeeklyParams = {
+  email: string;
+  name?: string | null;
+  block: number;
+  week: number;
+  done: number;
+  perWeek: number;
+  lifts: MemberLiftLine[];
+  nextFocus: string;
+  loginUrl: string;
+};
+
+/** The weekly email's subject and HTML. Exported for previews and tests. */
+export function memberWeeklyEmail(params: MemberWeeklyParams): { subject: string; html: string } {
+  const { week, done, perWeek } = params;
+  const paragraphs: string[] = [];
+  if (done === 0) {
+    paragraphs.push(`No sessions logged in week ${week}. That happens. Start this week with day 1 and keep it simple.`);
+    paragraphs.push("If something got in the way, an injury, travel, a busy week, reply and tell me. I read every reply.");
+  } else {
+    paragraphs.push(`Week ${week} of block ${params.block}: you did ${done} of ${perWeek} sessions.${done >= perWeek ? " Every session. Good work." : ""}`);
+    const table = liftRowsHtml(params.lifts);
+    if (table) paragraphs.push(`Your main lifts, as estimated 1RM:${table}`);
+  }
+  paragraphs.push(params.nextFocus);
+  return {
+    subject: done === 0 ? `Week ${week}: nothing logged yet` : `Week ${week} done: ${done} of ${perWeek} sessions`,
+    html: plainEmailHtml(firstNameOf(params.name), paragraphs, { label: `Log week ${week + 1}`, href: params.loginUrl }),
+  };
+}
+
+export async function sendMemberWeeklyEmail(params: MemberWeeklyParams): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  const { subject, html } = memberWeeklyEmail(params);
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "member_weekly", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject,
+      html,
+    });
+    if (error) {
+      console.error("[Email] Member weekly failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member weekly failed:", err);
+    return false;
+  }
+}
+
+/** End of block report: sent on day 28, just before the next program. */
+type MemberReportParams = {
+  email: string;
+  name?: string | null;
+  block: number;
+  done: number;
+  total: number;
+  lifts: MemberLiftLine[];
+  feel: { sleep: number | null; energy: number | null; soreness: number | null };
+  loginUrl: string;
+};
+
+/** The end of block report's subject and HTML. Exported for previews and tests. */
+export function memberReportEmail(params: MemberReportParams): { subject: string; html: string } {
+  const pct = params.total ? Math.round((params.done / params.total) * 100) : 0;
+  const up = params.lifts.filter(l => (l.change ?? 0) > 0);
+  const paragraphs: string[] = [
+    `Block ${params.block} is done. You trained ${params.done} of ${params.total} sessions (${pct}%).`,
+  ];
+  const table = liftRowsHtml(params.lifts);
+  if (table) paragraphs.push(`Your main lifts, as estimated 1RM:${table}`);
+  const tested = params.lifts.filter(l => l.change != null);
+  if (up.length && up.length === tested.length) paragraphs.push(`Every main lift went up. That is the point of the block.`);
+  else if (up.length) paragraphs.push(`${up.length} of ${tested.length} main lifts went up. That is the point of the block.`);
+  if (params.feel.sleep != null || params.feel.energy != null) {
+    paragraphs.push(`How you felt in your last sessions, out of 5: sleep ${params.feel.sleep ?? "-"}, energy ${params.feel.energy ?? "-"}, soreness ${params.feel.soreness ?? "-"}.`);
+  }
+  paragraphs.push(
+    params.done
+      ? "Your next program arrives in a separate email today. Its kg targets come from the numbers above, so it starts where you finished."
+      : "Your next program arrives in a separate email today. Log your sessions on the member page and the next one sets its kg from what you lift.",
+  );
+  return {
+    subject: `Your block ${params.block} report`,
+    html: plainEmailHtml(firstNameOf(params.name), paragraphs, { label: "Open my member page", href: params.loginUrl }),
+  };
+}
+
+export async function sendMemberBlockReportEmail(params: MemberReportParams): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  const { subject, html } = memberReportEmail(params);
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "member_report", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject,
+      html,
+    });
+    if (error) {
+      console.error("[Email] Member report failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member report failed:", err);
     return false;
   }
 }
@@ -651,6 +925,8 @@ export async function sendEnquiryConfirmationEmail(params: {
   name?: string | null;
   corporate?: boolean;
   speaking?: boolean;
+  /** Set for waitlist sign ups: what they are waiting for, e.g. "programs on paper". */
+  waitlistOffer?: string;
 }): Promise<boolean> {
   if (!ENV.resendApiKey) return false;
   try {
@@ -659,8 +935,11 @@ export async function sendEnquiryConfirmationEmail(params: {
       from: ENV.resendFromEmail || RESULTS_SENDER,
       to: [params.email],
       replyTo: OWNER_REPLY_TO,
-      subject: "Got your message",
-      html: plainEmailHtml(firstNameOf(params.name), [
+      subject: params.waitlistOffer ? "You are on the list" : "Got your message",
+      html: plainEmailHtml(firstNameOf(params.name), params.waitlistOffer ? [
+        `You are on the list for ${params.waitlistOffer}. I will email you the link the day it opens. There is nothing to pay until then.`,
+        "If you have a question before then, reply to this email.",
+      ] : [
         params.speaking
           ? "Thanks for the speaking enquiry. I have your note and will reply by email within one business day."
           : params.corporate

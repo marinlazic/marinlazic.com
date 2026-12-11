@@ -25,7 +25,7 @@ describe("Kit and test addresses", () => {
     const calls: string[] = [];
     vi.stubGlobal("fetch", vi.fn(async (url: string) => { calls.push(String(url)); return new Response("{}", { status: 200 }); }));
     const kit = await import("./kit");
-    kit.kitOnEnquiry("marin+smoke@marinlazic.coach", "Smoke Test");
+    kit.kitOnLead("marin+smoke@marinlazic.coach", "Smoke Test", "contact");
     kit.kitOnEmailCapture("marin+smoke@marinlazic.coach", "Smoke Test");
     await kit.flushKit();
     expect(calls).toEqual([]);

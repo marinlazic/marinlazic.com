@@ -5,6 +5,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  real,
   serial,
   text,
   timestamp,
@@ -246,11 +247,105 @@ export const members = pgTable("members", {
   currentPeriodEnd: ts("current_period_end"),
   cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
   syncedAt: ts("synced_at"),
+  // The 14 day guarantee: set when the first payment was refunded. Once per person.
+  refundedAt: ts("refunded_at"),
+  // Why they cancelled or asked for a refund, if they said.
+  cancelReason: varchar("cancel_reason", { length: 500 }),
   createdAt: ts("created_at").defaultNow().notNull(),
   updatedAt: ts("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
 }, table => [
   index("members_subscription_idx").on(table.stripeSubscriptionId),
 ]);
 
+/**
+ * 1:1 online coaching clients who paid through the site.
+ * One row per person. intake holds the start questions once answered.
+ */
+export const coachingClients = pgTable("coaching_clients", {
+  id: serial("id").primaryKey(),
+  email: varchar("email", { length: 320 }).notNull().unique(),
+  name: varchar("name", { length: 200 }),
+  status: varchar("status", { length: 30 }).notNull().default("active"),
+  stripeCustomerId: varchar("stripe_customer_id", { length: 255 }),
+  stripeSubscriptionId: varchar("stripe_subscription_id", { length: 255 }),
+  currentPeriodEnd: ts("current_period_end"),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  intake: jsonb("intake").$type<Record<string, unknown>>(),
+  intakeAt: ts("intake_at"),
+  createdAt: ts("created_at").defaultNow().notNull(),
+  updatedAt: ts("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+}, table => [
+  index("coaching_clients_subscription_idx").on(table.stripeSubscriptionId),
+]);
+
+export type CoachingClient = typeof coachingClients.$inferSelect;
+
 export type Member = typeof members.$inferSelect;
 export type InsertMember = typeof members.$inferInsert;
+
+/**
+ * A Basic member's answers and the 4 week program built from them.
+ * One row per block. The newest row is the current program. The PDF is
+ * rendered from this row on demand, so nothing is stored as a file.
+ */
+export const memberPrograms = pgTable("member_programs", {
+  id: serial("id").primaryKey(),
+  memberId: integer("member_id").notNull(),
+  block: integer("block").notNull().default(1),
+  goals: jsonb("goals").$type<Record<string, unknown>>().notNull(),
+  program: jsonb("program").$type<Record<string, unknown>>().notNull(),
+  emailedAt: ts("emailed_at"),
+  checkinSentAt: ts("checkin_sent_at"),
+  // The last weekly progress email sent for this block (1 to 3). 0 = none yet.
+  weeklySent: integer("weekly_sent").notNull().default(0),
+  // When the end of block report went out.
+  reportSentAt: ts("report_sent_at"),
+  createdAt: ts("created_at").defaultNow().notNull(),
+}, table => [
+  index("member_programs_member_idx").on(table.memberId),
+]);
+
+export type MemberProgram = typeof memberPrograms.$inferSelect;
+
+/**
+ * Basic tracker: one row per set a member ticks on the site.
+ * week is 1 to 4, day is the index of the training day in the program (0 based),
+ * code is the exercise code (A1, B2). doneOn is the member's own date, YYYY-MM-DD.
+ */
+export const memberSetLogs = pgTable("member_set_logs", {
+  id: serial("id").primaryKey(),
+  memberId: integer("member_id").notNull(),
+  programId: integer("program_id").notNull(),
+  week: integer("week").notNull(),
+  day: integer("day").notNull(),
+  code: varchar("code", { length: 8 }).notNull(),
+  setIndex: integer("set_index").notNull(),
+  kg: real("kg"),
+  reps: integer("reps"),
+  doneOn: varchar("done_on", { length: 10 }).notNull(),
+  updatedAt: ts("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+}, table => [
+  uniqueIndex("member_set_logs_slot_idx").on(table.programId, table.week, table.day, table.code, table.setIndex),
+  index("member_set_logs_member_idx").on(table.memberId),
+]);
+
+/** Basic tracker: a finished session with how the member felt (1 to 5). */
+export const memberSessionLogs = pgTable("member_session_logs", {
+  id: serial("id").primaryKey(),
+  memberId: integer("member_id").notNull(),
+  programId: integer("program_id").notNull(),
+  week: integer("week").notNull(),
+  day: integer("day").notNull(),
+  sleep: integer("sleep"),
+  energy: integer("energy"),
+  soreness: integer("soreness"),
+  note: varchar("note", { length: 300 }),
+  finishedOn: varchar("finished_on", { length: 10 }).notNull(),
+  createdAt: ts("created_at").defaultNow().notNull(),
+}, table => [
+  uniqueIndex("member_session_logs_slot_idx").on(table.programId, table.week, table.day),
+  index("member_session_logs_member_idx").on(table.memberId),
+]);
+
+export type MemberSetLog = typeof memberSetLogs.$inferSelect;
+export type MemberSessionLog = typeof memberSessionLogs.$inferSelect;

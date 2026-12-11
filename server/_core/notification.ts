@@ -10,7 +10,7 @@ export type NotificationPayload = {
 
 const TITLE_MAX_LENGTH = 1200;
 const CONTENT_MAX_LENGTH = 20000;
-const DEFAULT_OWNER = "marin@marinlazic.coach";
+export const DEFAULT_OWNER = "marin@marinlazic.coach";
 
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;

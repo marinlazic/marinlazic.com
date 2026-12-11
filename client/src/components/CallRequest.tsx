@@ -7,6 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
 
+import { ConsentNote } from "@/components/ConsentNote";
 /** One plain sentence of facts about the quiz result, sent with a call request. */
 export function scoreContext(overallPct: number, categories: { name: string; percentage: number }[]) {
   const scored = categories.filter(c => c.percentage > 0);
@@ -140,6 +141,7 @@ export function CallRequest({ placement, email: knownEmail = "", name: knownName
           {error}
         </div>
       )}
+      <ConsentNote />
     </form>
   );
 }

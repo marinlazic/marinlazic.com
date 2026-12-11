@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Mail, Search, Trash2, X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { PLAN_PICK_LABEL, type PlanPick } from "@shared/planPick";
 import {
   Empty,
   KindBadge,
@@ -34,6 +35,15 @@ function useDebounced<T>(value: T, ms = 300) {
     return () => clearTimeout(t);
   }, [value, ms]);
   return v;
+}
+
+/** What they picked under "Which fits you?" on the results page. */
+function PlanPickTag({ tags }: { tags?: string[] | null }) {
+  const tag = tags?.find(t => t.startsWith("plan:"));
+  if (!tag) return null;
+  const pick = tag.slice(5) as PlanPick;
+  const label = PLAN_PICK_LABEL[pick] ?? pick;
+  return <span className={`block text-[10px] mt-1 font-medium ${pick === "coaching" ? "text-red-700" : "text-emerald-700"}`}>Picked: {label}</span>;
 }
 
 export function Contacts({ selectedId, openContact, closeContact }: { selectedId: number | null; openContact: (id: number) => void; closeContact: () => void }) {
@@ -164,6 +174,7 @@ export function Contacts({ selectedId, openContact, closeContact }: { selectedId
                       <td className={td}>
                         <KindBadge kind={c.kind} />
                         {c.applications > 0 && c.kind !== "application" && <span className="block text-[10px] text-amber-700 mt-1">applied</span>}
+                        <PlanPickTag tags={c.tags} />
                       </td>
                       <td className={td} onClick={e => e.stopPropagation()}>
                         <select value={c.status} onChange={e => update.mutate({ id: c.id, status: e.target.value as Status })} className="border border-black/10 bg-transparent text-xs px-2 py-1 focus:outline-none focus:border-black/30" aria-label="Change status">
@@ -266,6 +277,7 @@ export function ContactDrawer({ id, onClose }: { id: number; onClose: () => void
                   <h2 className="font-heading font-bold text-lg leading-tight truncate">{lead.name || "No name"}</h2>
                   <KindBadge kind={lead.kind} />
                   <StatusBadge status={lead.status} />
+                  <PlanPickTag tags={lead.tags} />
                 </div>
                 <div className="flex items-center gap-3 mt-1 text-xs text-black/60">
                   <a href={`mailto:${lead.email}`} className="inline-flex items-center gap-1 hover:text-black">
