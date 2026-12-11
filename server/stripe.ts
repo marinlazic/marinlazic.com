@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { PRODUCTS } from "./products";
 import { BASIC_PLAN, basicPriceInCents, type BillingInterval } from "../shared/membership";
+import { COACHING_PLAN } from "../shared/coaching";
 
 // Initialize Stripe with the secret key
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
@@ -111,6 +112,40 @@ export async function createBasicSubscriptionCheckout(params: { origin: string; 
     custom_text: { submit: { message: "14 day money-back guarantee on your first payment. Cancel any time from your member page." } },
     success_url: `${params.origin}/members?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${params.origin}/pricing#basic`,
+  });
+  return { url: session.url, sessionId: session.id };
+}
+
+// ─── Subscriptions (1:1 online coaching) ────────────────
+
+/** Starts the monthly subscription for 1:1 online coaching. */
+export async function createCoachingCheckout(params: { origin: string; customerEmail?: string; leadId?: number }) {
+  const s = getStripe();
+  const meta = { product_id: COACHING_PLAN.productId, plan: COACHING_PLAN.id, interval: "month", lead_id: params.leadId ? String(params.leadId) : "" };
+  const session = await s.checkout.sessions.create({
+    mode: "subscription",
+    payment_method_types: ["card"],
+    ...(params.customerEmail ? { customer_email: params.customerEmail } : {}),
+    line_items: [
+      {
+        price_data: {
+          currency: COACHING_PLAN.currency,
+          product_data: { name: COACHING_PLAN.name, description: COACHING_PLAN.description },
+          unit_amount: COACHING_PLAN.priceInCents,
+          recurring: { interval: "month" },
+        },
+        quantity: 1,
+      },
+    ],
+    subscription_data: { metadata: meta },
+    metadata: meta,
+    custom_text: {
+      submit: {
+        message: `Online coaching. Billed monthly, ${COACHING_PLAN.minMonths} month minimum, then month to month. To stop after that, reply to any of my emails.`,
+      },
+    },
+    success_url: `${params.origin}/coaching/welcome?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${params.origin}/coaching/start`,
   });
   return { url: session.url, sessionId: session.id };
 }

@@ -34,6 +34,8 @@ import Report from "./pages/Report";
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const PaymentCancel = lazy(() => import("./pages/PaymentCancel"));
+const CoachingStart = lazy(() => import("./pages/CoachingStart"));
+const CoachingWelcome = lazy(() => import("./pages/CoachingWelcome"));
 const Loading = () => (
   <div className="min-h-screen flex items-center justify-center">
     <div
@@ -63,6 +65,16 @@ function Routes() {
       <Route path="/speaking" component={Speaking} />
       <Route path="/pricing" component={Pricing} />
       <Route path="/members" component={Members} />
+      <Route path="/coaching/start">
+        <Suspense fallback={<Loading />}>
+          <CoachingStart />
+        </Suspense>
+      </Route>
+      <Route path="/coaching/welcome">
+        <Suspense fallback={<Loading />}>
+          <CoachingWelcome />
+        </Suspense>
+      </Route>
       <Route path="/library" component={Library} />
       <Route path="/library/:slug" component={LibraryProgram} />
       <Route path="/resources/:slug" component={ResourcePage} />

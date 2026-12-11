@@ -6,6 +6,7 @@ import { kitOnPurchase } from "./kit";
 import { sendPurchaseConfirmationEmail } from "./email";
 import { PRODUCTS, formatAmount } from "./products";
 import { handleSubscriptionChanged, handleSubscriptionCheckout } from "./members";
+import { handleCoachingCheckout, handleCoachingSubscriptionChanged, isCoachingSession } from "./coaching";
 
 export const stripeWebhookRouter = Router();
 
@@ -18,6 +19,11 @@ function productName(productId: string) {
 export async function handleCheckoutCompleted(session: any) {
   // A subscription (the paper programs) has its own path: member row, welcome email with a sign in link.
   if (session.mode === "subscription") {
+    // 1:1 online coaching has its own path: client row, welcome email with the start questions.
+    if (isCoachingSession(session)) {
+      await handleCoachingCheckout(session);
+      return;
+    }
     await handleSubscriptionCheckout(session);
     return;
   }
@@ -121,7 +127,9 @@ stripeWebhookRouter.post(
           break;
         case "customer.subscription.updated":
         case "customer.subscription.deleted":
-          await handleSubscriptionChanged(event.data.object as any);
+          if (!(await handleCoachingSubscriptionChanged(event.data.object as any))) {
+            await handleSubscriptionChanged(event.data.object as any);
+          }
           break;
         case "payment_intent.succeeded": {
           const paymentIntent = event.data.object as any;
