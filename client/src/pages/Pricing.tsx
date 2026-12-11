@@ -328,7 +328,7 @@ export default function Pricing() {
           </div>
         </header>
 
-        <section aria-label="The four" className="mt-14 lg:mt-[72px]">
+        <section id="the-four" aria-label="The four" className="mt-14 lg:mt-[72px]">
           <Label right="Basic, app, coaching, teams">The four</Label>
           <div className="flex flex-wrap items-stretch gap-3 lg:gap-4 mt-6 lg:mt-8">
             {CARDS.map(c => {

@@ -162,7 +162,27 @@ function markdownToHtml(md: string): string {
 }
 
 // ─── Build Assessment Results Email HTML ────────────────
-function buildAssessmentEmailHtml(name: string, email: string, analysis: string, hasPdf: boolean = false, reportUrl?: string): string {
+/** The four ways to train, with prices, for the results email. */
+function planRowsHtml(email: string, firstName: string): string {
+  const site = "https://www.marinlazic.com";
+  const utm = "utm_source=assessment&utm_medium=email&utm_campaign=results";
+  const rows: [string, string, string, string][] = [
+    ["Basic", "$39 a month", "A 4 week program built from your answers. A new one every 4 weeks.", `${site}/pricing?${utm}#the-four`],
+    ["Programs in the app", "$69 a month", "My programs in the Bridge app, with a video for every exercise. Opens soon.", `${site}/pricing?${utm}#the-four`],
+    ["1:1 coaching", "$1,500 a month", "I build the plan around your calendar. 3 month minimum.", `${site}/apply?email=${encodeURIComponent(email)}&name=${encodeURIComponent(firstName)}&${utm}`],
+    ["Enterprise", "By quote", "One program for a leadership or sports team.", `${site}/?enquiry=corporate&${utm}#contact`],
+  ];
+  return rows
+    .map(
+      ([name, price, line, href]) => `<table width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${LINE};"><tr>
+        <td style="padding:12px 12px 12px 0; vertical-align:top;"><a href="${href}" style="color:${INK}; font-weight:700; text-decoration:none; font-family:${BODY_FONT}; font-size:16px;">${name}</a><div style="color:${MUTE}; font-size:14px; line-height:1.45; margin-top:3px; font-family:${BODY_FONT};">${line}</div></td>
+        <td style="padding:12px 0; vertical-align:top; text-align:right; white-space:nowrap; color:${INK}; font-weight:700; font-family:${BODY_FONT}; font-size:16px;">${price}</td>
+      </tr></table>`,
+    )
+    .join("");
+}
+
+export function buildAssessmentEmailHtml(name: string, email: string, analysis: string, hasPdf: boolean = false, reportUrl?: string): string {
   const analysisHtml = markdownToHtml(analysis);
   const firstName = name.split(" ")[0] || "there";
   const pdfLine = hasPdf
@@ -184,8 +204,10 @@ function buildAssessmentEmailHtml(name: string, email: string, analysis: string,
               ${analysisHtml}
               </div>
               <div style="margin:32px 0 0 0;">${emailCard(`
-                <p style="color:${INK}; font-size:22px; font-weight:700; line-height:1.2; letter-spacing:-0.3px; margin:0 0 10px 0; font-family:${HEAD_FONT};">Ready to go further?</p>
-                <p style="${P_STYLE} margin:0 0 20px 0;">If you want a personalised program built around these results, the same system I use with Olympic athletes, apply below. I work with a limited number of clients and every program is built from your data, your goals, and your life.</p>
+                <p style="color:${INK}; font-size:22px; font-weight:700; line-height:1.2; letter-spacing:-0.3px; margin:0 0 10px 0; font-family:${HEAD_FONT};">Four ways to train with me</p>
+                <p style="${P_STYLE} margin:0 0 14px 0;">Prices in Australian dollars.</p>
+                ${planRowsHtml(email, firstName)}
+                <p style="${P_STYLE} margin:20px 0 20px 0;">Want me to build the plan around your week? Apply below. I read each application myself.</p>
                 ${emailButton("Apply for coaching", applyHref)}
                 <p style="color:${MUTE}; font-size:13px; line-height:1.5; margin:14px 0 0 0; font-family:${BODY_FONT};">Short application. I reply personally within 24 hours.</p>`)}</div>`,
   });
@@ -689,6 +711,136 @@ export async function sendMemberCheckinEmail(params: { email: string; name?: str
     return true;
   } catch (err) {
     console.error("[Email] Member check in failed:", err);
+    return false;
+  }
+}
+
+export type MemberLiftLine = { name: string; week1: number | null; best: number | null; change: number | null };
+
+function liftRowsHtml(lifts: MemberLiftLine[]): string {
+  const rows = lifts
+    .filter(l => l.week1 != null)
+    .map(l => {
+      const change = l.change == null ? "" : l.change > 0 ? `<span style="color:#1a7f37;">+${l.change} kg</span>` : l.change < 0 ? `${l.change} kg` : "same";
+      return `<tr><td style="padding:6px 12px 6px 0;border-bottom:1px solid #eee;">${l.name}</td><td style="padding:6px 12px;border-bottom:1px solid #eee;white-space:nowrap;">${l.week1} kg</td><td style="padding:6px 12px;border-bottom:1px solid #eee;white-space:nowrap;">${l.best != null ? `${l.best} kg` : "-"}</td><td style="padding:6px 0 6px 12px;border-bottom:1px solid #eee;white-space:nowrap;">${change}</td></tr>`;
+    })
+    .join("");
+  if (!rows) return "";
+  return `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:15px;line-height:1.4;margin:4px 0 0 0;"><tr style="color:#888;font-size:12px;text-transform:uppercase;letter-spacing:0.08em;white-space:nowrap;"><td style="padding:0 12px 6px 0;">Lift</td><td style="padding:0 12px 6px;">Week 1</td><td style="padding:0 12px 6px;">Best since</td><td style="padding:0 0 6px 12px;">Change</td></tr>${rows}</table>`;
+}
+
+/** Weekly progress: sent after weeks 1, 2 and 3 of a block. */
+type MemberWeeklyParams = {
+  email: string;
+  name?: string | null;
+  block: number;
+  week: number;
+  done: number;
+  perWeek: number;
+  lifts: MemberLiftLine[];
+  nextFocus: string;
+  loginUrl: string;
+};
+
+/** The weekly email's subject and HTML. Exported for previews and tests. */
+export function memberWeeklyEmail(params: MemberWeeklyParams): { subject: string; html: string } {
+  const { week, done, perWeek } = params;
+  const paragraphs: string[] = [];
+  if (done === 0) {
+    paragraphs.push(`No sessions logged in week ${week}. That happens. Start this week with day 1 and keep it simple.`);
+    paragraphs.push("If something got in the way, an injury, travel, a busy week, reply and tell me. I read every reply.");
+  } else {
+    paragraphs.push(`Week ${week} of block ${params.block}: you did ${done} of ${perWeek} sessions.${done >= perWeek ? " Every session. Good work." : ""}`);
+    const table = liftRowsHtml(params.lifts);
+    if (table) paragraphs.push(`Your main lifts, as estimated 1RM:${table}`);
+  }
+  paragraphs.push(params.nextFocus);
+  return {
+    subject: done === 0 ? `Week ${week}: nothing logged yet` : `Week ${week} done: ${done} of ${perWeek} sessions`,
+    html: plainEmailHtml(firstNameOf(params.name), paragraphs, { label: `Log week ${week + 1}`, href: params.loginUrl }),
+  };
+}
+
+export async function sendMemberWeeklyEmail(params: MemberWeeklyParams): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  const { subject, html } = memberWeeklyEmail(params);
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "member_weekly", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject,
+      html,
+    });
+    if (error) {
+      console.error("[Email] Member weekly failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member weekly failed:", err);
+    return false;
+  }
+}
+
+/** End of block report: sent on day 28, just before the next program. */
+type MemberReportParams = {
+  email: string;
+  name?: string | null;
+  block: number;
+  done: number;
+  total: number;
+  lifts: MemberLiftLine[];
+  feel: { sleep: number | null; energy: number | null; soreness: number | null };
+  loginUrl: string;
+};
+
+/** The end of block report's subject and HTML. Exported for previews and tests. */
+export function memberReportEmail(params: MemberReportParams): { subject: string; html: string } {
+  const pct = params.total ? Math.round((params.done / params.total) * 100) : 0;
+  const up = params.lifts.filter(l => (l.change ?? 0) > 0);
+  const paragraphs: string[] = [
+    `Block ${params.block} is done. You trained ${params.done} of ${params.total} sessions (${pct}%).`,
+  ];
+  const table = liftRowsHtml(params.lifts);
+  if (table) paragraphs.push(`Your main lifts, as estimated 1RM:${table}`);
+  const tested = params.lifts.filter(l => l.change != null);
+  if (up.length && up.length === tested.length) paragraphs.push(`Every main lift went up. That is the point of the block.`);
+  else if (up.length) paragraphs.push(`${up.length} of ${tested.length} main lifts went up. That is the point of the block.`);
+  if (params.feel.sleep != null || params.feel.energy != null) {
+    paragraphs.push(`How you felt in your last sessions, out of 5: sleep ${params.feel.sleep ?? "-"}, energy ${params.feel.energy ?? "-"}, soreness ${params.feel.soreness ?? "-"}.`);
+  }
+  paragraphs.push(
+    params.done
+      ? "Your next program arrives in a separate email today. Its kg targets come from the numbers above, so it starts where you finished."
+      : "Your next program arrives in a separate email today. Log your sessions on the member page and the next one sets its kg from what you lift.",
+  );
+  return {
+    subject: `Your block ${params.block} report`,
+    html: plainEmailHtml(firstNameOf(params.name), paragraphs, { label: "Open my member page", href: params.loginUrl }),
+  };
+}
+
+export async function sendMemberBlockReportEmail(params: MemberReportParams): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  const { subject, html } = memberReportEmail(params);
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, "member_report", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [params.email],
+      replyTo: OWNER_REPLY_TO,
+      subject,
+      html,
+    });
+    if (error) {
+      console.error("[Email] Member report failed:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[Email] Member report failed:", err);
     return false;
   }
 }

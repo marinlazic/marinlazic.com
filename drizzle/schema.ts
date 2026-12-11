@@ -296,6 +296,10 @@ export const memberPrograms = pgTable("member_programs", {
   program: jsonb("program").$type<Record<string, unknown>>().notNull(),
   emailedAt: ts("emailed_at"),
   checkinSentAt: ts("checkin_sent_at"),
+  // The last weekly progress email sent for this block (1 to 3). 0 = none yet.
+  weeklySent: integer("weekly_sent").notNull().default(0),
+  // When the end of block report went out.
+  reportSentAt: ts("report_sent_at"),
   createdAt: ts("created_at").defaultNow().notNull(),
 }, table => [
   index("member_programs_member_idx").on(table.memberId),

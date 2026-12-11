@@ -28,7 +28,11 @@ import {
   getReportTokensByEmails,
   upsertApplicantLead,
   getLatestLeadByEmail,
+  getDb,
 } from "./db";
+import { eq } from "drizzle-orm";
+import { leadNotes, leads } from "../drizzle/schema";
+import { PLAN_PICKS, PLAN_PICK_LABEL, bestFit, withPlanTag } from "@shared/planPick";
 import {
   kitOnEmailCapture,
   kitOnAssessmentComplete,
@@ -38,6 +42,7 @@ import {
   isWaitlistBucket,
   KIT_SOURCE_TAGS,
   kitOnGuide,
+  kitOnPlanPick,
 } from "./kit";
 import { z } from "zod/v4";
 import { XMLParser } from "fast-xml-parser";
@@ -455,6 +460,29 @@ export const appRouter = router({
           leadId: leadId ?? null,
           scores: { overallPct: scores.overallPct, categories: scores.categories },
         };
+      }),
+
+    /** "Which fits you?" on the results page: saves the pick on the lead and tells Marin. */
+    pickPlan: publicProcedure
+      .input(z.object({ reportToken: z.string().min(8).max(100), plan: z.enum(PLAN_PICKS) }))
+      .mutation(async ({ input }) => {
+        const report = await getAssessmentReportByToken(input.reportToken);
+        if (!report) return { ok: false as const };
+        const lead = await getLatestLeadByEmail(report.email);
+        if (lead) {
+          const db = await getDb();
+          await db?.update(leads).set({ tags: withPlanTag(lead.tags, input.plan) }).where(eq(leads.id, lead.id));
+          await db?.insert(leadNotes).values({ leadId: lead.id, body: `Picked on the results page: ${PLAN_PICK_LABEL[input.plan]}` });
+        }
+        kitOnPlanPick(report.email, input.plan);
+        if (!isTestEmail(report.email)) {
+          const score = (report.scores as { overallPct?: number } | null)?.overallPct;
+          notifyOwner({
+            title: `${input.plan === "coaching" ? "Hot lead" : "Assessment pick"}: ${report.name || report.email} chose ${PLAN_PICK_LABEL[input.plan]}`,
+            content: `${report.name || "-"} (${report.email})${score != null ? `, score ${score}` : ""}\nPicked: ${PLAN_PICK_LABEL[input.plan]}\nBest fit from their answers: ${PLAN_PICK_LABEL[bestFit(report.answers as Record<string, string>)]}`,
+          }).catch(() => {});
+        }
+        return { ok: true as const };
       }),
 
     saveProgress: publicProcedure

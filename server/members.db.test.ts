@@ -97,6 +97,14 @@ describe.skipIf(!process.env.DATABASE_URL)("members against the database", () =>
     const logs = await caller.members.logs({ programId: pid });
     expect(logs.sets).toEqual([{ week: 1, day: 0, code: "A1", setIndex: 0, kg: 82.5, reps: 5, doneOn: "2026-12-11" }]);
     expect(logs.sessions[0]).toMatchObject({ week: 1, day: 0, sleep: 4, energy: 3, soreness: 2 });
+    // The coach dashboard sees the same logs.
+    const { coachOverview, coachMember } = await import("./memberCoach");
+    const row = (await coachOverview()).find(r => r.email === EMAIL)!;
+    expect(row.program?.id).toBe(pid);
+    expect(row.summary).toMatchObject({ sessionsDone: 1, setsLogged: 1, lastLogOn: "2026-12-11" });
+    const detail = await coachMember(row.id);
+    expect(detail?.sets).toHaveLength(1);
+    expect(detail?.sessions[0]).toMatchObject({ sleep: 4, energy: 3, soreness: 2 });
     // Someone else's program is not theirs to write.
     await expect(caller.members.logSet({ programId: pid + 999, week: 1, day: 0, code: "A1", setIndex: 0, kg: 1, reps: 1, doneOn: "2026-12-11", done: true })).rejects.toThrow();
     // Only the owner gets the PDF.
@@ -144,5 +152,32 @@ describe.skipIf(!process.env.DATABASE_URL)("members against the database", () =>
     const back = await handleSubscriptionCheckout(session("sub_test_2"));
     expect(back?.status).toBe("active");
     expect(back?.stripeSubscriptionId).toBe("sub_test_2");
+  });
+
+  it("sends weekly emails, then the block report and a next block with kg from the logs", async () => {
+    const { runMemberProgramCycle, programsForMember } = await import("./memberPrograms");
+    const { getMemberByEmail } = await import("./members");
+    const member = (await getMemberByEmail(EMAIL))!;
+    const [block1] = await programsForMember(member.id);
+    const day = 86400000;
+    const at = (n: number) => new Date(block1.createdAt.getTime() + n * day + 3600000);
+
+    await runMemberProgramCycle(at(3));
+    expect((await programsForMember(member.id))[0].weeklySent).toBe(0);
+    await runMemberProgramCycle(at(8));
+    expect((await programsForMember(member.id))[0].weeklySent).toBe(1);
+    await runMemberProgramCycle(at(9));
+    expect((await programsForMember(member.id))[0].weeklySent).toBe(1);
+    await runMemberProgramCycle(at(15));
+    expect((await programsForMember(member.id))[0].weeklySent).toBe(2);
+
+    await runMemberProgramCycle(at(29));
+    const after = await programsForMember(member.id);
+    expect(after).toHaveLength(2);
+    expect(after[0].block).toBe(block1.block + 1);
+    expect(after[1].reportSentAt).not.toBeNull();
+    // A second run the same day builds nothing more.
+    await runMemberProgramCycle(at(29));
+    expect(await programsForMember(member.id)).toHaveLength(2);
   });
 });

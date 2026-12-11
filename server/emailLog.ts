@@ -15,6 +15,8 @@ export type EmailKind =
   | "member_login"
   | "member_program"
   | "member_checkin"
+  | "member_weekly"
+  | "member_report"
   | "guide_delivery"
   | "owner_application"
   | "owner_assessment"
@@ -33,6 +35,8 @@ export const EMAIL_KIND_LABELS: Record<EmailKind, string> = {
   member_login: "Member sign in link",
   member_program: "Basic program ready",
   member_checkin: "Basic week 4 check in",
+  member_weekly: "Basic weekly progress",
+  member_report: "Basic end of block report",
   guide_delivery: "Recovery Guide sent",
   owner_application: "New application (to Marin)",
   owner_assessment: "New assessment (to Marin)",
