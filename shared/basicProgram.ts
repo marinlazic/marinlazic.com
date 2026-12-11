@@ -37,6 +37,40 @@ export const LIMITS = [
   { id: "knee", label: "Knees" },
   { id: "back", label: "Lower back" },
   { id: "shoulder", label: "Shoulders" },
+  { id: "hip", label: "Hips" },
+] as const;
+
+export const MINUTES = [
+  { id: 30, label: "30 minutes" },
+  { id: 45, label: "45 minutes" },
+  { id: 60, label: "60 minutes" },
+  { id: 75, label: "75 minutes or more" },
+] as const;
+
+export const AGES = [
+  { id: "under-30", label: "Under 30" },
+  { id: "30-39", label: "30 to 39" },
+  { id: "40-49", label: "40 to 49" },
+  { id: "50-59", label: "50 to 59" },
+  { id: "60+", label: "60 or over" },
+] as const;
+
+export const SEXES = [
+  { id: "female", label: "Female" },
+  { id: "male", label: "Male" },
+  { id: "other", label: "Rather not say" },
+] as const;
+
+export const STAGES = [
+  { id: "none", label: "Neither" },
+  { id: "perimenopause", label: "Perimenopause" },
+  { id: "menopause", label: "After menopause" },
+] as const;
+
+export const SEASONS = [
+  { id: "none", label: "I do not play a sport" },
+  { id: "off", label: "Off season or pre season" },
+  { id: "in", label: "In season, with games" },
 ] as const;
 
 export const goalsSchema = z.object({
@@ -44,10 +78,26 @@ export const goalsSchema = z.object({
   level: z.enum(["new", "some", "experienced"]),
   equipment: z.enum(["gym", "dumbbells", "bodyweight"]),
   days: z.number().int().min(2).max(4),
-  limits: z.array(z.enum(["knee", "back", "shoulder"])).max(3).default([]),
+  // Empty means no injuries. The form asks for "None" or at least one area.
+  limits: z.array(z.enum(["knee", "back", "shoulder", "hip"])).max(4).default([]),
+  injuryNote: z.string().trim().max(200).optional().default(""),
+  minutes: z.number().int().min(30).max(90).optional().default(60),
+  age: z.enum(["under-30", "30-39", "40-49", "50-59", "60+"]).optional(),
+  sex: z.enum(["female", "male", "other"]).optional(),
+  stage: z.enum(["none", "perimenopause", "menopause"]).optional().default("none"),
   sport: z.string().trim().max(80).optional().default(""),
+  season: z.enum(["none", "off", "in"]).optional().default("none"),
+  eventDate: z.string().trim().max(20).optional().default(""),
+  dislikes: z.string().trim().max(200).optional().default(""),
+  // Best recent set of 5, in kg. Optional. Used to print kg targets.
+  best: z
+    .object({ squat: z.number().min(0).max(500).optional(), bench: z.number().min(0).max(400).optional(), deadlift: z.number().min(0).max(500).optional() })
+    .optional()
+    .default({}),
   notes: z.string().trim().max(500).optional().default(""),
 });
+
+export type BasicGoalsInput = z.input<typeof goalsSchema>;
 
 export type BasicGoals = z.infer<typeof goalsSchema>;
 
@@ -55,12 +105,13 @@ export type BasicGoals = z.infer<typeof goalsSchema>;
 
 type Pattern =
   | "squat" | "hinge" | "hpush" | "hpull" | "vpush" | "vpull" | "single" | "core" | "carry"
-  | "power" | "conditioning"
+  | "power" | "conditioning" | "bone"
   | "mob-hip" | "mob-ankle" | "mob-tspine" | "mob-shoulder";
 
 type Equip = "gym" | "dumbbells" | "bodyweight";
 
-type Ex = { name: string; equip: Equip[]; avoid?: ("knee" | "back" | "shoulder")[]; loaded?: boolean; each?: boolean; time?: boolean };
+type Limit = "knee" | "back" | "shoulder" | "hip";
+type Ex = { name: string; equip: Equip[]; avoid?: Limit[]; loaded?: boolean; each?: boolean; time?: boolean; impact?: boolean };
 
 const G: Equip[] = ["gym"];
 const GD: Equip[] = ["gym", "dumbbells"];
@@ -122,11 +173,11 @@ const BANK: Record<Pattern, Ex[]> = {
     { name: "Sliding floor pulldown", equip: ALL },
   ],
   single: [
-    { name: "Rear foot elevated split squat", equip: ALL, avoid: ["knee"], each: true },
+    { name: "Rear foot elevated split squat", equip: ALL, avoid: ["knee", "hip"], each: true },
     { name: "Reverse lunge", equip: ALL, each: true },
     { name: "Step up", equip: ALL, each: true },
     { name: "Walking lunge", equip: ALL, avoid: ["knee"], each: true },
-    { name: "Lateral lunge", equip: ALL, each: true },
+    { name: "Lateral lunge", equip: ALL, avoid: ["hip"], each: true },
     { name: "Single leg box squat", equip: ALL, avoid: ["knee"], each: true },
   ],
   core: [
@@ -136,7 +187,7 @@ const BANK: Record<Pattern, Ex[]> = {
     { name: "Bear crawl hold", equip: ALL, time: true },
     { name: "Hollow hold", equip: ALL, avoid: ["back"], time: true },
     { name: "Bird dog", equip: ALL, each: true },
-    { name: "Copenhagen plank", equip: ALL, each: true, time: true },
+    { name: "Copenhagen plank", equip: ALL, avoid: ["hip"], each: true, time: true },
   ],
   carry: [
     { name: "Farmer carry", equip: GD, time: true, loaded: true },
@@ -145,20 +196,25 @@ const BANK: Record<Pattern, Ex[]> = {
     { name: "Bear crawl", equip: ALL, time: true },
   ],
   power: [
-    { name: "Box jump", equip: ALL, avoid: ["knee"] },
+    { name: "Box jump", equip: ALL, avoid: ["knee"], impact: true },
     { name: "Medicine ball slam", equip: G },
-    { name: "Broad jump", equip: ALL, avoid: ["knee"] },
+    { name: "Broad jump", equip: ALL, avoid: ["knee"], impact: true },
     { name: "Kettlebell swing", equip: GD, avoid: ["back"] },
-    { name: "Squat jump", equip: ALL, avoid: ["knee"] },
-    { name: "Plyo push up", equip: ALL, avoid: ["shoulder"] },
+    { name: "Squat jump", equip: ALL, avoid: ["knee"], impact: true },
+    { name: "Plyo push up", equip: ALL, avoid: ["shoulder"], impact: true },
   ],
   conditioning: [
     { name: "Bike sprint", equip: G, time: true },
     { name: "Rower sprint", equip: G, time: true },
     { name: "Dumbbell thruster", equip: GD, avoid: ["shoulder"] },
-    { name: "Burpee", equip: ALL, avoid: ["shoulder"] },
+    { name: "Burpee", equip: ALL, avoid: ["shoulder"], impact: true },
     { name: "Mountain climber", equip: ALL, time: true },
-    { name: "Skater hop", equip: ALL, avoid: ["knee"], each: true },
+    { name: "Skater hop", equip: ALL, avoid: ["knee", "hip"], each: true, impact: true },
+  ],
+  bone: [
+    { name: "Pogo hops", equip: ALL, avoid: ["knee"], impact: true },
+    { name: "Drop landing from a low step", equip: ALL, avoid: ["knee"], impact: true },
+    { name: "Heel drops", equip: ALL },
   ],
   "mob-hip": [
     { name: "90 90 hip switch", equip: ALL },
@@ -167,7 +223,7 @@ const BANK: Record<Pattern, Ex[]> = {
   ],
   "mob-ankle": [
     { name: "Knee to wall ankle mobility", equip: ALL, each: true },
-    { name: "Deep squat hold", equip: ALL, avoid: ["knee"], time: true },
+    { name: "Deep squat hold", equip: ALL, avoid: ["knee", "hip"], time: true },
     { name: "Elevated calf stretch", equip: ALL, each: true, time: true },
   ],
   "mob-tspine": [
@@ -182,13 +238,30 @@ const BANK: Record<Pattern, Ex[]> = {
   ],
 };
 
+/** Words from "exercises you hate". "Burpees, lunges" skips anything with burpee or lunge in its name. */
+export function dislikeWords(goals: Pick<BasicGoals, "dislikes">): string[] {
+  return (goals.dislikes || "")
+    .toLowerCase()
+    .split(/[,;\n/]|\band\b/)
+    .map(w => w.trim().replace(/(es|s)$/, ""))
+    .filter(w => w.length >= 3);
+}
+
 /** Every exercise name in a program, mobility left out. */
 export function programExerciseNames(p: BasicProgram): string[] {
   return p.days.flatMap(d => d.pairs.flatMap(pair => pair.exercises.filter(e => e.role !== "mobility").map(e => e.name)));
 }
 
 function pick(pattern: Pattern, goals: BasicGoals, block: number, skip: Set<string>, preferLoaded = false): Ex {
-  const fits = BANK[pattern].filter(e => e.equip.includes(goals.equipment) && !(e.avoid ?? []).some(a => goals.limits.includes(a)));
+  const disliked = dislikeWords(goals);
+  const noImpact = goals.age === "60+";
+  const fits = BANK[pattern].filter(
+    e =>
+      e.equip.includes(goals.equipment) &&
+      !(e.avoid ?? []).some(a => goals.limits.includes(a)) &&
+      !(noImpact && e.impact) &&
+      !disliked.some(w => e.name.toLowerCase().includes(w)),
+  );
   const list = fits.length ? fits : BANK[pattern].filter(e => e.equip.includes(goals.equipment));
   let pool = list.length ? list : BANK[pattern];
   // Main lifts: use a loaded lift while an unused one is left.
@@ -287,8 +360,36 @@ function mobilityWeeks(ex: Ex, sets: number[]): WeekPrescription[] {
   return sets.map(s => ({ sets: Math.max(s, 2), reps: ex.time ? `30 seconds${each}` : `6 slow reps${each}`, load: "" }));
 }
 
+// The member's best recent set of 5 tells us roughly what each main lift can take.
+const BEST_LINK: Record<string, { lift: "squat" | "bench" | "deadlift"; factor: number }> = {
+  "Back squat": { lift: "squat", factor: 1 },
+  "Front squat": { lift: "squat", factor: 0.82 },
+  "Box squat": { lift: "squat", factor: 0.95 },
+  "Zercher squat": { lift: "squat", factor: 0.8 },
+  "Bench press": { lift: "bench", factor: 1 },
+  "Close grip bench press": { lift: "bench", factor: 0.9 },
+  "Trap bar deadlift": { lift: "deadlift", factor: 1.05 },
+  "Conventional deadlift": { lift: "deadlift", factor: 1 },
+  "Romanian deadlift": { lift: "deadlift", factor: 0.7 },
+};
+
+const REPS_ADJ: Record<number, number> = { 5: 1, 6: 0.97, 8: 0.92 };
+
+function roundKg(kg: number) {
+  return Math.round(kg / 2.5) * 2.5;
+}
+
+/** A guide weight for the week 1 top set, from the member's best set of 5. Null when we cannot tell. */
+export function topSetGuideKg(goals: BasicGoals, exerciseName: string, reps: number): number | null {
+  const link = BEST_LINK[exerciseName];
+  const best = link ? goals.best?.[link.lift] : undefined;
+  if (!link || !best || best <= 0) return null;
+  return roundKg(best * link.factor * (REPS_ADJ[reps] ?? 0.92));
+}
+
 function mainWeeks(goals: BasicGoals, ex: Ex): { weeks: WeekPrescription[]; loadBox: boolean } {
   const plan = mainPlan(goals);
+  if (goals.season === "in") plan.sets = plan.sets.map((n, i) => (i === 1 || i === 2 ? Math.max(2, n - 1) : n));
   const each = ex.each ? " each side" : "";
   const loaded = Boolean(ex.loaded) && goals.equipment !== "bodyweight";
   if (!loaded) {
@@ -299,19 +400,28 @@ function mainWeeks(goals: BasicGoals, ex: Ex): { weeks: WeekPrescription[]; load
       weeks: [0, 1, 2, 3].map(i => ({ sets: i === 0 ? 3 : 4, reps: `${reps[i]}${each}`, load: i === 3 ? "Test: as many good reps as you can on the last set. Write it down" : "Make it harder each week: more reps or a harder version" })),
     };
   }
-  const leftInTank = goals.level === "new" ? 3 : 2;
+  const leftInTank = goals.level === "new" || goals.age === "60+" ? 3 : 2;
+  const guide = topSetGuideKg(goals, ex.name, plan.reps);
   return {
     loadBox: true,
     weeks: plan.pct.map((pct, i) => {
       if (i === 0) {
-        return { sets: 1, reps: `${plan.reps}${each}`, load: `Ramp up in 4 to 5 sets to a top set of ${plan.reps} with ${leftInTank} reps left in the tank. Write the kg. This is your number` };
+        return {
+          sets: 1,
+          reps: `${plan.reps}${each}`,
+          load: `Ramp up in 4 to 5 sets to a top set of ${plan.reps} with ${leftInTank} reps left in the tank.${guide ? ` Aim near ${guide} kg.` : ""} Write the kg. This is your number`,
+        };
       }
       if (i === 3) {
         return { sets: 1, reps: `${plan.reps}${each}`, load: `Test again: ramp to a top set of ${plan.reps}, ${leftInTank} left in the tank. Beat week 1` };
       }
-      return { sets: plan.sets[i], reps: `${plan.reps}${each}`, load: `${pct}% of your week 1 number` };
+      return { sets: plan.sets[i], reps: `${plan.reps}${each}`, load: `${pct}% of your week 1 number${guide ? `, about ${roundKg((guide * pct) / 100)} kg` : ""}` };
     }),
   };
+}
+
+export function boneFocus(goals: BasicGoals) {
+  return goals.sex === "female" && (goals.stage === "perimenopause" || goals.stage === "menopause" || goals.age === "50-59" || goals.age === "60+");
 }
 
 function goalLabel(goals: BasicGoals) {
@@ -330,8 +440,9 @@ export function buildProgram(goalsIn: BasicGoals, block = 1, previous?: BasicPro
     let letter = "A".charCodeAt(0);
     const code = () => String.fromCharCode(letter);
 
-    // Power primer for athletes.
-    if (goals.goal === "athletic") {
+    const minutes = goals.minutes ?? 60;
+    // Power primer for athletes, when there is time.
+    if (goals.goal === "athletic" && minutes >= 45) {
       const p = pick("power", goals, block, used);
       const mob = pick("mob-hip", goals, block, new Set());
       pairs.push({
@@ -357,7 +468,9 @@ export function buildProgram(goalsIn: BasicGoals, block = 1, previous?: BasicPro
     });
     letter++;
 
-    for (const slot of [t.b, t.c]) {
+    // 30 minutes: main lift and one pair. 75 minutes: one more pair.
+    const slots: [Slot, Slot][] = minutes <= 30 ? [t.b] : minutes >= 75 ? [t.b, t.c, ["vpull", "core"]] : [t.b, t.c];
+    for (const slot of slots) {
       const ex = slot.map(p => pick(p, goals, block, used));
       pairs.push({
         rest: "Rest 60 to 90 seconds after the pair",
@@ -372,8 +485,22 @@ export function buildProgram(goalsIn: BasicGoals, block = 1, previous?: BasicPro
       letter++;
     }
 
-    // Conditioning finisher for fat loss.
-    if (goals.goal === "fat-loss" || (goals.goal === "general" && goals.days <= 3)) {
+    // Bone loading on day 1 for women in perimenopause or after menopause, and women 50 and over.
+    if (dayIndex === 0 && boneFocus(goals) && minutes >= 45) {
+      const b = pick("bone", goals, block, used);
+      const carry = pick("carry", goals, block, used);
+      pairs.push({
+        rest: "Rest 60 seconds after the pair",
+        exercises: [
+          { code: `${code()}1`, name: b.name, role: "accessory", loadBox: false, weeks: [3, 3, 4, 4].map(n => ({ sets: n, reps: "10", load: "Short and sharp. Land softly" })) },
+          { code: `${code()}2`, name: carry.name, role: "accessory", loadBox: goals.equipment !== "bodyweight", weeks: accessoryWeeks(goals, carry) },
+        ],
+      });
+      letter++;
+    }
+
+    // Conditioning finisher for fat loss. Not in season, and only when there is time.
+    if ((goals.goal === "fat-loss" || (goals.goal === "general" && goals.days <= 3)) && goals.season !== "in" && minutes >= 60) {
       const c1 = pick("conditioning", goals, block, used);
       const c2 = pick("conditioning", goals, block, used);
       const rounds = goals.level === "new" ? [3, 4, 4, 5] : [4, 5, 6, 6];
@@ -393,6 +520,7 @@ export function buildProgram(goalsIn: BasicGoals, block = 1, previous?: BasicPro
   });
 
   const plan = mainPlan(goals);
+  const limitWords = goals.limits.map(l => LIMITS.find(x => x.id === l)?.label.toLowerCase()).join(", ");
   const rules = [
     "Do the exercises in pairs: A1, then A2, then rest. Repeat for all the sets, then move to B.",
     "Week 1 sets your number on the first lift of each day. Ramp up slowly, stop with reps left in the tank, and write the kg in the box.",
@@ -400,8 +528,11 @@ export function buildProgram(goalsIn: BasicGoals, block = 1, previous?: BasicPro
     "Week 4 tests again. Beat week 1 and you have got stronger. Write both numbers in your check in.",
     "All loads in kg. If a set looks ugly, take weight off.",
     goals.limits.length
-      ? `You told me to work around: ${goals.limits.map(l => LIMITS.find(x => x.id === l)?.label.toLowerCase()).join(", ")}. The exercises are picked for that. Pain above 3 out of 10 means stop that exercise.`
+      ? `You told me to work around: ${limitWords}${goals.injuryNote ? ` (${goals.injuryNote})` : ""}. The exercises are picked for that. Pain above 3 out of 10 means stop that exercise.`
       : "Pain above 3 out of 10 means stop that exercise.",
+    ...(goals.season === "in" ? ["In season: do the hardest session at least 48 hours before a game. In a week with two games, drop one session."] : []),
+    ...(boneFocus(goals) ? ["Day 1 has a bone loading pair. Short, sharp landings and heavy carries are what bones respond to. Keep them in."] : []),
+    ...(goals.dislikes ? [`You told me you do not like: ${goals.dislikes}. Those are left out where there is another option.`] : []),
     "Your next program arrives in 4 weeks with new exercises. Before it does, I ask how this one went.",
   ];
 
@@ -412,7 +543,7 @@ export function buildProgram(goalsIn: BasicGoals, block = 1, previous?: BasicPro
     block,
     title: `${goalLabel(goals)}. Block ${block}.`,
     goalLabel: goalLabel(goals),
-    summary: `4 weeks, ${daysWord}, built for ${equipWord}.${goals.sport ? ` Made with ${goals.sport} in mind.` : ""}`,
+    summary: `4 weeks, ${daysWord}, about ${goals.minutes ?? 60} minutes a session, built for ${equipWord}.${goals.sport ? ` Made with ${goals.sport} in mind${goals.season === "in" ? ", in season" : ""}.` : ""}`,
     days,
     rules,
     intensity: plan.pct,

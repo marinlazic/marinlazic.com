@@ -2,11 +2,19 @@
 // near black, off white, one gold accent (#FFC20E). One page for the cover and
 // how it works, then one page per training day with a box for every load.
 import type { BasicGoals, BasicProgram } from "../shared/basicProgram";
-import { LEVELS } from "../shared/basicProgram";
+import { LEVELS, LIMITS } from "../shared/basicProgram";
 import { launchBrowser } from "./pdf";
 
 function esc(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function eventText(raw: string) {
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  const weeks = Math.round((d.getTime() - Date.now()) / (7 * 24 * 3600 * 1000));
+  const date = d.toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" });
+  return weeks > 0 ? `${date}, ${weeks} weeks away` : date;
 }
 
 function intensityChart(pcts: number[]) {
@@ -112,6 +120,10 @@ export function buildBasicProgramHtml(params: { name?: string | null; goals: Bas
     <div><b>Days a week</b>${goals.days}</div>
     <div><b>Where</b>${esc(goals.equipment === "gym" ? "Gym" : goals.equipment === "dumbbells" ? "Home, dumbbells" : "Anywhere, no equipment")}</div>
     <div><b>Level</b>${esc(level)}</div>
+    <div><b>Session</b>About ${goals.minutes ?? 60} minutes</div>
+    <div><b>Work around</b>${esc(goals.limits.length ? goals.limits.map(l => LIMITS.find(x => x.id === l)?.label ?? l).join(", ") : "Nothing")}</div>
+    ${goals.eventDate ? `<div><b>Your event</b>${esc(eventText(goals.eventDate))}</div>` : ""}
+    ${goals.sport ? `<div><b>Sport</b>${esc(goals.sport)}${goals.season === "in" ? ", in season" : goals.season === "off" ? ", off season" : ""}</div>` : ""}
   </div>
   <div class="chartwrap"><p>Your first lift each day, as a % of your week 1 number</p>${intensityChart(program.intensity)}</div>
 </section>
