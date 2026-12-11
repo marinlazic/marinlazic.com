@@ -18,6 +18,7 @@ import {
   setMemberCookie,
 } from "./members";
 import { programSummaryForMember, saveGoalsAndBuild } from "./memberPrograms";
+import { finishSession, logsForProgram, saveSet } from "./memberLogs";
 import { goalsSchema } from "../shared/basicProgram";
 
 function publicMember(m: { email: string; name: string | null; status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean; createdAt: Date; refundedAt: Date | null }) {
@@ -31,6 +32,13 @@ function publicMember(m: { email: string; name: string | null; status: string; c
     currentPeriodEnd: m.currentPeriodEnd,
     cancelAtPeriodEnd: m.cancelAtPeriodEnd,
   };
+}
+
+async function activeMember(req: Parameters<typeof memberFromRequest>[0]) {
+  const member = await memberFromRequest(req);
+  if (!member) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign in first." });
+  if (!statusGivesAccess(member.status)) throw new TRPCError({ code: "FORBIDDEN", message: "Your subscription is not active." });
+  return member;
 }
 
 export const membersRouter = router({
@@ -81,6 +89,53 @@ export const membersRouter = router({
     const info = publicMember(member);
     return { ...info, programs: info.access ? await programSummaryForMember(member.id) : null };
   }),
+
+  /** The tracker: every set and session the member logged for one program. */
+  logs: publicProcedure.input(z.object({ programId: z.number().int() })).query(async ({ ctx, input }) => {
+    const member = await activeMember(ctx.req);
+    return logsForProgram(member, input.programId);
+  }),
+
+  /** The tracker: tick or untick one set. */
+  logSet: publicProcedure
+    .input(
+      z.object({
+        programId: z.number().int(),
+        week: z.number().int().min(1).max(4),
+        day: z.number().int().min(0).max(6),
+        code: z.string().regex(/^[A-Z][0-9]$/),
+        setIndex: z.number().int().min(0).max(19),
+        kg: z.number().min(0).max(600).nullable(),
+        reps: z.number().int().min(0).max(200).nullable(),
+        doneOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        done: z.boolean(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const member = await activeMember(ctx.req);
+      if (!(await saveSet(member, input))) throw new TRPCError({ code: "NOT_FOUND", message: "Program not found." });
+      return { ok: true as const };
+    }),
+
+  /** The tracker: finish a session with sleep, energy and soreness. */
+  finishSession: publicProcedure
+    .input(
+      z.object({
+        programId: z.number().int(),
+        week: z.number().int().min(1).max(4),
+        day: z.number().int().min(0).max(6),
+        sleep: z.number().int().min(1).max(5).optional(),
+        energy: z.number().int().min(1).max(5).optional(),
+        soreness: z.number().int().min(1).max(5).optional(),
+        note: z.string().trim().max(300).optional(),
+        finishedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const member = await activeMember(ctx.req);
+      if (!(await finishSession(member, input))) throw new TRPCError({ code: "NOT_FOUND", message: "Program not found." });
+      return { ok: true as const };
+    }),
 
   /** The goals form: builds the member's program and emails it. */
   saveGoals: publicProcedure.input(goalsSchema).mutation(async ({ ctx, input }) => {
