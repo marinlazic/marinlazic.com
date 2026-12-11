@@ -67,7 +67,7 @@ export default function Waitlist() {
         <div className="max-w-2xl w-full">
           <WordHero {...PAGE_WORDS["/waitlist"]} def="Join the Waitlist." />
           <p className="text-base text-mute leading-relaxed mb-10 max-w-xl">
-            Register interest in future structured training programmes. Joining
+            Register interest in future structured training programs. Joining
             the waitlist does not enrol you or take payment. Details and
             availability are not yet confirmed.
           </p>
@@ -110,7 +110,7 @@ export default function Waitlist() {
                 <div className="flex items-start gap-3">
                   <div className="w-1.5 h-1.5 bg-ink rounded-full mt-2 shrink-0" />
                   <p className="text-sm text-body leading-relaxed">
-                    An email update if a programme becomes available.
+                    An email update if a program becomes available.
                   </p>
                 </div>
                 <div className="flex items-start gap-3">

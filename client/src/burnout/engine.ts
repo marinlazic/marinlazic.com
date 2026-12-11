@@ -495,7 +495,7 @@ TIER.one={n:'One program',p:'From $81',per:'',u:'/library'};
 OFF.one={pic:'kb2',face:'Just the program. Pick yours.',what:'One program for your sport or activity, bought once and done in the Bridge Athletic app.',who:'You want a program for your sport or activity, and you do not need to talk to me.',why:'One payment, no subscription, and a program written by me for what you do.',inn:['Strength for Runners','Strength for Golfers','Strength for Tennis Players','Strength for Swimmers','Strength for Boxing','Ski and Snowboard Pre Season','Perimenopause and Menopause Strength','Travel Week Training, and more'],price:'From $81',note:'Buy once. No subscription. $81 to $204.',b:'See the programs',u:'/library'};
 const LADDER=['free','one','basic','app','coach','team'];
 function svgImg(s){s=s.replace(/<svg(?![^>]*xmlns=)/,'<svg xmlns="http://www.w3.org/2000/svg"');return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
-/* the offering page: opens over the page, with Compare the programmes inside it */
+/* the offering page: opens over the page, with Compare the programs inside it */
 const modal=document.createElement('div');modal.className='omodal';modal.hidden=true;modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Offer');
 document.body.appendChild(modal);
 function cmpHTML(){return `<div class="cmp"><div class="cg">
@@ -506,8 +506,8 @@ function cmpHTML(){return `<div class="cmp"><div class="cg">
 function openOffer(k){const o=OFF[k];track('Offer opened',{offer:k});
  modal.innerHTML=`<div class="obox${k==='coach'?' hero':''}"><button type="button" class="ox" aria-label="Close">Close</button>
   <div class="dg"><div><div class="opic2">${PIC[o.pic](1000,600)}</div>${k==='coach'?'<p class="best2">Best value</p>':''}<h3 class="h2">${TIER[k].n}</h3><p class="st">${o.what}</p><dl><dt>Who it's for</dt><dd>${o.who}</dd><dt>Why pick it</dt><dd>${o.why}</dd></dl></div>
-  <div><p class="m">What's in it</p><ul class="inn">${o.inn.map(t=>`<li>${t}</li>`).join('')}</ul><p class="dp">${o.price}</p>${o.note?`<p class="small">${o.note}</p>`:''}<div class="obtn"><a class="btn" data-cta="${k}" href="${o.u}">${o.b} <i class="ar">${ARW}</i></a><button type="button" class="btn l ocmp" aria-expanded="false">Compare the programmes</button></div></div></div>
-  <div class="cmpw" hidden><p class="m">Compare the programmes</p>${cmpHTML()}</div></div>`;
+  <div><p class="m">What's in it</p><ul class="inn">${o.inn.map(t=>`<li>${t}</li>`).join('')}</ul><p class="dp">${o.price}</p>${o.note?`<p class="small">${o.note}</p>`:''}<div class="obtn"><a class="btn" data-cta="${k}" href="${o.u}">${o.b} <i class="ar">${ARW}</i></a><button type="button" class="btn l ocmp" aria-expanded="false">Compare the programs</button></div></div></div>
+  <div class="cmpw" hidden><p class="m">Compare the programs</p>${cmpHTML()}</div></div>`;
  modal.hidden=false;document.body.classList.add('noscroll');$('.ox',modal).focus();
  $('.ocmp',modal).addEventListener('click',e=>{const w=$('.cmpw',modal),open=w.hidden;w.hidden=!open;e.currentTarget.setAttribute('aria-expanded',open);if(open){track('Compare opened',{offer:k});w.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})}});
  $('.ox',modal).addEventListener('click',closeOffer);

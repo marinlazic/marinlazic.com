@@ -89,7 +89,7 @@ export default function ProgramDetails() {
                 <div className="flex items-start gap-3">
                   <div className="w-1.5 h-1.5 bg-ink rounded-full mt-2 shrink-0" />
                   <p className="text-sm text-body leading-relaxed">
-                    Communication and programme adjustments are agreed as part
+                    Communication and program adjustments are agreed as part
                     of coaching. Contact begins through the application and
                     email follow up.
                   </p>

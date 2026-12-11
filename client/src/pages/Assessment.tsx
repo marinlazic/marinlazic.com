@@ -1409,7 +1409,7 @@ export default function Assessment() {
               const getRRRating = (_v: number) => ({
                 label: "Indicative reading",
                 color: "#FF5A36",
-                desc: "Compare this estimate with your usual device-consistent trend. Wearable respiratory readings are not diagnostic and should not be used as a stand-alone health assessment.",
+                desc: "Compare this estimate with your usual device consistent trend. Wearable respiratory readings are not diagnostic and should not be used as a stand-alone health assessment.",
                 pct: 50,
               });
 
@@ -1434,7 +1434,7 @@ export default function Assessment() {
                         value: rhrVal,
                         unit: "bpm",
                         rating: getRHRRating(rhrVal),
-                        why: "Resting heart rate can vary with device method, sleep, stress, recent activity, illness and other personal factors. Compare it with your own device-consistent baseline.",
+                        why: "Resting heart rate can vary with device method, sleep, stress, recent activity, illness and other personal factors. Compare it with your own device consistent baseline.",
                       },
                     ]
                   : []),

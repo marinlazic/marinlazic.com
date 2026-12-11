@@ -1,3 +1,4 @@
+import { clipText } from "../shared/clipText";
 import superjson from "superjson";
 import type { HeadMeta } from "../client/src/data/siteMetadata";
 
@@ -13,8 +14,7 @@ export const escapeHtml = (value: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-const clean = (text: string, max = 200) =>
-  Array.from(text.replace(/\s+/g, " ").trim()).slice(0, max).join("");
+const clean = (text: string, max = 200) => clipText(text, max);
 const scriptJson = (value: unknown) =>
   JSON.stringify(value)
     .replace(/</g, "\\u003c")

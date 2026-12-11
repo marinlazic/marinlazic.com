@@ -50,7 +50,7 @@ const SESSIONS = [
   },
   {
     title: "Beyond the bench press: training for real life",
-    body: "Most training programs miss. This session covers eye training, breathwork and movement patterning, the methods used with Olympic athletes, and how to programme training that carries over to work and life.",
+    body: "Most training programs miss. This session covers eye training, breathwork and movement patterning, the methods used with Olympic athletes, and how to plan training that carries over to work and life.",
   },
 ];
 

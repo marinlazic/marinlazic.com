@@ -268,7 +268,7 @@ export default function Library() {
                           <span>Where</span>
                           <span>Gym or home</span>
                         </div>
-                        <a href="/apply" className="ml-btn ml-btn-dark w-full mt-1.5">
+                        <a href="/?enquiry=corporate#contact" className="ml-btn ml-btn-dark w-full mt-1.5">
                           Enquire now
                         </a>
                       </div>

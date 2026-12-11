@@ -670,7 +670,7 @@ function FAQ() {
               <h3 className="font-heading font-semibold text-[17px] lg:text-[19px] leading-snug">{faq.q}</h3>
               <Plus className="w-[22px] h-[22px] shrink-0 mt-0.5 transition-transform group-open:rotate-45" aria-hidden="true" />
             </summary>
-            <p className="text-base leading-[1.55] text-body pb-5 max-w-[760px]">{faq.a}</p>
+            <p className="text-base leading-[1.55] text-body pb-5 max-w-[760px] whitespace-pre-line">{faq.a}</p>
           </details>
         ))}
       </div>

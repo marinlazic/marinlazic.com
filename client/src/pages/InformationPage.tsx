@@ -167,20 +167,20 @@ export const informationPages: Record<string, InformationPageConfig> = {
         heading: "One to one coaching",
         content: [
           "This is one to one health and performance coaching for executives who want a clear training and recovery plan that fits the reality of work and life.",
-          "Coaching is $1,500 a month in Australian dollars, with a minimum of three months. The programme is agreed after an application, so the scope is appropriate for the person and their context.",
+          "Coaching is $1,500 a month in Australian dollars, with a minimum of three months. The program is agreed after an application, so the scope is appropriate for the person and their context.",
         ],
       },
       {
         heading: "What informs the work",
         content: [
           "Training, recovery, sleep and aerobic work are considered alongside the metrics already available to the client. These can include HRV, resting heart rate, strength markers and subjective context such as workload, sleep and how training feels.",
-          "The training programme is delivered through BridgeAthletic, using the existing platform as the home for the programme.",
+          "The training program is delivered through BridgeAthletic, using the existing platform as the home for the program.",
         ],
       },
       {
         heading: "Getting started",
         content: [
-          "Start with an application. It is a chance to outline your goals, current training, constraints and relevant context. If there is a fit, the programme can then be agreed by email.",
+          "Start with an application. It is a chance to outline your goals, current training, constraints and relevant context. If there is a fit, the program can then be agreed by email.",
           "This is coaching, not medical care. It does not diagnose illness, prescribe treatment or replace advice from a qualified health professional.",
         ],
       },
@@ -253,7 +253,7 @@ export const informationPages: Record<string, InformationPageConfig> = {
             description: "A guide to easier aerobic work when time is limited.",
           },
           {
-            label: "Executive fitness programme",
+            label: "Executive fitness program",
             href: "/insights/executive-fitness-program-strength-cardio-recovery",
             description:
               "An example framework that combines strength, cardio and recovery.",

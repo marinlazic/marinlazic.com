@@ -15,13 +15,42 @@ import { BURNOUT_CSS as burnoutCss } from "@/burnout/styles";
 
 type View = keyof typeof BURNOUT_VIEWS;
 
+// An answer can hold paragraphs (blank line) and list lines ("- Label: text").
+function FaqAnswer({ text }: { text: string }) {
+  return (
+    <>
+      {text.split("\n\n").map((block, i) => {
+        const lines = block.split("\n");
+        if (lines.every(l => l.startsWith("- "))) {
+          return (
+            <ul className="afq-list" key={i}>
+              {lines.map(l => {
+                const t = l.slice(2);
+                const c = t.indexOf(": ");
+                return (
+                  <li key={t}>
+                    {c > 0 ? <><b>{t.slice(0, c)}</b>{t.slice(c)}</> : t}
+                  </li>
+                );
+              })}
+            </ul>
+          );
+        }
+        const c = block.indexOf(": ");
+        if (c > 0 && c < 30) return <p key={i}><b>{block.slice(0, c)}</b>{block.slice(c)}</p>;
+        return <p key={i}>{block}</p>;
+      })}
+    </>
+  );
+}
+
 // React 19 resets innerHTML whenever the dangerouslySetInnerHTML object
 // changes identity, which would wipe everything the engine draws on the next
 // re-render. These objects are made once, so React never touches the markup
 // again after the first render.
 // .sec and .cta set "padding: X 0 0", which wipes the side padding of .pg on
 // wide screens. Put the 64px sides back above the tablet breakpoint.
-const PAD_FIX = "@media (min-width:1025px){.pg.sec,.pg.cta{padding-left:64px;padding-right:64px}}.iword{padding-bottom:.12em}";
+const PAD_FIX = "@media (min-width:1025px){.pg.sec,.pg.cta{padding-left:64px;padding-right:64px}}.iword{padding-bottom:.12em}.afq p+p,.afq ul+p,.afq p+ul{margin-top:12px}.afq-list{list-style:none;padding:0;margin:12px 0 0}.afq-list li{padding:10px 0;border-top:1px solid rgba(0,0,0,.08)}.afq-list li:first-child{border-top:0}.afq b{font-weight:700;color:#141412}";
 const CSS_HTML = { __html: burnoutCss + PAD_FIX };
 const VIEW_HTML = Object.fromEntries(
   Object.entries(BURNOUT_VIEWS).map(([k, v]) => [k, { __html: v }]),
@@ -89,7 +118,7 @@ export default function BurnoutPage({ view }: { view: View }) {
               {HOME_FAQS.map(f => (
                 <details className="afq" key={f.q}>
                   <summary>{f.q}</summary>
-                  <p>{f.a}</p>
+                  <FaqAnswer text={f.a} />
                 </details>
               ))}
             </div>

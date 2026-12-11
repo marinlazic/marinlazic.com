@@ -1,3 +1,8 @@
+// Answers can hold paragraphs (blank line) and list lines ("- Label: text").
+// Search data gets the same words as one plain paragraph.
+export const faqPlainText = (a: string) =>
+  a.replace(/^- /, "").replace(/\n+- /g, " ").replace(/\n+/g, " ");
+
 export const HOME_FAQS = [
   {
     q: "What is executive health and performance coaching?",
@@ -5,7 +10,7 @@ export const HOME_FAQS = [
   },
   {
     q: "How much does coaching with Marin Lazic cost?",
-    a: "1:1 executive performance coaching is $1,500 a month in Australian dollars, with a minimum commitment of 3 months. That is $4,500 for the first 3 months. Every price is on the pricing page. The training plan, recovery work and communication are agreed before you start. The online Performance Assessment is free.",
+    a: "There are four ways to train with Marin, plus single programs. Prices are in Australian dollars.\n\n- Basic: $39 a month. A 4 week program built from your answers, with a new one every 4 weeks. Opening soon.\n- Programs in the app: $69 a month. Programs Marin wrote, in the Bridge app, with a video for every exercise. Opening soon.\n- 1:1 coaching: $1,500 a month, 3 month minimum. That is $4,500 for the first 3 months.\n- Enterprise: one program for a team, by quote.\n- Single programs: bought once in the Bridge app, $81 to $204.\n\nWhy 1:1 is popular: the plan is written for you and built around your calendar. Marin reads your log and your numbers, writes your next block and changes the plan when your week changes, around travel, heavy weeks and sore joints. So people keep training. One client did 109 of 117 planned sessions in the first year.\n\nEvery price is on the pricing page. The online Performance Assessment is free.",
   },
   {
     q: "Who is this coaching for?",
@@ -13,7 +18,7 @@ export const HOME_FAQS = [
   },
   {
     q: "Is coaching delivered online?",
-    a: "Yes. Individual coaching is delivered online, with training programmes in Bridge Athletic and remote communication. Marin is based in Sydney, Australia.",
+    a: "Yes. Individual coaching is delivered online, with training programs in Bridge Athletic and remote communication. Marin is based in Sydney, Australia.",
   },
   {
     q: "What is Marin's coaching background?",

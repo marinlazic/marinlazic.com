@@ -2,7 +2,7 @@ import { articles } from "./articlesData";
 import { articleCitations, articleWordCount } from "./articleMetadata";
 import { resources } from "../pages/ResourcePage";
 import { PROGRAMS, SECTIONS, SHOW_PROGRAM_PRICES, findProgram, programPath } from "@shared/programs";
-import { HOME_FAQS, APPLY_FAQS, ABOUT_FAQS } from "@shared/siteFaq";
+import { HOME_FAQS, APPLY_FAQS, ABOUT_FAQS, faqPlainText } from "@shared/siteFaq";
 import { OFFERS, COACHING_FIRST_TOTAL } from "./pricing";
 import { mediaSubjects, YOUTUBE_URL } from "./mediaData";
 
@@ -183,17 +183,17 @@ export const PUBLIC_PAGES: Record<string, Page> = {
     modified: "2026-10-20",
   },
   "/waitlist": {
-    title: "Programme Updates Waitlist | Marin Lazic",
+    title: "Program Updates Waitlist | Marin Lazic",
     description:
-      "Register your interest in future training programmes. Dates and availability will be confirmed before enrolment.",
+      "Register your interest in future training programs. Dates and availability will be confirmed before enrolment.",
     label: "Waitlist",
     noindex: true,
   },
   "/program": {
-    title: "Structured Training Programme | Marin Lazic",
+    title: "Structured Training Program | Marin Lazic",
     description:
-      "An overview of structured strength training, progression and recovery with Marin Lazic. Enquire about the programme that fits your goals.",
-    label: "Training programme",
+      "An overview of structured strength training, progression and recovery with Marin Lazic. Enquire about the program that fits your goals.",
+    label: "Training program",
     modified: PREVIOUS_CONTENT_DATE,
   },
   "/bloodwork": {
@@ -207,7 +207,7 @@ export const PUBLIC_PAGES: Record<string, Page> = {
   "/hrv-program": {
     title: "HRV Guided Conditioning | Marin Lazic",
     description:
-      "Use personal HRV trends alongside sleep, symptoms and training history. Programme dates and availability remain unconfirmed.",
+      "Use personal HRV trends alongside sleep, symptoms and training history. Program dates and availability remain unconfirmed.",
     label: "HRV conditioning",
     noindex: true,
     modified: PREVIOUS_CONTENT_DATE,
@@ -329,7 +329,7 @@ function faqGraph(faqs: { q: string; a: string }[], path: string) {
     mainEntity: faqs.map(f => ({
       "@type": "Question",
       name: f.q,
-      acceptedAnswer: { "@type": "Answer", text: f.a },
+      acceptedAnswer: { "@type": "Answer", text: faqPlainText(f.a) },
     })),
   };
 }
