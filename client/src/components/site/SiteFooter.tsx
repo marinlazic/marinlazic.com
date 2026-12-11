@@ -4,13 +4,16 @@
 import { FOOT_HTML } from "@/burnout/chrome-html";
 import { ChromeStyle } from "./SiteNav";
 
+// Made once so React never resets this markup on a re-render (React 19).
+const FOOT_OBJ = { __html: FOOT_HTML };
+
 export function SiteFooter({ className = "" }: { className?: string }) {
   return (
     <>
       <ChromeStyle />
       <footer
         className={`bo-chrome ${className}`}
-        dangerouslySetInnerHTML={{ __html: FOOT_HTML }}
+        dangerouslySetInnerHTML={FOOT_OBJ}
       />
     </>
   );

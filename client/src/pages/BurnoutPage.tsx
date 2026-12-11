@@ -15,6 +15,16 @@ import { BURNOUT_CSS as burnoutCss } from "@/burnout/styles";
 
 type View = keyof typeof BURNOUT_VIEWS;
 
+// React 19 resets innerHTML whenever the dangerouslySetInnerHTML object
+// changes identity, which would wipe everything the engine draws on the next
+// re-render. These objects are made once, so React never touches the markup
+// again after the first render.
+const CSS_HTML = { __html: burnoutCss };
+const VIEW_HTML = Object.fromEntries(
+  Object.entries(BURNOUT_VIEWS).map(([k, v]) => [k, { __html: v }]),
+) as Record<View, { __html: string }>;
+const FOOT_HTML_OBJ = { __html: HOME_FOOT };
+
 export default function BurnoutPage({ view }: { view: View }) {
   const root = useRef<HTMLDivElement>(null);
   const { track } = useAnalytics();
@@ -71,8 +81,8 @@ export default function BurnoutPage({ view }: { view: View }) {
 
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: burnoutCss }} />
-      <div ref={root} className="bo" dangerouslySetInnerHTML={{ __html: BURNOUT_VIEWS[view] }} />
+      <style dangerouslySetInnerHTML={CSS_HTML} />
+      <div ref={root} className="bo" dangerouslySetInnerHTML={VIEW_HTML[view]} />
       {view === "home" && (
         <>
           <section className="pg sec" aria-label="Questions">
@@ -96,7 +106,7 @@ export default function BurnoutPage({ view }: { view: View }) {
               <Contact />
             </div>
           </div>
-          <div className="bo" dangerouslySetInnerHTML={{ __html: HOME_FOOT }} />
+          <div className="bo" dangerouslySetInnerHTML={FOOT_HTML_OBJ} />
         </>
       )}
     </>

@@ -8,6 +8,12 @@ import { useAnalytics } from "@/hooks/useAnalytics";
 import { NAV_HTML } from "@/burnout/chrome-html";
 import { CHROME_CSS } from "@/burnout/chrome";
 
+// Made once so React never resets this markup on a re-render (React 19).
+const CHROME_OBJ = { __html: CHROME_CSS };
+
+// Made once so React never resets this markup on a re-render (React 19).
+const NAV_OBJ = { __html: NAV_HTML };
+
 export const NAV_LEFT = [
   { label: "Programs", href: "/library" },
   { label: "Coaching", href: "/executive-health-performance" },
@@ -23,7 +29,7 @@ export const NAV_RIGHT = [
 ];
 
 export function ChromeStyle() {
-  return <style dangerouslySetInnerHTML={{ __html: CHROME_CSS }} />;
+  return <style dangerouslySetInnerHTML={CHROME_OBJ} />;
 }
 
 export function SiteNav() {
@@ -49,7 +55,7 @@ export function SiteNav() {
         ref={ref}
         aria-label="Main navigation"
         className="bo-chrome"
-        dangerouslySetInnerHTML={{ __html: NAV_HTML }}
+        dangerouslySetInnerHTML={NAV_OBJ}
       />
     </>
   );
