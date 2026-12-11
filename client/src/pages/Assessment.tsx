@@ -485,7 +485,7 @@ function firstUnanswered(answers: Record<string, string | string[]>) {
   return i === -1 ? QUESTIONS.length - 1 : i;
 }
 
-// Facts sent with a call request so the reply can start from the person's own result.
+// Facts sent with a question so the reply can start from the person's own result.
 function callContext(answers: Record<string, string | string[]>) {
   const scores = calculateScores(answers);
   const label = (id: string) => {
@@ -1014,7 +1014,7 @@ export default function Assessment() {
         email={(answers.email as string) || ""}
         name={(answers.name as string) || ""}
         context={callContext(answers)}
-        heading={readyNow ? undefined : "Or talk it through with me."}
+        heading={readyNow ? undefined : "Or ask me a question."}
       />
     );
 
@@ -1344,11 +1344,11 @@ export default function Assessment() {
               </h2>
               <p className="text-base text-body leading-relaxed mb-8 max-w-2xl">
                 {helpType === "one-to-one"
-                  ? "You said 1:1 coaching would suit you best. The quickest way is to talk it through."
+                  ? "You said 1:1 coaching would suit you best. The quickest way in is the short application."
                   : helpType === "program"
                     ? "You said a program would suit you best. This is the one that fits your answers."
                     : readyNow
-                      ? "You said you are ready to start. The quickest way is to talk it through."
+                      ? "You said you are ready to start. The quickest way in is the short application."
                       : "Pick the size of step that suits you now."}
               </p>
               <PlanPicker
@@ -1360,11 +1360,11 @@ export default function Assessment() {
               />
               {readyNow ? (
                 <div className="grid gap-5">
-                  {callBlock}
                   <div className="grid gap-5 md:grid-cols-2">
                     {applyCard}
                     {programCard}
                   </div>
+                  {callBlock}
                 </div>
               ) : (
                 <div className="grid gap-5">

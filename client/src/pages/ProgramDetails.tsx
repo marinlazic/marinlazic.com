@@ -110,7 +110,7 @@ export default function ProgramDetails() {
           </div>
 
           <div className="mb-12">
-            <CallRequest placement="program_page" heading="Not sure where to start? Talk it through with me." />
+            <CallRequest placement="program_page" heading="Not sure where to start? Ask me by email." />
           </div>
 
           <div className="flex flex-wrap gap-4">

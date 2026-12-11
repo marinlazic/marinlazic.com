@@ -50,7 +50,7 @@ export const PAGE_WORDS: Record<string, { word: string; say: string; kind: strin
   "/assessment": { word: "assessment", say: "/əˈsesmənt/", kind: "noun" },
   "/waitlist": { word: "waitlist", say: "/ˈweɪtlɪst/", kind: "noun" },
   "/program": { word: "program", say: "/ˈprəʊɡræm/", kind: "noun" },
-  "/book-a-call": { word: "call", say: "/kɔːl/", kind: "noun" },
+  "/book-a-call": { word: "ask", say: "/ɑːsk/", kind: "verb" },
   "/blood-work": { word: "bloods", say: "/blʌdz/", kind: "noun" },
   "/hrv-conditioning": { word: "hrv", say: "/ˌeɪtʃ ɑː ˈviː/", kind: "noun" },
   "/not-found": { word: "lost", say: "/lɒst/", kind: "adjective" },
