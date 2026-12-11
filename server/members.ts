@@ -137,6 +137,16 @@ export async function saveMember(data: { email: string; name?: string | null; su
   return { member: rows[0] ?? null, created: true };
 }
 
+/** Saves why a member cancelled, and that their guarantee refund was used. */
+export async function setMemberCancelInfo(memberId: number, info: { reason: string | null; refunded?: boolean }) {
+  const db = await getDb();
+  if (!db) return;
+  await db
+    .update(members)
+    .set({ ...(info.reason ? { cancelReason: info.reason } : {}), ...(info.refunded ? { refundedAt: new Date() } : {}) })
+    .where(eq(members.id, memberId));
+}
+
 /** Copies the current state from Stripe when the saved copy is old or the paid period has passed. */
 export async function freshMember(member: Member, force = false): Promise<Member> {
   if (!member.stripeSubscriptionId) return member;

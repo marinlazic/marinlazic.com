@@ -246,6 +246,10 @@ export const members = pgTable("members", {
   currentPeriodEnd: ts("current_period_end"),
   cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
   syncedAt: ts("synced_at"),
+  // The 14 day guarantee: set when the first payment was refunded. Once per person.
+  refundedAt: ts("refunded_at"),
+  // Why they cancelled or asked for a refund, if they said.
+  cancelReason: varchar("cancel_reason", { length: 500 }),
   createdAt: ts("created_at").defaultNow().notNull(),
   updatedAt: ts("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
 }, table => [

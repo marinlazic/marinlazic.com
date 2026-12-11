@@ -525,7 +525,8 @@ export async function sendMemberWelcomeEmail(params: {
         [
           `Thanks. Your ${params.planName} subscription has started at ${params.amountFormatted}.`,
           "The button below opens your member page. Answer six quick questions there and your 4 week program is built on the spot, as a PDF.",
-          "The button signs you in on this device. To sign in on another one, go to marinlazic.com/members and enter this email address. You can cancel from the same page at any time.",
+          "The button signs you in on this device. To sign in on another one, go to marinlazic.com/members and enter this email address.",
+          "Not for you? You have a 14 day money-back guarantee. On your member page, press Refund me. To stop later payments, press Cancel subscription on the same page. You keep your program until the end of the time you paid for.",
         ],
         { label: "Open my member page", href: params.loginUrl },
       ),
@@ -586,6 +587,7 @@ export async function sendMemberProgramEmail(params: { email: string; name?: str
             : `Block ${params.block} is built. New exercises, same goal: ${params.goalLabel.toLowerCase()}.`,
           "Open your member page and download the PDF. Print it or keep it on your phone, and write every load in the boxes.",
           "Week 1 sets your numbers. Week 4 tests them again. Questions? Reply to this email.",
+          "To cancel, open your member page and press Cancel subscription. You can do it any time.",
         ],
         { label: "Get my program", href: params.loginUrl },
       ),

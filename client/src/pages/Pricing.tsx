@@ -54,7 +54,7 @@ const CARDS: Card[] = [
     ],
     cta: "Join the list",
     href: "#list",
-    priceNote: `Or ${BASIC.yearly!.price} for a year, ${BASIC.yearly!.saving}. Cancel any time.`,
+    priceNote: `Or ${BASIC.yearly!.price} for a year, ${BASIC.yearly!.saving}. 14 day money-back guarantee. Cancel any time from your member page.`,
   },
   {
     id: "app",

@@ -108,6 +108,7 @@ export async function createBasicSubscriptionCheckout(params: { origin: string; 
     ],
     subscription_data: { metadata: meta },
     metadata: meta,
+    custom_text: { submit: { message: "14 day money-back guarantee on your first payment. Cancel any time from your member page." } },
     success_url: `${params.origin}/members?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${params.origin}/pricing#basic`,
   });
@@ -133,6 +134,29 @@ export function snapshotSubscription(sub: any): SubscriptionSnapshot {
     currentPeriodEnd: end ? new Date(end * 1000) : null,
     cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
   };
+}
+
+/**
+ * The 14 day guarantee: refunds the subscription's paid invoices and ends it now.
+ * Returns the amount refunded in cents (0 when nothing was paid, for example a 100% code).
+ */
+export async function refundAndCancelSubscription(subscriptionId: string, reason: string): Promise<{ refundedCents: number; sub: SubscriptionSnapshot }> {
+  const s = getStripe();
+  const invoices = await s.invoices.list({ subscription: subscriptionId, status: "paid", limit: 3 });
+  let refundedCents = 0;
+  for (const inv of invoices.data as any[]) {
+    const pi = typeof inv.payment_intent === "string" ? inv.payment_intent : inv.payment_intent?.id;
+    const charge = typeof inv.charge === "string" ? inv.charge : inv.charge?.id;
+    if (!inv.amount_paid || (!pi && !charge)) continue;
+    const refund = await s.refunds.create({
+      ...(pi ? { payment_intent: pi } : { charge }),
+      reason: "requested_by_customer",
+      metadata: { why: "14 day guarantee", member_reason: reason.slice(0, 450) },
+    });
+    refundedCents += refund.amount ?? 0;
+  }
+  const sub = await s.subscriptions.cancel(subscriptionId, { cancellation_details: { comment: `14 day guarantee. ${reason}`.slice(0, 500) } as any });
+  return { refundedCents, sub: snapshotSubscription(sub) };
 }
 
 export async function retrieveSubscription(subscriptionId: string): Promise<SubscriptionSnapshot> {

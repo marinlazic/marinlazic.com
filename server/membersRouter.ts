@@ -1,8 +1,12 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { publicProcedure, router } from "./_core/trpc";
-import { BASIC_OPEN, BASIC_PLAN, statusGivesAccess } from "../shared/membership";
-import { createBasicSubscriptionCheckout, retrieveCheckoutSession, setCancelAtPeriodEnd } from "./stripe";
+import { BASIC_OPEN, BASIC_PLAN, guaranteeEndsAt, statusGivesAccess } from "../shared/membership";
+import { createBasicSubscriptionCheckout, refundAndCancelSubscription, retrieveCheckoutSession, setCancelAtPeriodEnd } from "./stripe";
+import { notifyOwner } from "./_core/notification";
+import { setMemberCancelInfo } from "./members";
+import { isTestEmail } from "../shared/testData";
+import { formatAmount } from "./products";
 import { getLatestLeadByEmail } from "./db";
 import { ENV } from "./_core/env";
 import {
@@ -16,8 +20,10 @@ import {
 import { programSummaryForMember, saveGoalsAndBuild } from "./memberPrograms";
 import { goalsSchema } from "../shared/basicProgram";
 
-function publicMember(m: { email: string; name: string | null; status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean }) {
+function publicMember(m: { email: string; name: string | null; status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean; createdAt: Date; refundedAt: Date | null }) {
   return {
+    guaranteeEndsAt: guaranteeEndsAt(m),
+    refunded: Boolean(m.refundedAt),
     email: m.email,
     name: m.name,
     status: m.status,
@@ -93,12 +99,39 @@ export const membersRouter = router({
   }),
 
   /** Stops the subscription at the end of the paid month, or undoes that. */
-  setCancel: publicProcedure.input(z.object({ cancel: z.boolean() })).mutation(async ({ ctx, input }) => {
+  setCancel: publicProcedure.input(z.object({ cancel: z.boolean(), reason: z.string().trim().max(500).optional() })).mutation(async ({ ctx, input }) => {
     const member = await memberFromRequest(ctx.req);
     if (!member || !member.stripeSubscriptionId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign in first." });
     const sub = await setCancelAtPeriodEnd(member.stripeSubscriptionId, input.cancel);
-    const saved = await saveMember({ email: member.email, name: member.name, sub });
+    let saved = await saveMember({ email: member.email, name: member.name, sub });
+    if (input.cancel) {
+      await setMemberCancelInfo(member.id, { reason: input.reason || null });
+      if (!isTestEmail(member.email)) {
+        notifyOwner({
+          title: `Basic cancelled: ${member.name || member.email}`,
+          content: `Email: ${member.email}\nAccess until: ${sub.currentPeriodEnd?.toISOString().slice(0, 10) ?? "-"}\nWhy: ${input.reason || "(no reason given)"}`,
+        }).catch(() => {});
+      }
+    }
     return saved.member ? publicMember(saved.member) : null;
+  }),
+
+  /** The 14 day guarantee: refunds the first payment and ends the subscription now. */
+  refund: publicProcedure.input(z.object({ reason: z.string().trim().max(500).optional() })).mutation(async ({ ctx, input }) => {
+    const member = await memberFromRequest(ctx.req);
+    if (!member || !member.stripeSubscriptionId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign in first." });
+    if (!guaranteeEndsAt(member)) throw new TRPCError({ code: "FORBIDDEN", message: "The 14 day guarantee has ended for this subscription." });
+    const { refundedCents, sub } = await refundAndCancelSubscription(member.stripeSubscriptionId, input.reason || "");
+    await saveMember({ email: member.email, name: member.name, sub });
+    await setMemberCancelInfo(member.id, { reason: input.reason || null, refunded: true });
+    const amount = formatAmount(refundedCents, BASIC_PLAN.currency);
+    if (!isTestEmail(member.email)) {
+      notifyOwner({
+        title: `Basic refunded (14 day guarantee): ${member.name || member.email}, ${amount}`,
+        content: `Email: ${member.email}\nRefunded: ${amount}\nWhy: ${input.reason || "(no reason given)"}`,
+      }).catch(() => {});
+    }
+    return { ok: true as const, refundedCents };
   }),
 
   signOut: publicProcedure.mutation(({ ctx }) => {
