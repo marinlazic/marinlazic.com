@@ -61,3 +61,50 @@ describe("Basic program builder", () => {
     expect(html).not.toContain("<b>x</b>");
   });
 });
+
+describe("Basic program builder, detailed answers", () => {
+  const base: BasicGoals = goalsFor({});
+  function goalsFor(extra: Partial<BasicGoals>): BasicGoals {
+    return { goal: "strength", equipment: "gym", level: "some", days: 3, limits: [], sport: "", notes: "", injuryNote: "", minutes: 60, stage: "none", season: "none", eventDate: "", dislikes: "", best: {}, ...extra } as BasicGoals;
+  }
+  const allNames = (p: ReturnType<typeof buildProgram>) => p.days.flatMap(d => d.pairs.flatMap(x => x.exercises.map(e => e.name)));
+
+  it("shortens a 30 minute session and lengthens a 75 minute one", () => {
+    const pairs = (m: number) => buildProgram(goalsFor({ minutes: m })).days[0].pairs.length;
+    expect(pairs(30)).toBeLessThan(pairs(60));
+    expect(pairs(75)).toBeGreaterThan(pairs(60));
+  });
+
+  it("leaves out exercises the member hates", () => {
+    const p = buildProgram(goalsFor({ dislikes: "lunges, step ups", goal: "fat-loss" }));
+    for (const n of allNames(p)) expect(n.toLowerCase()).not.toMatch(/lunge|step up/);
+  });
+
+  it("prints kg targets from the best set of 5", () => {
+    const p = buildProgram(goalsFor({ best: { squat: 100 } }));
+    const squat = p.days.flatMap(d => d.pairs.flatMap(x => x.exercises)).find(e => e.name === "Back squat")!;
+    expect(squat.weeks[0].load).toContain("Aim near 100 kg");
+    expect(squat.weeks[1].load).toContain("about 92.5 kg");
+  });
+
+  it("adds bone loading for a woman after menopause, and no jumps at 60 and over", () => {
+    const p = buildProgram(goalsFor({ sex: "female", age: "60+", stage: "menopause", goal: "athletic" }));
+    const names = allNames(p);
+    expect(names).toContain("Heel drops");
+    expect(names).not.toContain("Box jump");
+    expect(names).not.toContain("Pogo hops");
+    expect(p.rules.join(" ")).toMatch(/bone/i);
+  });
+
+  it("adds the in season rule and keeps the injury note", () => {
+    const p = buildProgram(goalsFor({ season: "in", sport: "water polo", limits: ["hip"], injuryNote: "left hip flexor" }));
+    expect(p.rules.join(" ")).toContain("48 hours before a game");
+    expect(p.rules.join(" ")).toContain("left hip flexor");
+    expect(allNames(p)).not.toContain("Lateral lunge");
+  });
+
+  it("still reads answers saved before the new questions", () => {
+    expect(() => buildProgram({ goal: "muscle", level: "new", equipment: "dumbbells", days: 2, limits: ["knee"], sport: "", notes: "" } as BasicGoals)).not.toThrow();
+    expect(base.minutes).toBe(60);
+  });
+});
