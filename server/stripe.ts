@@ -202,3 +202,99 @@ export async function retrieveSubscription(subscriptionId: string): Promise<Subs
 export async function setCancelAtPeriodEnd(subscriptionId: string, cancel: boolean): Promise<SubscriptionSnapshot> {
   return snapshotSubscription(await getStripe().subscriptions.update(subscriptionId, { cancel_at_period_end: cancel }));
 }
+
+// ─── Gift vouchers (Christmas 2026) ─────────────────────
+
+/** One payment for a gift. Everything the voucher needs rides along in the metadata. */
+export async function createGiftCheckout(params: {
+  origin: string;
+  gift: string;
+  programSlug?: string | null;
+  title: string;
+  description: string;
+  amountCents: number;
+  buyerEmail?: string;
+  buyerName?: string;
+  recipientName: string;
+  recipientEmail: string;
+  message?: string;
+  sendChristmas: boolean;
+}) {
+  const s = getStripe();
+  const meta: Record<string, string> = {
+    kind: "gift",
+    product_id: `gift-${params.gift}`,
+    gift: params.gift,
+    program_slug: params.programSlug ?? "",
+    buyer_name: (params.buyerName ?? "").slice(0, 200),
+    recipient_name: params.recipientName.slice(0, 120),
+    recipient_email: params.recipientEmail.slice(0, 320),
+    message: (params.message ?? "").slice(0, 300),
+    send_christmas: params.sendChristmas ? "yes" : "no",
+  };
+  const session = await s.checkout.sessions.create({
+    mode: "payment",
+    payment_method_types: ["card"],
+    ...(params.buyerEmail ? { customer_email: params.buyerEmail } : {}),
+    line_items: [
+      {
+        price_data: {
+          currency: "aud",
+          product_data: { name: `Gift: ${params.title}`, description: params.description },
+          unit_amount: params.amountCents,
+        },
+        quantity: 1,
+      },
+    ],
+    metadata: meta,
+    payment_intent_data: { metadata: meta, description: `Gift voucher: ${params.title} for ${params.recipientName}` },
+    custom_text: { submit: { message: "Your voucher arrives by email in minutes, ready to print. Valid for 3 years." } },
+    success_url: `${params.origin}/gift/thanks?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${params.origin}/gift`,
+  });
+  return { url: session.url, sessionId: session.id };
+}
+
+/**
+ * Activating a Basic or coaching gift: a subscription with a free trial for
+ * the months that were paid for and no card asked for. If no card is added by
+ * the end of the trial, Stripe cancels it, so the person is never charged by
+ * surprise. The usual webhook paths then create the member or client.
+ */
+export async function createGiftRedeemCheckout(params: { origin: string; plan: "basic" | "coaching"; months: number; email: string; code: string }) {
+  const s = getStripe();
+  const isCoaching = params.plan === "coaching";
+  const trialEnd = new Date();
+  trialEnd.setMonth(trialEnd.getMonth() + params.months);
+  const meta = isCoaching
+    ? { product_id: COACHING_PLAN.productId, plan: COACHING_PLAN.id, interval: "month", gift_code: params.code }
+    : { product_id: BASIC_PLAN.productId, plan: BASIC_PLAN.id, interval: "month", gift_code: params.code };
+  const session = await s.checkout.sessions.create({
+    mode: "subscription",
+    customer_email: params.email,
+    payment_method_collection: "if_required",
+    line_items: [
+      {
+        price_data: {
+          currency: "aud",
+          product_data: isCoaching
+            ? { name: COACHING_PLAN.name, description: COACHING_PLAN.description }
+            : { name: BASIC_PLAN.name, description: BASIC_PLAN.description },
+          unit_amount: isCoaching ? COACHING_PLAN.priceInCents : BASIC_PLAN.priceInCents,
+          recurring: { interval: "month" },
+        },
+        quantity: 1,
+      },
+    ],
+    subscription_data: {
+      metadata: meta,
+      trial_end: Math.floor(trialEnd.getTime() / 1000),
+      trial_settings: { end_behavior: { missing_payment_method: "cancel" } },
+    },
+    metadata: meta,
+    custom_text: { submit: { message: `A gift. Free for ${params.months} months. No card needed, nothing is charged, and it ends by itself.` } },
+    success_url: isCoaching ? `${params.origin}/coaching/welcome?session_id={CHECKOUT_SESSION_ID}` : `${params.origin}/members?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${params.origin}/redeem?code=${encodeURIComponent(params.code)}`,
+  });
+  return { url: session.url, sessionId: session.id };
+}

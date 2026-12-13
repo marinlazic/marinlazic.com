@@ -7,6 +7,7 @@ import { sendPurchaseConfirmationEmail } from "./email";
 import { PRODUCTS, formatAmount } from "./products";
 import { handleSubscriptionChanged, handleSubscriptionCheckout } from "./members";
 import { handleCoachingCheckout, handleCoachingSubscriptionChanged, isCoachingSession } from "./coaching";
+import { handleGiftCheckout, isGiftSession, markGiftRedeemedFromSession } from "./gifts";
 
 export const stripeWebhookRouter = Router();
 
@@ -22,9 +23,16 @@ export async function handleCheckoutCompleted(session: any) {
     // 1:1 online coaching has its own path: client row, welcome email with the start questions.
     if (isCoachingSession(session)) {
       await handleCoachingCheckout(session);
-      return;
+    } else {
+      await handleSubscriptionCheckout(session);
     }
-    await handleSubscriptionCheckout(session);
+    // An activated gift voucher: mark the code used.
+    await markGiftRedeemedFromSession(session).catch(e => console.warn("[Stripe Webhook] Gift redeem mark failed:", e));
+    return;
+  }
+  // A gift voucher: save it with a code and email the buyer the voucher.
+  if (isGiftSession(session)) {
+    await handleGiftCheckout(session);
     return;
   }
   const customerEmail: string =

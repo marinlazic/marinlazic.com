@@ -25,6 +25,9 @@ import Library from "./pages/Library";
 import LibraryProgram from "./pages/LibraryProgram";
 import Pricing from "./pages/Pricing";
 import Members from "./pages/Members";
+import Gift from "./pages/Gift";
+import GiftThanks from "./pages/GiftThanks";
+import Redeem from "./pages/Redeem";
 import { Head } from "./components/Head";
 import { RouteAnalytics } from "./components/RouteAnalytics";
 import Report from "./pages/Report";
@@ -66,6 +69,9 @@ function Routes() {
       <Route path="/speaking" component={Speaking} />
       <Route path="/pricing" component={Pricing} />
       <Route path="/members" component={Members} />
+      <Route path="/gift" component={Gift} />
+      <Route path="/gift/thanks" component={GiftThanks} />
+      <Route path="/redeem" component={Redeem} />
       <Route path="/coaching/start">
         <Suspense fallback={<Loading />}>
           <CoachingStart />

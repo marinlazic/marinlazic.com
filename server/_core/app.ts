@@ -14,6 +14,7 @@ import { registerGmailRoutes } from "../gmail";
 import { registerShortLinks } from "../shortLinks";
 import { registerAiCrawlerLog } from "../aiCrawlers";
 import { registerMemberRoutes } from "../members";
+import { registerGiftRoutes } from "../gifts";
 import { registerNextStepRoutes } from "../nextStep";
 import { registerProgramRoutes } from "../memberPrograms";
 
@@ -47,6 +48,7 @@ export async function createApp(options: { httpServer?: Server } = {}): Promise<
 
   // Member sign in link, program PDF downloads and the admin PDF upload
   registerMemberRoutes(app);
+  registerGiftRoutes(app);
   registerNextStepRoutes(app);
   registerProgramRoutes(app);
 

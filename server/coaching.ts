@@ -20,6 +20,7 @@ import { retrieveSubscription, snapshotSubscription, type SubscriptionSnapshot }
 import { kitOnCoachingStart } from "./kit";
 import { sendCoachingIntakeReceivedEmail, sendCoachingWelcomeEmail } from "./email";
 import { formatAmount } from "./products";
+import { formatDateAu } from "../shared/gifts";
 
 const INTAKE_LINK_MS = 60 * 24 * 60 * 60 * 1000; // 60 days
 
@@ -149,7 +150,8 @@ export async function handleCoachingCheckout(session: any): Promise<CoachingClie
   }
 
   try {
-    await sendCoachingWelcomeEmail({ email, name, amountFormatted, formUrl: await intakeUrlFor(email) });
+    const giftUntil = session.metadata?.gift_code && sub.currentPeriodEnd ? formatDateAu(sub.currentPeriodEnd) : undefined;
+    await sendCoachingWelcomeEmail({ email, name, amountFormatted, formUrl: await intakeUrlFor(email), giftUntil });
   } catch (e) {
     console.warn("[Coaching] Failed to send welcome email:", e);
   }
