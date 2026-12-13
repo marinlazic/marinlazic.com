@@ -490,7 +490,7 @@ function Services() {
 // ─── About ───────────────────────────────────────────────
 const EXPERIENCE = [
   [
-    "Strength and Conditioning Coach",
+    "National Lead Strength and Conditioning Coach",
     "Australian Men's Water Polo Team",
     "Supported the team's preparation for Paris 2024 and continues to support the LA28 pathway.",
   ],
@@ -534,7 +534,7 @@ function About() {
             That experience shaped how I coach. I work with founders, CEOs and
             business owners who want training and recovery plans that fit
             their work and family commitments. The method comes from my role as
-            Strength and Conditioning Coach for the Australian Men's Water Polo
+            National Lead Strength and Conditioning Coach for the Australian Men's Water Polo
             Team, where I supported preparation for Paris 2024 and continue to
             support the LA28 pathway.
           </p>
@@ -670,7 +670,7 @@ function FAQ() {
               <h3 className="font-heading font-semibold text-[17px] lg:text-[19px] leading-snug">{faq.q}</h3>
               <Plus className="w-[22px] h-[22px] shrink-0 mt-0.5 transition-transform group-open:rotate-45" aria-hidden="true" />
             </summary>
-            <p className="text-base leading-[1.55] text-body pb-5 max-w-[760px]">{faq.a}</p>
+            <p className="text-base leading-[1.55] text-body pb-5 max-w-[760px] whitespace-pre-line">{faq.a}</p>
           </details>
         ))}
       </div>

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "wouter";
+import { clipText } from "@shared/clipText";
 import { getPageMeta, CANONICAL_ORIGIN, SITE_NAME } from "../data/siteMetadata";
 
 export function Head() {
@@ -20,12 +21,12 @@ export function Head() {
       el.content = value;
       owned(el);
     };
-    meta("description", head.description.replace(/\s+/g, " ").slice(0, 200));
+    meta("description", clipText(head.description));
     meta("author", "Marin Lazic");
     meta("og:title", head.socialTitle ?? head.title, true);
     meta(
       "og:description",
-      (head.socialDescription ?? head.description).replace(/\s+/g, " ").slice(0, 200),
+      clipText(head.socialDescription ?? head.description),
       true
     );
     meta("og:type", head.ogType || "website", true);
@@ -35,7 +36,7 @@ export function Head() {
     meta("twitter:title", head.socialTitle ?? head.title);
     meta(
       "twitter:description",
-      (head.socialDescription ?? head.description).replace(/\s+/g, " ").slice(0, 200)
+      clipText(head.socialDescription ?? head.description)
     );
     meta(
       "robots",

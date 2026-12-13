@@ -110,26 +110,26 @@ export const informationPages: Record<string, InformationPageConfig> = {
     title: "About Marin Lazic | Strength, health and performance coaching",
     h1: "About Marin Lazic",
     description:
-      "Marin Lazic is a Sydney based health and performance coach, founder of Otion, and Strength and Conditioning Coach for the Australian Men's Water Polo team.",
+      "Marin Lazic is a Sydney based health and performance coach, founder of Otion, and National Lead Strength and Conditioning Coach for the Australian Men's Water Polo team.",
     label: "About",
     sections: [
       {
         heading: "Work",
         content: [
-          "Marin Lazic is a Sydney based health and performance coach. He is the Strength and Conditioning Coach for the Australian Men's Water Polo team, with the Paris 2024 Olympic campaign behind him and the Los Angeles 2028 campaign ahead.",
+          "Marin Lazic is a Sydney based health and performance coach. He is the National Lead Strength and Conditioning Coach for the Australian Men's Water Polo team, with the Paris 2024 Olympic campaign behind him and the Los Angeles 2028 campaign ahead.",
           "He also founded Otion, a health and performance business that works with people and teams on practical training, recovery and health behaviours.",
         ],
       },
       {
         heading: "Experience and qualifications",
         content: [
-          "Strength and Conditioning Coach, Australian Men's Water Polo Team, October 2021 to present. National Lead S&C through four international campaigns: 2023 World Championships in Fukuoka, 2024 World Championships in Doha, the Paris 2024 Olympic Games, and the 2025 World Championships in Singapore. Now supporting the LA28 pathway.",
+          "National Lead Strength and Conditioning Coach, Australian Men's Water Polo Team, October 2021 to present. Four international campaigns: 2023 World Championships in Fukuoka, 2024 World Championships in Doha, the Paris 2024 Olympic Games, and the 2025 World Championships in Singapore. Now supporting the LA28 pathway.",
           "First worked with the Australian national water polo program in 2015, supporting Rio Olympic preparation across Sydney camps and test series against Japan and Italy. Assistant coach and S&C with the Australian team at the World University Games in Taipei.",
           "Founder, Otion, September 2023 to present. Health and performance coaching for founders, executives and organisations.",
-          "TRX Master Instructor, 2008 to 2023. Trigger Point Master Trainer, 2012 to 2021.",
+          "TRX Master Trainer, Fitness Anywhere (TRX), 2008 to 2023. Trigger Point Master Trainer, 2012 to 2021.",
           "Strength and conditioning for Australian Water Polo League clubs: West Magpies, Drummoyne Devils, Balmain Tigers.",
           "Former New Zealand Men's National Water Polo Team athlete. Trained under Hungarian coach Dénes Kemény.",
-          "Qualifications: ASCA Level 2 (Australian Strength and Conditioning Association), Certificate IV in Fitness, TRX Master Instructor, Institute of Motion certified.",
+          "Qualifications: ASCA Level 2 (Australian Strength and Conditioning Association), Certificate IV in Fitness, TRX Master Trainer, Institute of Motion certified.",
         ],
       },
       {
@@ -167,20 +167,20 @@ export const informationPages: Record<string, InformationPageConfig> = {
         heading: "One to one coaching",
         content: [
           "This is one to one health and performance coaching for executives who want a clear training and recovery plan that fits the reality of work and life.",
-          "Coaching is $1,500 a month in Australian dollars, with a minimum of three months. The programme is agreed after an application, so the scope is appropriate for the person and their context.",
+          "Coaching is $1,500 a month in Australian dollars, with a minimum of three months. The program is agreed after an application, so the scope is appropriate for the person and their context.",
         ],
       },
       {
         heading: "What informs the work",
         content: [
           "Training, recovery, sleep and aerobic work are considered alongside the metrics already available to the client. These can include HRV, resting heart rate, strength markers and subjective context such as workload, sleep and how training feels.",
-          "The training programme is delivered through BridgeAthletic, using the existing platform as the home for the programme.",
+          "The training program is delivered through BridgeAthletic, using the existing platform as the home for the program.",
         ],
       },
       {
         heading: "Getting started",
         content: [
-          "Start with an application. It is a chance to outline your goals, current training, constraints and relevant context. If there is a fit, the programme can then be agreed by email.",
+          "Start with an application. It is a chance to outline your goals, current training, constraints and relevant context. If there is a fit, the program can then be agreed by email.",
           "This is coaching, not medical care. It does not diagnose illness, prescribe treatment or replace advice from a qualified health professional.",
         ],
       },
@@ -253,7 +253,7 @@ export const informationPages: Record<string, InformationPageConfig> = {
             description: "A guide to easier aerobic work when time is limited.",
           },
           {
-            label: "Executive fitness programme",
+            label: "Executive fitness program",
             href: "/insights/executive-fitness-program-strength-cardio-recovery",
             description:
               "An example framework that combines strength, cardio and recovery.",

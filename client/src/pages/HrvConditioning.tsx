@@ -12,7 +12,7 @@ export default function HrvConditioning() {
           <p className="text-base text-mute leading-relaxed mb-10 max-w-xl">
             A proposed conditioning format that may use heart rate variability
             as one coaching input. HRV does not decide training on its own.
-            Device-consistent individual trends are considered alongside sleep,
+            Device consistent individual trends are considered alongside sleep,
             symptoms and recent training load.
           </p>
 
@@ -42,7 +42,7 @@ export default function HrvConditioning() {
                   <div className="w-1.5 h-1.5 bg-ink rounded-full mt-2 shrink-0" />
                   <p className="text-sm text-body leading-relaxed">
                     A mixed trend may lead to a discussion about keeping the
-                    session easier, shortening it or selecting a lower-load
+                    session easier, shortening it or selecting a lower load
                     option.
                   </p>
                 </div>
@@ -81,7 +81,7 @@ export default function HrvConditioning() {
                 <div className="flex items-start gap-3">
                   <div className="w-1.5 h-1.5 bg-ink rounded-full mt-2 shrink-0" />
                   <p className="text-sm text-body leading-relaxed">
-                    A simple tracking approach may help record device-consistent
+                    A simple tracking approach may help record device consistent
                     HRV trends alongside sleep, symptoms and training load.
                     Outcomes vary and are not guaranteed.
                   </p>

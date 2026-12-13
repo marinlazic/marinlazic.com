@@ -33,7 +33,7 @@ export default function BloodWork() {
                 <div className="flex items-start gap-3">
                   <div className="w-1.5 h-1.5 bg-ink rounded-full mt-2 shrink-0" />
                   <p className="text-sm text-body leading-relaxed">
-                    Support to apply clinician-cleared exercise and nutrition
+                    Support to apply clinician cleared exercise and nutrition
                     guidance within a coaching plan.
                   </p>
                 </div>
@@ -67,7 +67,7 @@ export default function BloodWork() {
                     2.
                   </span>
                   <p className="text-sm text-body leading-relaxed">
-                    Share any clinician-cleared exercise or nutrition guidance
+                    Share any clinician cleared exercise or nutrition guidance
                     you want the coach to consider.
                   </p>
                 </div>
@@ -100,7 +100,7 @@ export default function BloodWork() {
                 <strong className="text-body">Important:</strong> This
                 proposed service is not available to order or use as a medical
                 service. A clinician orders and interprets testing. Coaching is
-                limited to clinician-cleared exercise and nutrition guidance.
+                limited to clinician cleared exercise and nutrition guidance.
               </p>
             </div>
           </div>

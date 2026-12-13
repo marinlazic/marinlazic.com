@@ -1,5 +1,5 @@
 // /recovery-guide: the page every Instagram link and email can point to.
-// What the guide is, what is inside, the signup, and a taste of section 04.
+// What the guide is, what is inside, the signup, and a taste of the guide.
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Breadcrumbs, Navigation } from "./InformationPage";
 import { GuideSignup } from "@/components/GuideSignup";
@@ -38,7 +38,7 @@ export default function RecoveryGuide() {
 
           {fatigue && fatigue.type === "tiles" && (
             <section className="border-t border-line pt-7 mb-16">
-              <h2 className="text-[13px] text-mute font-medium mb-2">A taste of section 04</h2>
+              <h2 className="text-[13px] text-mute font-medium mb-2">A taste of the guide</h2>
               <p className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.02em] mb-8">The four kinds of fatigue</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {fatigue.items.map(t => (
@@ -55,7 +55,7 @@ export default function RecoveryGuide() {
                 ))}
               </div>
               <p className="text-sm text-mute mt-8 max-w-2xl">
-                Section 05 gives you the matching list for each one: cold water, stretching, easy movement, compression, breathing, light and sleep, with times and temperatures.
+                The guide gives you the matching list for each one: cold water, stretching, easy movement, compression, breathing, light and sleep, with times and temperatures.
               </p>
             </section>
           )}

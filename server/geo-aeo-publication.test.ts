@@ -10,7 +10,7 @@ import {
 } from "../client/src/data/siteMetadata";
 import { articles } from "../client/src/data/articlesData";
 import { resources } from "../client/src/pages/ResourcePage";
-import { HOME_FAQS, APPLY_FAQS } from "../shared/siteFaq";
+import { HOME_FAQS, APPLY_FAQS, faqPlainText } from "../shared/siteFaq";
 import { composeHtml, buildHeadTags } from "./seoHtml";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -61,7 +61,7 @@ describe("GEO and AEO publication regression guards", () => {
           q: q.name,
           a: q.acceptedAnswer.text,
         }))
-      ).toEqual(faqs);
+      ).toEqual(faqs.map(f => ({ q: f.q, a: faqPlainText(f.a) })));
     }
     expect(JSON.stringify(graph("/"))).not.toContain("SearchAction");
     expect(JSON.stringify(graph("/"))).not.toContain("alumniOf");

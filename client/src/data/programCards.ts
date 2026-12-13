@@ -14,9 +14,9 @@ const CARD_LINES: Record<string, string> = {
   "perimenopause-strength": "Heavy, progressive lifting to build strength and keep your energy steady as your hormones start to change.",
   "menopause-strength": "Lift heavier with a plan built for life after your periods stop.",
   "strength-for-bone-health": "Heavy, progressive loading to build stronger bones. Check with your doctor before you start.",
-  "women-leaders-performance": "Strength, energy and stress control for women who run teams and companies. Gym or home.",
+  "women-leaders-performance": "Strength, energy and stress control for women who run teams and companies. Home or gym.",
   "leader-performance-program": "Strength, energy and sleep habits for people with too many meetings.",
-  "travel-week-training": "30 minute hotel room sessions that keep your training going on the road. No gym needed.",
+  "travel-week-training": "30 minute sessions that keep your training going on the road. Hotel room, home or gym.",
   "the-corporate-athlete": "Train, recover and perform at work the way an athlete prepares for a season.",
 };
 

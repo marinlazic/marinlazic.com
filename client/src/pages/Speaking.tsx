@@ -50,12 +50,12 @@ const SESSIONS = [
   },
   {
     title: "Beyond the bench press: training for real life",
-    body: "Most training programs miss. This session covers eye training, breathwork and movement patterning, the methods used with Olympic athletes, and how to programme training that carries over to work and life.",
+    body: "Most training programs miss. This session covers eye training, breathwork and movement patterning, the methods used with Olympic athletes, and how to plan training that carries over to work and life.",
   },
 ];
 
 const CREDENTIALS = [
-  "Strength and Conditioning Coach, Australian Men's Water Polo Team, since 2021",
+  "National Lead Strength and Conditioning Coach, Australian Men's Water Polo Team, since 2021",
   "Prepared the team for the Paris 2024 Olympic Games",
   "World Championships 2023, 2024 and 2025. World Cup 2022",
   "ASCA Level 2 accredited Strength and Conditioning Coach",

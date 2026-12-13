@@ -2,10 +2,9 @@
 // approved "Marin Lazic Pricing Page" design (Dec 2026). The offers and their
 // prices live in client/src/data/pricing.ts.
 //
-// Basic and the app are not open yet, so their buttons lead to a short list
-// form on this page instead of a checkout. Basic turns into a real checkout
-// when BASIC_OPEN is set in shared/membership.ts. Then remove `opening` from
-// the offer.
+// Basic is open (BASIC_OPEN in shared/membership.ts), so its card shows the
+// Subscribe buttons, also in the first HTML that search engines and AI tools
+// read. The app is not open yet, so its button leads to a short list form.
 import { WordHero } from "@/components/site/WordHero";
 import { useState } from "react";
 import { ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
@@ -17,6 +16,7 @@ import { Navigation } from "./InformationPage";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
 import { ConsentNote } from "@/components/ConsentNote";
+import { BASIC_OPEN } from "@shared/membership";
 const BASIC = OFFERS.find(o => o.id === "basic")!;
 const programPrices = PROGRAMS.map(p => p.price);
 const ONE_PROGRAM = `$${Math.min(...programPrices)} to $${Math.max(...programPrices)}`;
@@ -219,10 +219,10 @@ function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o
 
   return (
     <section id="list" className="mt-14 lg:mt-[88px] scroll-mt-24">
-      <Label right="The app">Opening soon</Label>
+      <Label right={offer === "basic" ? "Basic and the app" : "The app"}>Opening soon</Label>
       <div className="mt-7 lg:mt-11 grid gap-7 lg:gap-[72px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start">
         <div className="min-w-0">
-          <h2 className="ml-h2">The app is not open yet.</h2>
+          <h2 className="ml-h2">{offer === "basic" ? "Basic and the app are not open yet." : "The app is not open yet."}</h2>
           <p className="ml-lede mt-4 max-w-[520px]">
             Leave your email and I will send you the link the day it opens. No charge until
             then.
@@ -244,7 +244,7 @@ function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o
               <fieldset>
                 <legend className="block text-[13px] font-medium text-mute mb-1.5">Which one?</legend>
                 <div className="flex flex-wrap gap-2">
-                  {(["app"] as const).map(id => {
+                  {(offer === "basic" ? (["basic", "app"] as const) : (["app"] as const)).map(id => {
                     const o = OFFERS.find(x => x.id === id)!;
                     const on = offer === id;
                     return (
@@ -381,7 +381,7 @@ export default function Pricing() {
                         .
                       </p>
                     ) : null}
-                    {c.id === "basic" && basicPlan.data?.canBuy ? (
+                    {c.id === "basic" && (basicPlan.data ? basicPlan.data.canBuy : BASIC_OPEN) ? (
                       <>
                         <button
                           type="button"

@@ -87,24 +87,32 @@ export const SECTIONS: ProgramSection[] = [
     heading: "Written for water polo players.",
     title: "Water polo",
     blurb:
-      "Built by the strength and conditioning coach of the Australian Men's Water Polo Team.",
+      "Built by the National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team.",
   },
 ];
 
-const DEFAULT_FAQS = [
+const GYM_ANSWERS: Record<string, string> = {
+  Gym: "Yes. This program uses gym equipment.",
+  "Gym or home": "No. Train at home or at the gym. The sessions can be adjusted for either.",
+  "Hotel room or gym": "No. Every session works in a hotel room or at home, and can be adjusted for a gym when you have one.",
+};
+
+const faqsFor = (place = "Gym") => [
   {
     q: "Where do I do the program?",
     a: "In the Bridge app. After you buy, Bridge adds the program to your account. You open it on your phone, see each session and log your sets.",
   },
   {
     q: "Do I need a gym?",
-    a: "Yes. This program uses gym equipment.",
+    a: GYM_ANSWERS[place] ?? GYM_ANSWERS.Gym,
   },
   {
     q: "Is this a medical program?",
     a: "No. It is training support. If you have an injury or a health condition, check with your doctor before you start.",
   },
 ];
+
+const DEFAULT_FAQS = faqsFor("Gym");
 
 const BASE_PROGRAMS: Program[] = [
   {
@@ -113,7 +121,7 @@ const BASE_PROGRAMS: Program[] = [
     name: "Water Polo Hypertrophy",
     line: "Build muscle for the pool over 4 weeks.",
     description:
-      "A four week gym program for water polo players who want more muscle, strength that holds up in contact and shoulders that stay healthy. It is hypertrophy training built for water polo, not general bodybuilding. It comes from the strength and conditioning work Marin Lazic does as the Strength and Conditioning Coach of the Australian Men's Water Polo Team, including the Paris Olympic Games.",
+      "A four week gym program for water polo players who want more muscle, strength that holds up in contact and shoulders that stay healthy. It is hypertrophy training built for water polo, not general bodybuilding. It comes from the strength and conditioning work Marin Lazic does as the National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team, including the Paris Olympic Games.",
     highlights: [
       "Water polo specific hypertrophy",
       "Shoulder smart training volume",
@@ -158,7 +166,7 @@ const BASE_PROGRAMS: Program[] = [
     name: "Water Polo Max Strength and Power",
     line: "Get stronger and more powerful in 4 weeks, 3 sessions a week.",
     description:
-      "A four week gym program, three days a week, that builds maximum strength and power for water polo players. Each main lift is paired with a jump or a throw, so the strength you build gets used at speed. It comes from the work Marin Lazic does as the Strength and Conditioning Coach of the Australian Men's Water Polo Team.",
+      "A four week gym program, three days a week, that builds maximum strength and power for water polo players. Each main lift is paired with a jump or a throw, so the strength you build gets used at speed. It comes from the work Marin Lazic does as the National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team.",
     highlights: [
       "Trap bar deadlift, bench press and Zercher squat, each paired with a jump or a throw",
       "3 pulls for every 1 push, to look after your shoulders",
@@ -395,13 +403,13 @@ const PLANNED: Upcoming[] = [
   {
     section: "leaders",
     name: "Travel Week Training",
-    line: "A 4 week travel workout plan. 30 minute hotel room sessions that keep your training going on the road, with no gym needed.",
-    highlights: ["30 minute sessions you can do in a hotel room", "No gym needed", "3 sessions a week", "4 weeks, delivered in the Bridge app"],
+    line: "A 4 week travel workout plan. 30 minute sessions that keep your training going on the road, in a hotel room, at home or in a gym.",
+    highlights: ["30 minute sessions you can do in a hotel room", "Can be adjusted for a gym", "3 sessions a week", "4 weeks, delivered in the Bridge app"],
     weeks: 4,
     sessionsPerWeek: 3,
     price: shownPrice(119),
     tag: "leaders",
-    place: "Hotel room",
+    place: "Hotel room or gym",
     word: "travel",
     emoji: "\u2708\uFE0F",
     image: unsplash("photo-1760084081757-6f918c08403b"),
@@ -510,7 +518,7 @@ const LIVE: Record<string, { slug: string; buyUrl: string; level: string; forWho
     slug: "travel-week-training",
     buyUrl: "https://bridgeathletic.com/product/travelweektraining-1748851",
     level: "Frequent travellers",
-    forWho: ["People who travel for work and miss sessions", "People who want 30 minute hotel room workouts with no gym"],
+    forWho: ["People who travel for work and miss sessions", "People who want 30 minute workouts in a hotel room, at home or in a gym"],
     faq: "How long is the Travel Week Training program?",
   },
   "The Corporate Athlete": {
@@ -541,11 +549,11 @@ const LIVE_PROGRAMS: Program[] = PLANNED.filter(u => LIVE[u.name]).map(u => {
     buyUrl: l.buyUrl,
     forWho: l.forWho,
     includes: [
-      `${u.weeks} weeks, ${u.sessionsPerWeek} gym sessions a week, in the Bridge app`,
+      `${u.weeks} weeks, ${u.sessionsPerWeek} ${u.place === "Gym" ? "gym " : ""}sessions a week, in the Bridge app`,
       "Sets, reps and exercise demos for each session",
       "A log for your weights, so you can see progress week to week",
     ],
-    faqs: [{ q: l.faq, a: `${NUM_WORDS[u.weeks][0].toUpperCase()}${NUM_WORDS[u.weeks].slice(1)} weeks, ${NUM_WORDS[u.sessionsPerWeek]} sessions a week.` }, ...DEFAULT_FAQS],
+    faqs: [{ q: l.faq, a: `${NUM_WORDS[u.weeks][0].toUpperCase()}${NUM_WORDS[u.weeks].slice(1)} weeks, ${NUM_WORDS[u.sessionsPerWeek]} sessions a week.` }, ...faqsFor(u.place)],
     modified: "2026-10-25",
     image: u.image,
     imageAlt: u.imageAlt,
