@@ -271,7 +271,7 @@ export async function saveAppIntake(email: string, intake: AppIntake): Promise<A
 // ─── Marin: invite sent ─────────────────────────────────
 
 /** Marks the member as set up and emails them the sign in steps. Safe to call twice. */
-export async function markAppSetupDone(email: string): Promise<{ member: AppMember | null; already: boolean }> {
+export async function markAppSetupDone(email: string, bridgeLink?: string): Promise<{ member: AppMember | null; already: boolean }> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const member = await getAppMemberByEmail(email);
@@ -284,6 +284,7 @@ export async function markAppSetupDone(email: string): Promise<{ member: AppMemb
     name: intake?.name || member.name,
     appEmail: intake?.appEmail || member.email,
     programName: intake?.program ? appProgramName(intake.program) : "your program",
+    bridgeLink,
   }).catch(e => console.warn("[App plan] Failed to send ready email:", e));
   return { member: rows[0] ?? member, already: false };
 }

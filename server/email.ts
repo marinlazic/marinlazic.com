@@ -767,7 +767,7 @@ export function appIntakeReceivedHtml(params: { name?: string | null; appEmail: 
   });
 }
 
-export function appReadyHtml(params: { name?: string | null; appEmail: string; programName: string }): string {
+export function appReadyHtml(params: { name?: string | null; appEmail: string; programName: string; bridgeLink?: string }): string {
   return appEmailHtml({
     firstName: firstNameOf(params.name),
     image: { src: `${EMAIL_IMG}/pricing-app.jpg`, alt: "A drawing of a phone with a training checklist" },
@@ -775,9 +775,13 @@ export function appReadyHtml(params: { name?: string | null; appEmail: string; p
     headline: "Your program is<br>on your phone.",
     paragraphs: [
       `Your Bridge invite has gone to ${esc(params.appEmail)}, and ${esc(params.programName)} is on your account.`,
-      "<b>1.</b> Open the invite email from Bridge and set a password. Check spam if it isn't in your inbox.<br><b>2.</b> Open the app and sign in with that same email.<br><b>3.</b> Your first session is on today's date. Tap it, watch the video for each exercise, and log what you lift.",
+      params.bridgeLink
+        ? "<b>1.</b> Tap the button below. It's your invite from Bridge Athletic. Set a password there with this same email.<br><b>2.</b> Download the app (links below) and sign in with that email and password.<br><b>3.</b> Your first session is on today's date. Tap it, watch the video for each exercise, and log what you lift."
+        : "<b>1.</b> Open the invite email from Bridge and set a password. Check spam if it isn't in your inbox.<br><b>2.</b> Open the app and sign in with that same email.<br><b>3.</b> Your first session is on today's date. Tap it, watch the video for each exercise, and log what you lift.",
+      "Downloading the app on its own won't show your program. Accept the invite first.",
       "Log every session. That's how you see the numbers go up.",
     ],
+    cta: params.bridgeLink ? { label: "Accept your Bridge invite", href: params.bridgeLink } : undefined,
     stepsDone: 4,
     download: true,
   });
@@ -794,7 +798,7 @@ export function sendAppIntakeReceivedEmail(params: { email: string; name?: strin
 }
 
 /** Marin pressed "invite sent": you're set up. */
-export function sendAppReadyEmail(params: { email: string; name?: string | null; appEmail: string; programName: string }): Promise<boolean> {
+export function sendAppReadyEmail(params: { email: string; name?: string | null; appEmail: string; programName: string; bridgeLink?: string }): Promise<boolean> {
   return sendAppEmail("app_ready", params.email, "You're set up in the app", appReadyHtml(params));
 }
 

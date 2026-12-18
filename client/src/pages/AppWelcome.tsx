@@ -19,7 +19,7 @@ import {
   type AppIntake,
   type AssessmentPrefill,
 } from "@shared/appPlan";
-import { PROGRAMS, programArt } from "@shared/programs";
+import { APP_PROGRAMS, PROGRAMS, programArt } from "@shared/programs";
 import { cardLine } from "@/data/programCards";
 import { Navigation } from "./InformationPage";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -124,7 +124,7 @@ function DownloadLinks() {
 }
 
 function ProgramPicker({ value, suggested, onPick }: { value: string; suggested?: string; onPick: (slug: string) => void }) {
-  const cards = [...PROGRAMS].sort((a, b) => (a.slug === suggested ? -1 : b.slug === suggested ? 1 : 0));
+  const cards = [...APP_PROGRAMS].sort((a, b) => (a.slug === suggested ? -1 : b.slug === suggested ? 1 : 0));
   return (
     <div role="radiogroup" aria-label="Program" className="grid gap-3 grid-cols-2 md:grid-cols-3">
       {cards.map(p => {
