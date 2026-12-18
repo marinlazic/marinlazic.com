@@ -17,7 +17,7 @@ export const COACHING_PLAN = {
   id: "coaching",
   productId: "coaching-1to1-online",
   name: "1:1 online coaching with Marin Lazic",
-  description: "Online only. Your program in the Bridge Athletic app, changed every week from what you did. Weekly written check in. 3 month minimum, then month to month.",
+  description: "Online only. Your program in the Bridge Athletic app, changed every week from what you did. WhatsApp with me any day. 3 month minimum, then month to month.",
   currency: "aud",
   priceInCents: 150000,
   minMonths: 3,
@@ -29,7 +29,7 @@ export const COACHING_TIMELINE = [
   { when: "Today", what: "Answer the start questions. About 8 minutes." },
   { when: "Within 2 days", what: "Your invite to the Bridge Athletic app arrives by email." },
   { when: "Within 5 days", what: "Your first 2 weeks are in the app. Week 1 includes simple tests so we have your starting numbers." },
-  { when: "Every Monday", what: "You send a short check in by email. I reply in writing and change your next week." },
+  { when: "Every week", what: "You message me on WhatsApp: how training went, a trip, a sore spot. I change your next week from it." },
   { when: "Week 12", what: "We repeat the tests and compare. You get a written review and the plan for the next block." },
 ] as const;
 
@@ -60,6 +60,7 @@ export const intakeSchema = z.object({
   numbers: text(1000).optional().default(""),
   wearable: z.enum(WEARABLES),
   appEmail: z.string().trim().email().max(320),
+  whatsapp: text(40).min(6, "Please add your WhatsApp number."),
   anythingElse: text(2000).optional().default(""),
 });
 
@@ -85,6 +86,7 @@ export function intakeLines(i: Intake): [string, string][] {
     ["Recent numbers", i.numbers || "-"],
     ["Wearable", i.wearable],
     ["Email for the Bridge app", i.appEmail],
+    ["WhatsApp", i.whatsapp || "-"],
     ["Anything else", i.anythingElse || "-"],
   ];
 }

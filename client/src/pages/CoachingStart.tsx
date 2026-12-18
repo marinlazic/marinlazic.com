@@ -21,9 +21,9 @@ const FIRST_TOTAL = money(COACHING_PLAN.priceInCents * COACHING_PLAN.minMonths);
 const WHAT_YOU_GET = [
   ["A program built for you", "In the Bridge Athletic app. Every session is on your phone with sets, reps, loads and video of each exercise."],
   ["Changed every week", "I see what you actually did, the loads and what you skipped, and change your next week from it."],
-  ["A weekly check in", "Every Monday you answer a few short questions by email. I reply in writing with what changes and why."],
+  ["WhatsApp with me", "Message me on WhatsApp: a trip, a sore joint, a bad week. I change your plan that week."],
   ["Your wearable, read weekly", "WHOOP, Garmin, Oura or Apple Watch. I look at resting heart rate, HRV and sleep next to your training."],
-  ["Questions any day", "Email me. I reply within 24 hours."],
+  ["Questions any day", "WhatsApp or email. I reply within 24 hours."],
 ] as const;
 
 const MEASURES = ["Strength and power numbers", "Resting heart rate", "HRV", "Sleep"];

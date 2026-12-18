@@ -202,7 +202,7 @@ export async function saveIntake(email: string, intake: Intake): Promise<Coachin
       .join("\n");
     notifyOwner({
       title: `${first ? "Start questions" : "Start questions updated"}: ${intake.name}`,
-      content: `${body}\n\nPaying email: ${client.email}\nNext: send the Bridge invite to ${intake.appEmail} within 2 days, first 2 weeks in the app within 5 days.`,
+      content: `${body}\n\nPaying email: ${client.email}\nNext: message them on WhatsApp (${intake.whatsapp}), send the Bridge invite to ${intake.appEmail} within 2 days, first 2 weeks in the app within 5 days.`,
     }).catch(e => console.warn("[Coaching] Failed to send answers to owner:", e));
   }
   if (first) {

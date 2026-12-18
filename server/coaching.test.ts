@@ -31,6 +31,7 @@ describe("1:1 online coaching", () => {
     doctorLimit: false,
     wearable: "WHOOP",
     appEmail: "test@example.com",
+    whatsapp: "+61 400 000 000",
   };
 
   it("accepts a complete form and lists every answer", () => {
@@ -39,6 +40,11 @@ describe("1:1 online coaching", () => {
     const lines = intakeLines(intake);
     expect(lines.find(([k]) => k === "Trains at")?.[1]).toBe("Full gym, Pool");
     expect(lines.find(([k]) => k === "Injuries or pain now")?.[1]).toBe("None");
+    expect(lines.find(([k]) => k === "WhatsApp")?.[1]).toBe("+61 400 000 000");
+  });
+
+  it("needs a WhatsApp number, because that is how coaching runs", () => {
+    expect(intakeSchema.safeParse({ ...good, whatsapp: "" }).success).toBe(false);
   });
 
   it("rejects a form without a goal or a place to train", () => {

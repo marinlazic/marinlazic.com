@@ -585,7 +585,7 @@ export async function sendCoachingWelcomeEmail(params: { email: string; name?: s
             ? `Your gift is activated. Your 1:1 online coaching is paid for until ${params.giftUntil}. Nothing is charged to you.`
             : `Thanks. Your 1:1 online coaching has started at ${params.amountFormatted}.`,
           "Your first step is the start questions. They take about 8 minutes. I build your program from your answers, so the more detail, the better it fits.",
-          "Then: your invite to the Bridge Athletic app within 2 days, and your first 2 weeks in the app within 5 days. Every Monday you send me a short check in by email and I change your next week from it.",
+          "Then: your invite to the Bridge Athletic app within 2 days, and your first 2 weeks in the app within 5 days. I message you on WhatsApp once I have your answers. From then on, message me any time and I change your next week from it.",
           "If anything is unclear, reply to this email.",
         ],
         { label: "Answer the start questions", href: params.formUrl },
@@ -614,6 +614,7 @@ export async function sendCoachingIntakeReceivedEmail(params: { email: string; n
       html: plainEmailHtml(firstNameOf(params.name), [
         "Thanks. I have your answers and I am building your first 2 weeks now.",
         `Your Bridge Athletic app invite goes to ${params.appEmail} within 2 days. Download the app and accept it. Your sessions show up there with sets, reps, loads and video.`,
+        "I will message you on WhatsApp in the next day or two, so you have my number.",
         "Week 1 includes a few simple tests, so we have your starting numbers to compare against at week 12.",
         "If something changes before then, an injury or a new date, reply to this email.",
       ]),

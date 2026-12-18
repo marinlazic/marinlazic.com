@@ -44,6 +44,7 @@ function emptyForm(email: string, name: string): Form {
     numbers: "",
     wearable: "",
     appEmail: email,
+    whatsapp: "",
     anythingElse: "",
   };
 }
@@ -119,6 +120,7 @@ function StartQuestions({ token, email, name, saved, onDone }: { token: string; 
     if (f.trainWhere.length === 0) missing.push("where you train");
     if (!f.wearable) missing.push("your wearable");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.appEmail.trim())) missing.push("an email for the app");
+    if (f.whatsapp.replace(/\D/g, "").length < 6) missing.push("your WhatsApp number");
     if (missing.length) {
       setError(`Please add ${missing.join(", ")}.`);
       return;
@@ -212,6 +214,9 @@ function StartQuestions({ token, email, name, saved, onDone }: { token: string; 
         </div>
         <Field id="appEmail" label="Email for your Bridge Athletic app invite" hint="Usually the same as this one.">
           <input id="appEmail" type="email" className={FIELD} value={f.appEmail} onChange={e => set("appEmail", e.target.value)} />
+        </Field>
+        <Field id="whatsapp" label="Your WhatsApp number" hint="With country code, like +61 412 345 678. This is how we talk each week.">
+          <input id="whatsapp" type="tel" autoComplete="tel" className={FIELD} value={f.whatsapp} onChange={e => set("whatsapp", e.target.value)} />
         </Field>
         <Field id="anythingElse" label="Anything else I should know?" hint="Work hours, travel, what has or hasn't worked before. Optional.">
           <textarea id="anythingElse" className={AREA} value={f.anythingElse} onChange={e => set("anythingElse", e.target.value)} />
