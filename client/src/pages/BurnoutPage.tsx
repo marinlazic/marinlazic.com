@@ -5,6 +5,7 @@
 // browser. Email signups go to the same guide endpoint as the rest of the site,
 // and every tap is logged through the site's own analytics.
 import { useEffect, useRef } from "react";
+import { seatsLine } from "@shared/appSeats";
 import { trpc } from "@/lib/trpc";
 import { useAnalytics, getSessionId } from "@/hooks/useAnalytics";
 import { getAttribution } from "@/lib/attribution";
@@ -61,6 +62,7 @@ export default function BurnoutPage({ view }: { view: View }) {
   const root = useRef<HTMLDivElement>(null);
   const { track } = useAnalytics();
   const subscribe = trpc.guides.subscribe.useMutation();
+  const utils = trpc.useUtils();
   const trackRef = useRef(track);
   const subRef = useRef(subscribe.mutateAsync);
   trackRef.current = track;
@@ -72,6 +74,7 @@ export default function BurnoutPage({ view }: { view: View }) {
     import("@/burnout/engine").then(({ mountBurnout }) => {
       if (!mounted) return;
       mountBurnout({
+        seatsLine: () => utils.appSeats.fetch().then(seatsLine),
         track: (name: string, data?: Record<string, unknown>) => trackRef.current(name, data as never),
         subscribe: ({ email, firstName, placement }: { email: string; firstName?: string; placement: string }) => {
           const a = getAttribution();

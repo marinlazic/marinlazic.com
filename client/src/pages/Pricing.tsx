@@ -6,6 +6,7 @@
 // Subscribe buttons, also in the first HTML that search engines and AI tools
 // read. The app is not open yet, so its button leads to a short list form.
 import { WordHero } from "@/components/site/WordHero";
+import { useAppSeatsLine } from "@/hooks/useAppSeats";
 import { useState } from "react";
 import { ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -295,6 +296,7 @@ function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o
 }
 
 export default function Pricing() {
+  const seats = useAppSeatsLine();
   const { track } = useAnalytics();
   const [listOffer, setListOffer] = useState<"basic" | "app">("app");
   // Basic: shows real Subscribe buttons once it is open (or to
@@ -346,6 +348,7 @@ export default function Pricing() {
                   <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 mt-5">
                     <span className="font-heading font-bold text-[34px] leading-none tracking-[-0.02em]">{o.price}</span>
                     {o.period ? <span className="ml-small">{o.period}</span> : null}
+                    {c.id === "app" && seats ? <span className="text-[13px] font-semibold rounded-full bg-[#FFC20E] text-ink px-2.5 py-0.5 self-center">{seats}</span> : null}
                   </p>
                   {c.priceNote ? <p className="text-[15px] leading-snug font-medium text-ink mt-2">{c.priceNote}</p> : null}
                   {c.proof ? (
@@ -462,6 +465,7 @@ export default function Pricing() {
                       {o.price}
                       {o.period ? <span className="font-sans font-normal text-[13px] tracking-normal text-mute"> {o.period}</span> : null}
                     </p>
+                    {w.id === "app" && seats ? <p className="mt-2"><span className="text-[13px] font-semibold rounded-full bg-[#FFC20E] text-ink px-2.5 py-0.5">{seats}</span></p> : null}
                   </div>
                   <div className="pt-6">
                     <p className="text-[13px] font-semibold text-mute">My time on you</p>

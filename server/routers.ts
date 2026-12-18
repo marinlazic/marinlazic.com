@@ -6,6 +6,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { adminRouter } from "./adminRouter";
 import { membersRouter } from "./membersRouter";
+import { readAppSeats } from "./appSeats";
 import { coachingRouter } from "./coachingRouter";
 import { giftsRouter } from "./giftsRouter";
 import { notifyOwner } from "./_core/notification";
@@ -267,6 +268,8 @@ export const appRouter = router({
   coaching: coachingRouter,
   gifts: giftsRouter,
   system: systemRouter,
+  // Spots left on the $69 app tier, shown beside its price.
+  appSeats: publicProcedure.query(() => readAppSeats()),
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {

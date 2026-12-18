@@ -885,7 +885,7 @@ export default function Assessment() {
                 Writing your report
               </h2>
               <p className="text-base text-mute leading-relaxed mb-6">
-                This usually takes 20 to 45 seconds. Keep this page open. A copy
+                This usually takes 30 to 60 seconds. Keep this page open. A copy
                 goes to your email.
               </p>
             </div>

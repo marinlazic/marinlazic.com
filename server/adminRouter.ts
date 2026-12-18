@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { and, desc, eq, gte, ilike, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import { adminProcedure, router } from "./_core/trpc";
+import { readAppSeats, writeAppSeats } from "./appSeats";
 import { getDb } from "./db";
 import {
   analyticsEvents,
@@ -972,6 +973,13 @@ async function visitShapes(days: number) {
 const daysInput = z.object({ days: z.number().int().min(1).max(365).default(30) }).optional();
 
 export const adminRouter = router({
+  // Bridge athlete seats for the $69 app tier. Marin types the numbers Bridge shows.
+  appSeats: router({
+    get: adminProcedure.query(() => readAppSeats()),
+    set: adminProcedure
+      .input(z.object({ total: z.number().int().min(1).max(100000), used: z.number().int().min(0).max(100000) }))
+      .mutation(({ input }) => writeAppSeats(input)),
+  }),
   // Basic members and their tracker logs.
   members: router({
     list: adminProcedure.query(() => coachOverview()),

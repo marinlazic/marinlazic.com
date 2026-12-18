@@ -17,6 +17,61 @@ const NAMES: Record<string, string> = {
   geminiModel: "AI model",
 };
 
+// Spots left on the $69 app tier. Type what Bridge shows: athlete seats used and
+// the plan's limit. The pricing page, the home page and the results page show
+// the difference as "8 spots left".
+function AppSeatsCard() {
+  const utils = trpc.useUtils();
+  const q = trpc.admin.appSeats.get.useQuery();
+  const save = trpc.admin.appSeats.set.useMutation({
+    onSuccess: () => {
+      utils.admin.appSeats.get.invalidate();
+      utils.appSeats.invalidate();
+    },
+  });
+  const [used, setUsed] = useState("");
+  const [total, setTotal] = useState("");
+  useEffect(() => {
+    if (q.data) {
+      setUsed(String(q.data.used));
+      setTotal(String(q.data.total));
+    }
+  }, [q.data]);
+  const left = Math.max(0, (Number(total) || 0) - (Number(used) || 0));
+  return (
+    <Panel title="App tier spots (Bridge seats)">
+      <div className="p-5 grid gap-4">
+        <p className="text-sm text-black/70">
+          Each $69 app member uses one athlete seat in Bridge. Type the numbers Bridge shows. The site shows the spots left beside the $69 price.
+        </p>
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="grid gap-1 text-sm">
+            <Label>Seats used</Label>
+            <input type="number" min={0} inputMode="numeric" value={used} onChange={e => setUsed(e.target.value)} className="border border-black/20 px-3 py-2 w-28 text-base" />
+          </label>
+          <label className="grid gap-1 text-sm">
+            <Label>Seat limit</Label>
+            <input type="number" min={1} inputMode="numeric" value={total} onChange={e => setTotal(e.target.value)} className="border border-black/20 px-3 py-2 w-28 text-base" />
+          </label>
+          <button
+            type="button"
+            className={btnPrimary}
+            disabled={save.isPending || !used || !total}
+            onClick={() => save.mutate({ used: Math.floor(Number(used)), total: Math.floor(Number(total)) })}
+          >
+            {save.isPending ? "Saving" : "Save"}
+          </button>
+        </div>
+        <p className="text-sm">
+          The site shows: <strong>{left === 0 ? "No spots left" : left === 1 ? "1 spot left" : `${left} spots left`}</strong>
+          {q.data ? <span className="text-black/50"> · last updated {q.data.checkedAt}</span> : null}
+        </p>
+        {save.error ? <p className="text-sm text-red-700">{save.error.message}</p> : null}
+      </div>
+    </Panel>
+  );
+}
+
 function GmailCard() {
   const utils = trpc.useUtils();
   const q = trpc.admin.followup.overview.useQuery(undefined, { staleTime: 60_000 });
@@ -86,6 +141,7 @@ export function System() {
 
   return (
     <div className="space-y-4">
+      <AppSeatsCard />
       <GmailCard />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-black/50">

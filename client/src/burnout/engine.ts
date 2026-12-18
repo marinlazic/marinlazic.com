@@ -328,7 +328,7 @@ const PROB={
 const TIER={
  free:{n:'Free',p:'$0',per:'',l:'The Performance Assessment, The Recovery Guide and my weekly email.',b:'Take the assessment',u:'/assessment',x:'No card. Unsubscribe any time.'},
  basic:{n:'Basic',p:'$39',per:'a month',l:'A 4 week program built from your goals, as a PDF. A new one every 4 weeks.',b:'Join the list',u:'/pricing#list',x:'Or $390 a year. 14 day money back guarantee.'},
- app:{n:'Programs in the app',p:'$69',per:'a month',l:'My programs in the Bridge app. A video for every exercise, your loads logged, a new block every 4 weeks.',b:'Join the list',u:'/pricing#list',x:'Subscription opens soon.'},
+ app:{n:'Programs in the app',p:'$69',per:'a month',l:'My programs in the Bridge app. A video for every exercise, your loads logged, a new block every 4 weeks.',b:'Join the list',u:'/pricing#list',x:'Subscription opens soon. <b data-seats></b>'},
  coach:{n:'1:1 coaching',p:'$1,500',per:'a month',l:'I write your program, read your log and write the next block. Training, recovery, sleep and aerobic work in one plan.',b:'Apply for coaching',u:'/apply',x:'3 month minimum. For founders and executives.'},
  team:{n:'Teams',p:'By quote',per:'',l:'One program for your leadership or sports team. Everyone takes the assessment, and you get a report on the team.',b:'Talk to me',u:'/?enquiry=corporate#contact',x:'12 weeks or a season. Starts with a call.'},
 };
@@ -486,7 +486,7 @@ const OFF={
  coach:{pic:'rackg',face:'You get me.',what:'Everything in the app, plus me. Your program is updated whenever you need it, not once a month.',who:'Founders and executives who want it done properly, and done for them.',why:'What people get the most value out of. One person who knows your training, your food and your week.',inn:['Everything in Programs in the app','Updated whenever you need it: travel, sickness, stress, whatever is happening in your life','As many tweaks to your program as you want','Bonus programs when you travel','Change ups on the fly','No junk volume','Your nutrition','Daily WhatsApp access to me','Frequent check ins','Testing of the main lifts'],price:'$1,500 a month',note:'3 month minimum.',b:'Apply for coaching',u:'/apply'},
  basic:{pic:'weekg',face:'A plan for your goal.',what:'Fill in a short questionnaire and I build your program.',who:'You want a plan, and you will do the work.',why:'The simplest way to train with a program built for your goals.',inn:['A questionnaire when you join','A 4 week program built for your goals, as a PDF','Updated once a month'],price:'$39 a month',note:'Or $390 a year. 14 day money back guarantee.',b:'Join the list',u:'/pricing#list'},
  app:{pic:'phoneg',face:'Your program, with video.',what:'A questionnaire, then your program in the Bridge Athletic app.',who:'You want to follow along, set by set, on your phone.',why:'A video for every exercise, and your loads logged so you see them go up.',inn:['A questionnaire when you join','Your program, built for your goals','The Bridge Athletic app','A video for every exercise','Your loads logged and tracked','Updated once a month'],price:'$69 a month',note:'Opens soon. Or buy one program once, from $81.',b:'Join the list',u:'/pricing#list'},
- team:{pic:'radarg',face:'For your whole team.',what:'One program for your leadership or sports team.',who:'Leadership teams and sports teams.',why:'Everyone assessed, one plan, and a report on how the team is going.',inn:['One program for the group','Each person takes the assessment','A report on the team','12 weeks or a season','Starts with a call'],price:'By quote',note:'',b:'Talk to me',u:'/?enquiry=corporate#contact'},
+ team:{pic:'radarg',face:'For your whole team.',what:'One program for your leadership or sports team.',who:'Leadership teams and sports teams.',why:'Everyone assessed, one plan, and a report on how the team is going.',inn:['One program for the group','Each person takes the assessment','A report on the team','12 weeks or a season','Starts by email'],price:'By quote',note:'',b:'Talk to me',u:'/?enquiry=corporate#contact'},
 };
 const CMP=[['The Performance Assessment',[1,1,1,1,1,1]],['Written by me',[0,1,1,1,1,1]],['For your sport or activity',[0,1,0,0,0,0]],['Built for your goals',[0,0,1,1,1,1]],['Video for every exercise, in Bridge',[0,1,0,1,1,0]],['Your loads logged',[0,1,0,1,1,0]],['Updated once a month',[0,0,1,1,0,0]],['Updated whenever you need it',[0,0,0,0,1,0]],['As many tweaks as you want',[0,0,0,0,1,0]],['Bonus programs when you travel',[0,0,0,0,1,0]],['Change ups on the fly',[0,0,0,0,1,0]],['Your nutrition',[0,0,0,0,1,0]],['Daily WhatsApp with me',[0,0,0,0,1,0]],['Frequent check ins',[0,0,0,0,1,0]],['A team report',[0,0,0,0,0,1]]];
 const CK=['free','one','basic','app','coach','team'],CN={free:'Free',one:'One',basic:'Basic',app:'App',coach:'1:1',team:'Teams'},CP={free:'$0',one:'$81+',basic:'$39',app:'$69',coach:'$1,500',team:'Quote'};
@@ -506,7 +506,7 @@ function cmpHTML(){return `<div class="cmp"><div class="cg">
 function openOffer(k){const o=OFF[k];track('Offer opened',{offer:k});
  modal.innerHTML=`<div class="obox${k==='coach'?' hero':''}"><button type="button" class="ox" aria-label="Close">Close</button>
   <div class="dg"><div><div class="opic2">${PIC[o.pic](1000,600)}</div>${k==='coach'?'<p class="best2">Best value</p>':''}<h3 class="h2">${TIER[k].n}</h3><p class="st">${o.what}</p><dl><dt>Who it's for</dt><dd>${o.who}</dd><dt>Why pick it</dt><dd>${o.why}</dd></dl></div>
-  <div><p class="m">What's in it</p><ul class="inn">${o.inn.map(t=>`<li>${t}</li>`).join('')}</ul><p class="dp">${o.price}</p>${o.note?`<p class="small">${o.note}</p>`:''}<div class="obtn"><a class="btn" data-cta="${k}" href="${o.u}">${o.b} <i class="ar">${ARW}</i></a><button type="button" class="btn l ocmp" aria-expanded="false">Compare the programs</button></div></div></div>
+  <div><p class="m">What's in it</p><ul class="inn">${o.inn.map(t=>`<li>${t}</li>`).join('')}</ul><p class="dp">${o.price}</p>${k==='app'?'<p class="small"><b data-seats></b></p>':''}${o.note?`<p class="small">${o.note}</p>`:''}<div class="obtn"><a class="btn" data-cta="${k}" href="${o.u}">${o.b} <i class="ar">${ARW}</i></a><button type="button" class="btn l ocmp" aria-expanded="false">Compare the programs</button></div></div></div>
   <div class="cmpw" hidden><p class="m">Compare the programs</p>${cmpHTML()}</div></div>`;
  modal.hidden=false;document.body.classList.add('noscroll');$('.ox',modal).focus();
  $('.ocmp',modal).addEventListener('click',e=>{const w=$('.cmpw',modal),open=w.hidden;w.hidden=!open;e.currentTarget.setAttribute('aria-expanded',open);if(open){track('Compare opened',{offer:k});w.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})}});
@@ -650,6 +650,13 @@ $$('[data-to]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();doc
 if(document.fonts)document.fonts.ready.then(()=>{railSize();yearStrip();req()});
 addEventListener('load',()=>{railSize();yearStrip();req()});
 show();
+if(opts&&opts.seatsLine){
+ opts.seatsLine().then(line=>{
+  if(!line)return;
+  const fill=()=>$$('[data-seats]').forEach(e=>{if(e.textContent!==line)e.textContent=line});
+  fill(); new MutationObserver(fill).observe(document.body,{childList:true,subtree:true});
+ }).catch(()=>{});
+}
 }
 
 }

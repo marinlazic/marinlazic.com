@@ -2,6 +2,7 @@
 // with prices, the best fit for their answers marked, and their pick saved
 // on the lead so Marin knows who is ready and for what.
 import { useState } from "react";
+import { useAppSeatsLine } from "@/hooks/useAppSeats";
 import { ArrowRight, Check } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAnalytics } from "@/hooks/useAnalytics";
@@ -30,6 +31,7 @@ export function PlanPicker({
 }) {
   const { track } = useAnalytics();
   const [picked, setPicked] = useState<PlanPick | null>(null);
+  const seats = useAppSeatsLine();
   const pick = trpc.assessment.pickPlan.useMutation();
   const checkout = trpc.members.checkout.useMutation({
     onSuccess: r => {
@@ -69,6 +71,9 @@ export function PlanPicker({
                 {o.price}
                 {o.period && <span className={`text-[15px] font-normal ml-1.5 ${isBest ? "text-ivory/70" : "text-mute"}`}>{o.period}</span>}
               </p>
+              {id === "app" && seats && (
+                <p className="mt-2"><span className="text-[12px] font-semibold rounded-full bg-[#FFC20E] text-ink px-2.5 py-0.5">{seats}</span></p>
+              )}
               <p className={`text-[15px] leading-normal mt-3 flex-1 ${isBest ? "text-ivory/85" : "text-body"}`}>{LINES[id].line}</p>
               <button
                 type="button"
