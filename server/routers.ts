@@ -438,6 +438,7 @@ export const appRouter = router({
             primaryGoal,
             role: occupation,
             commitmentLevel: commitment,
+            sport: (answers.sport as string) || "",
             utmSource,
             utmMedium,
             utmCampaign,
