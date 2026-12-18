@@ -1,5 +1,5 @@
 import { Resend } from "resend";
-import { BRIDGE_ANDROID_URL, BRIDGE_IOS_URL, APP_SETUP_TIME } from "../shared/appPlan";
+import { APP_SETUP_TIME, APP_STEPS, BRIDGE_ANDROID_URL, BRIDGE_IOS_URL } from "../shared/appPlan";
 import { ENV } from "./_core/env";
 import { generateAssessmentPDF } from "./pdf";
 import { firstQuestion, OTHER_QUESTIONS, scoreSummary } from "./nextStep";
@@ -631,9 +631,68 @@ export async function sendCoachingIntakeReceivedEmail(params: { email: string; n
 }
 
 // ─── Programs in the app (shared/appPlan.ts) ────────────
+// These three use the approved newsletter look (project email-style): ivory
+// page, wordmark with an orange full stop, a site drawing, a line label, a big
+// headline, the 5 steps in an oat card with the next one in orange, and the
+// portrait sign off. Images are the site's drawings as JPGs, because email
+// apps block SVG.
 
-function appDownloadLine() {
-  return `Download the app now so it is ready: <a href="${BRIDGE_IOS_URL}" style="color:#141413;">iPhone (App Store)</a> or <a href="${BRIDGE_ANDROID_URL}" style="color:#141413;">Android (Google Play)</a>. It is called BridgeAthletic, and may show as BridgeTracker. It is free.`;
+const EMAIL_IMG = "https://www.marinlazic.com/images/email";
+const APP_HEAD_FONT = "'DM Sans',Helvetica,Arial,sans-serif";
+
+function appEmailHtml(o: {
+  firstName: string;
+  image: { src: string; alt: string };
+  label: string;
+  headline: string;
+  paragraphs: string[];
+  cta?: { label: string; href: string };
+  /** Steps done so far; the next one shows in orange. */
+  stepsDone: number;
+  download?: boolean;
+}): string {
+  const label = (t: string) =>
+    `<p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;border-top:1px solid #141413;border-bottom:1px solid #141413;padding:6px 0;">${t}</p>`;
+  const paras = o.paragraphs.map(t => `<p style="margin:14px 0 0 0;">${t}</p>`).join("");
+  const button = o.cta
+    ? `<tr><td style="padding:24px 0 0 0;"><a href="${esc(o.cta.href)}" style="display:inline-block;background:#141413;color:#FAF9F5;text-decoration:none;font-weight:600;font-size:15px;padding:14px 24px;border-radius:10px;">${esc(o.cta.label)}</a></td></tr>`
+    : "";
+  const download = o.download
+    ? `<tr><td style="padding:30px 0 0 0;">${label("Get the app")}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;"><tr>
+<td width="42%" valign="top"><img src="${EMAIL_IMG}/pricing-app.jpg" width="240" alt="A drawing of a phone with a training checklist" style="display:block;width:100%;height:auto;border-radius:14px;"></td>
+<td width="58%" valign="top" style="padding-left:22px;font-size:15px;line-height:1.55;">
+<p style="margin:0;font-family:${APP_HEAD_FONT};font-weight:700;font-size:20px;line-height:1.15;">BridgeAthletic</p>
+<p style="margin:8px 0 0 0;">Free. It may show as BridgeTracker. Sign in with the email your invite goes to.</p>
+<p style="margin:14px 0 0 0;"><a href="${BRIDGE_IOS_URL}" style="display:inline-block;background:#141413;color:#FAF9F5;text-decoration:none;font-weight:600;font-size:14px;padding:10px 16px;border-radius:10px;margin:0 6px 6px 0;">iPhone</a><a href="${BRIDGE_ANDROID_URL}" style="display:inline-block;background:#F0EEE6;color:#141413;text-decoration:none;font-weight:600;font-size:14px;padding:10px 16px;border-radius:10px;margin:0 0 6px 0;">Android</a></p>
+</td></tr></table></td></tr>`
+    : "";
+  const steps = APP_STEPS.map((st, i) => {
+    const colour = i < o.stepsDone ? "#B8B5AA" : i === o.stepsDone ? "#FF5A36" : "#141413";
+    const text = i < o.stepsDone ? "color:#8A887F;" : "";
+    const last = i === APP_STEPS.length - 1;
+    return `<tr><td width="28" valign="top" style="padding-top:5px;"><div style="width:10px;height:10px;border-radius:5px;background:${colour};"></div></td><td style="padding:0 0 ${last ? 0 : 14}px 0;font-size:15px;line-height:1.5;${text}"><b>${i + 1}. ${st.title}.</b> ${st.what}${i < o.stepsDone ? " Done." : ""}</td></tr>`;
+  }).join("");
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marin Lazic</title></head>
+<body style="margin:0;padding:0;background:#FAF9F5;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FAF9F5;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;font-family:Inter,Helvetica,Arial,sans-serif;color:#141413;">
+<tr><td style="padding:0 0 18px 0;font-family:${APP_HEAD_FONT};font-weight:700;font-size:18px;letter-spacing:-0.01em;">Marin Lazic<span style="color:#FF5A36;">.</span></td></tr>
+<tr><td><img src="${o.image.src}" width="600" alt="${esc(o.image.alt)}" style="display:block;width:100%;height:auto;border-radius:14px;"></td></tr>
+<tr><td style="padding:30px 0 0 0;">${label(o.label)}
+<h1 style="margin:18px 0 0 0;font-family:${APP_HEAD_FONT};font-weight:700;font-size:34px;line-height:1.08;letter-spacing:-0.02em;">${o.headline}</h1></td></tr>
+<tr><td style="padding:4px 0 0 0;font-size:16px;line-height:1.6;"><p style="margin:14px 0 0 0;">Hi ${esc(o.firstName)},</p>${paras}</td></tr>
+${button}
+${download}
+<tr><td style="padding:34px 0 0 0;">${label("Your 5 steps")}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;background:#F0EEE6;border-radius:14px;"><tr><td style="padding:20px 22px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${steps}</table></td></tr></table></td></tr>
+<tr><td style="padding:34px 0 0 0;border-top:1px solid #DDDBD0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;"><tr>
+<td width="76" valign="top"><img src="${EMAIL_IMG}/marin-about.jpg" width="64" alt="A drawing of Marin Lazic" style="display:block;width:64px;height:auto;border-radius:10px;"></td>
+<td valign="top" style="font-size:15px;line-height:1.55;"><p style="margin:0;">Questions? Reply to this email. I read every one.</p><p style="margin:8px 0 0 0;font-family:${APP_HEAD_FONT};font-weight:700;">Marin</p><p style="margin:2px 0 0 0;font-size:13px;color:#5f5d56;">S&amp;C lead, Australian men's water polo. Paris 2024.</p></td>
+</tr></table></td></tr>
+</table></td></tr></table></body></html>`;
 }
 
 async function sendAppEmail(kind: "app_welcome" | "app_intake_received" | "app_ready", email: string, subject: string, html: string): Promise<boolean> {
@@ -658,58 +717,70 @@ async function sendAppEmail(kind: "app_welcome" | "app_intake_received" | "app_r
   }
 }
 
+export function appWelcomeHtml(params: { name?: string | null; amountFormatted: string; formUrl: string; giftUntil?: string }): string {
+  return appEmailHtml({
+    firstName: firstNameOf(params.name),
+    image: { src: `${EMAIL_IMG}/coaching-week-wide.jpg`, alt: "A drawing of a training week" },
+    label: "Programs in the app",
+    headline: "You're in.<br>Now pick your program.",
+    paragraphs: [
+      params.giftUntil
+        ? `Your gift is activated. Programs in the app is paid for until ${esc(params.giftUntil)}.`
+        : `Thanks. Your plan has started at ${esc(params.amountFormatted)}.`,
+      "Next, tell me which program you want. It takes about 2 minutes. Did my assessment already? I've filled in what you told me, so it's quicker.",
+      `Then I add you to my Bridge team ${APP_SETUP_TIME} and your program is on your phone.`,
+    ],
+    cta: { label: "Pick my program", href: params.formUrl },
+    stepsDone: 1,
+    download: true,
+  });
+}
+
+export function appIntakeReceivedHtml(params: { name?: string | null; appEmail: string; programName: string }): string {
+  return appEmailHtml({
+    firstName: firstNameOf(params.name),
+    image: { src: `${EMAIL_IMG}/home-hero-wide.jpg`, alt: "Line drawings of a squat rack, a moon over a sleep graph and a recovery curve" },
+    label: "Got it",
+    headline: `You're on<br>${esc(params.programName)}.`,
+    paragraphs: [
+      `Your Bridge invite goes to ${esc(params.appEmail)} ${APP_SETUP_TIME}. Check spam if you don't see it.`,
+      "When it comes: open it, set a password, then sign in to the app with that same email. Your sessions are there with sets, reps, a video for every exercise and a place to log your loads.",
+      "If something changes, an injury or a new goal, reply to this email.",
+    ],
+    stepsDone: 3,
+    download: true,
+  });
+}
+
+export function appReadyHtml(params: { name?: string | null; appEmail: string; programName: string }): string {
+  return appEmailHtml({
+    firstName: firstNameOf(params.name),
+    image: { src: `${EMAIL_IMG}/pricing-app.jpg`, alt: "A drawing of a phone with a training checklist" },
+    label: "You're set up",
+    headline: "Your program is<br>on your phone.",
+    paragraphs: [
+      `Your Bridge invite has gone to ${esc(params.appEmail)}, and ${esc(params.programName)} is on your account.`,
+      "<b>1.</b> Open the invite email from Bridge and set a password. Check spam if it isn't in your inbox.<br><b>2.</b> Open the app and sign in with that same email.<br><b>3.</b> Your first session is on today's date. Tap it, watch the video for each exercise, and log what you lift.",
+      "Log every session. That's how you see the numbers go up.",
+    ],
+    stepsDone: 4,
+    download: true,
+  });
+}
+
 /** Right after payment: pick your program, download the app. */
 export function sendAppWelcomeEmail(params: { email: string; name?: string | null; amountFormatted: string; formUrl: string; giftUntil?: string }): Promise<boolean> {
-  return sendAppEmail(
-    "app_welcome",
-    params.email,
-    "You're in. 2 minutes to set up",
-    plainEmailHtml(
-      firstNameOf(params.name),
-      [
-        params.giftUntil
-          ? `Your gift is activated. Programs in the app is paid for until ${params.giftUntil}.`
-          : `Thanks. Your plan has started at ${params.amountFormatted}.`,
-        "Step 1. Tell me which program you want. 6 short questions, about 2 minutes. Not sure which one? Tell me your goal and I pick.",
-        `Step 2. ${appDownloadLine()}`,
-        `Step 3. I add you to my Bridge team ${APP_SETUP_TIME} of your answers. The invite comes by email from Bridge. Open it, set a password and sign in with that same email. Your program is waiting.`,
-        "If anything is unclear, reply to this email.",
-      ],
-      { label: "Pick my program", href: params.formUrl },
-    ),
-  );
+  return sendAppEmail("app_welcome", params.email, "You're in. Pick your program", appWelcomeHtml(params));
 }
 
 /** After the questions: what they picked and what to do while they wait. */
 export function sendAppIntakeReceivedEmail(params: { email: string; name?: string | null; appEmail: string; programName: string }): Promise<boolean> {
-  return sendAppEmail(
-    "app_intake_received",
-    params.email,
-    "Got it. Your invite is on its way",
-    plainEmailHtml(firstNameOf(params.name), [
-      `Thanks. You are on ${params.programName}.`,
-      `Your Bridge invite goes to ${params.appEmail} ${APP_SETUP_TIME}. Check your spam folder if you don't see it.`,
-      appDownloadLine(),
-      "When the invite comes: open it, set a password, then sign in to the app with that same email. Your sessions show up in the app with sets, reps, a video for each exercise and a place to log your loads.",
-      "If something changes, an injury or a new goal, reply to this email.",
-    ]),
-  );
+  return sendAppEmail("app_intake_received", params.email, "Got it. Your invite is on its way", appIntakeReceivedHtml(params));
 }
 
 /** Marin pressed "invite sent": you're set up. */
 export function sendAppReadyEmail(params: { email: string; name?: string | null; appEmail: string; programName: string }): Promise<boolean> {
-  return sendAppEmail(
-    "app_ready",
-    params.email,
-    "You're set up in the app",
-    plainEmailHtml(firstNameOf(params.name), [
-      `Your Bridge invite has gone to ${params.appEmail}, and ${params.programName} is on your account.`,
-      "1. Open the invite email from Bridge and set a password. Check spam if it isn't in your inbox.",
-      `2. ${appDownloadLine()}`,
-      "3. Sign in with the same email. Your first session is on today's date. Tap it, watch the video for each exercise, and log what you lift.",
-      "Log every session. That is how you see the numbers go up. Questions or a sore spot? Reply to this email.",
-    ]),
-  );
+  return sendAppEmail("app_ready", params.email, "You're set up in the app", appReadyHtml(params));
 }
 
 export async function sendMemberLoginEmail(params: { email: string; name?: string | null; loginUrl: string }): Promise<boolean> {

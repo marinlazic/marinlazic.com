@@ -133,3 +133,24 @@ describe("Marin's invite sent link", () => {
     }
   });
 });
+
+describe("No repeat questions after the assessment", () => {
+  it("fills program, goal, days and injuries from assessment answers", async () => {
+    const { prefillFromAssessment } = await import("../shared/appPlan");
+    const r = prefillFromAssessment(
+      { occupation: "athlete", sport: "golf", "primary-goal": "strength", "training-frequency": "4-5", "current-injuries": "none" },
+      "Sam Taylor",
+      "2026-12-11T10:00:00Z",
+    );
+    expect(r.date).toBe("2026-12-11");
+    expect(r.prefill).toMatchObject({ name: "Sam Taylor", program: "strength-for-golfers", goal: "Build strength and muscle", daysPerWeek: 4, injuries: "" });
+    expect(r.lines.map(([k]) => k)).toContain("Program that fits your answers");
+  });
+
+  it("leaves out what the assessment did not answer", async () => {
+    const { prefillFromAssessment } = await import("../shared/appPlan");
+    const r = prefillFromAssessment({ occupation: "athlete", sport: "other" }, null, new Date());
+    expect(r.prefill.program).toBeUndefined();
+    expect(r.prefill.daysPerWeek).toBeUndefined();
+  });
+});

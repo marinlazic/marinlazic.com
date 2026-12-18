@@ -2,9 +2,9 @@ import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { publicProcedure, router } from "./_core/trpc";
-import { APP_OPEN, APP_PLAN, appIntakeSchema } from "../shared/appPlan";
+import { APP_OPEN, APP_PLAN, appIntakeSchema, prefillFromAssessment } from "../shared/appPlan";
 import { createAppCheckout, retrieveCheckoutSession } from "./stripe";
-import { getLatestLeadByEmail } from "./db";
+import { getLatestLeadByEmail, getLatestReportByEmail } from "./db";
 import { ENV } from "./_core/env";
 import {
   appSpotsOpen,
@@ -47,6 +47,8 @@ export const appPlanRouter = router({
     if (!email) return null;
     const member = await getAppMemberByEmail(email);
     if (!member) return null;
+    // Already did the site assessment? Fill in what it told us, so they don't answer it twice.
+    const report = member.intakeAt ? null : await getLatestReportByEmail(member.email).catch(() => null);
     return {
       email: member.email,
       name: member.name,
@@ -54,6 +56,7 @@ export const appPlanRouter = router({
       answered: Boolean(member.intakeAt),
       setUp: Boolean(member.setupAt),
       intake: member.intake,
+      fromAssessment: report ? prefillFromAssessment(report.answers, report.name || member.name, report.createdAt) : null,
     };
   }),
 

@@ -4,11 +4,10 @@
 // pick, which go to Marin by email with what to set up in Bridge.
 // See shared/appPlan.ts.
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import {
-  APP_PROGRAM_CHOICES,
   APP_SETUP_TIME,
   APP_STEPS,
   APP_TRAIN_WHERE,
@@ -18,7 +17,10 @@ import {
   PICK_FOR_ME,
   appProgramName,
   type AppIntake,
+  type AssessmentPrefill,
 } from "@shared/appPlan";
+import { PROGRAMS, programArt } from "@shared/programs";
+import { cardLine } from "@/data/programCards";
 import { Navigation } from "./InformationPage";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
@@ -56,18 +58,55 @@ function Chips<T extends string | number>({ options, value, onPick, label }: { o
   );
 }
 
-function Steps() {
+function Steps({ done }: { done: number }) {
   return (
-    <ol className="grid gap-3">
-      {APP_STEPS.map((step, i) => (
-        <li key={step.title} className="grid sm:grid-cols-[150px_minmax(0,1fr)] gap-1 sm:gap-5 border-t border-line pt-3">
-          <span className="font-heading font-semibold">
-            {i + 1}. {step.title}
-          </span>
-          <span className="text-body leading-relaxed">{step.what}</span>
-        </li>
-      ))}
+    <ol className="bg-oat rounded-[14px] p-6 lg:p-8 grid gap-5">
+      {APP_STEPS.map((step, i) => {
+        const isDone = i < done;
+        const isNext = i === done;
+        return (
+          <li key={step.title} className="grid grid-cols-[28px_minmax(0,1fr)] gap-4">
+            <span
+              className={`mt-0.5 h-7 w-7 rounded-full grid place-items-center text-[13px] font-bold ${
+                isDone ? "bg-ink text-ivory" : isNext ? "bg-[#FF5A36] text-white" : "border-2 border-ink text-ink"
+              }`}
+              aria-hidden="true"
+            >
+              {isDone ? "✓" : i + 1}
+            </span>
+            <div className={isDone ? "opacity-60" : ""}>
+              <p className="font-heading font-bold text-[19px]">
+                {step.title}
+                {isNext ? <span className="ml-2 align-middle text-[12px] font-semibold rounded-full bg-[#FFC20E] px-2 py-0.5">Now</span> : null}
+              </p>
+              <p className="text-[15px] leading-relaxed text-body mt-1">{step.what}</p>
+            </div>
+          </li>
+        );
+      })}
     </ol>
+  );
+}
+
+function HeroTiles({ program }: { program?: string }) {
+  const p = program ? PROGRAMS.find(x => x.slug === program) : undefined;
+  return (
+    <div className="grid grid-cols-[1.25fr_1fr] gap-3 min-w-0">
+      <div className="row-span-2 rounded-[14px] overflow-hidden bg-[#9CB8E6]">
+        <img
+          src={p ? programArt(p) : "/images/site/coaching-week-phone.svg"}
+          alt={p ? "" : "A drawing of a phone showing a training week"}
+          className="block w-full h-full object-cover"
+        />
+      </div>
+      <div className="rounded-[14px] overflow-hidden bg-oat">
+        <img src="/images/site/pricing-app.svg" alt="" width={1200} height={800} className="block w-full h-auto" />
+      </div>
+      <div className="rounded-[14px] bg-ink text-ivory p-5 flex flex-col justify-end">
+        <p className="font-heading font-bold text-[20px] leading-tight">{p ? p.name : "Your program, on your phone"}</p>
+        <p className="text-[13px] text-[#C9C6BA] mt-2">{p ? `${p.weeks} weeks. A video for every exercise.` : "A video for every exercise."}</p>
+      </div>
+    </div>
   );
 }
 
@@ -84,9 +123,67 @@ function DownloadLinks() {
   );
 }
 
-function Questions({ token, email, name, saved, onDone }: { token: string; email: string; name: string; saved: Partial<AppIntake> | null; onDone: () => void }) {
+function ProgramPicker({ value, suggested, onPick }: { value: string; suggested?: string; onPick: (slug: string) => void }) {
+  const cards = [...PROGRAMS].sort((a, b) => (a.slug === suggested ? -1 : b.slug === suggested ? 1 : 0));
+  return (
+    <div role="radiogroup" aria-label="Program" className="grid gap-3 grid-cols-2 md:grid-cols-3">
+      {cards.map(p => {
+        const on = value === p.slug;
+        return (
+          <button
+            key={p.slug}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onPick(p.slug)}
+            className={`text-left rounded-[14px] overflow-hidden bg-oat flex flex-col border-2 transition-colors ${on ? "border-ink" : "border-transparent hover:border-line"}`}
+          >
+            <span className="relative block">
+              <img src={programArt(p)} alt="" loading="lazy" width={600} height={400} className="block w-full aspect-[3/2] object-cover bg-stone" />
+              {p.slug === suggested ? (
+                <span className="absolute left-2 top-2 text-[12px] font-semibold rounded-full bg-[#FFC20E] text-ink px-2.5 py-0.5">Fits your assessment</span>
+              ) : null}
+              {on ? <CheckCircle className="absolute right-2 top-2 w-6 h-6 text-ink bg-ivory rounded-full" aria-hidden="true" /> : null}
+            </span>
+            <span className="p-3.5 block">
+              <span className="block font-heading font-semibold text-[15px] leading-snug">{p.name}</span>
+              <span className="block ml-small mt-1 line-clamp-2">{cardLine(p)}</span>
+            </span>
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        role="radio"
+        aria-checked={value === PICK_FOR_ME}
+        onClick={() => onPick(PICK_FOR_ME)}
+        className={`text-left rounded-[14px] bg-ink text-ivory p-5 flex flex-col justify-end min-h-[180px] border-2 ${value === PICK_FOR_ME ? "border-[#FF5A36]" : "border-transparent"}`}
+      >
+        <span className="font-heading font-bold text-[22px] leading-tight">Not sure?</span>
+        <span className="text-[14px] text-[#C9C6BA] mt-1.5">Tell me your goal below and I pick for you.</span>
+      </button>
+    </div>
+  );
+}
+
+function Questions({
+  token,
+  email,
+  name,
+  saved,
+  fromAssessment,
+  onDone,
+}: {
+  token: string;
+  email: string;
+  name: string;
+  saved: Partial<AppIntake> | null;
+  fromAssessment: AssessmentPrefill | null;
+  onDone: () => void;
+}) {
   const { track } = useAnalytics();
-  const [f, setF] = useState<Form>(() => ({ ...emptyForm(email, name), ...(saved as Partial<Form> | null) }));
+  const [f, setF] = useState<Form>(() => ({ ...emptyForm(email, name), ...(fromAssessment?.prefill as Partial<Form> | undefined), ...(saved as Partial<Form> | null) }));
+  const [showAll, setShowAll] = useState(!fromAssessment || Boolean(saved));
   const [error, setError] = useState("");
   const save = trpc.appPlan.saveIntake.useMutation({
     onSuccess: () => {
@@ -97,6 +194,8 @@ function Questions({ token, email, name, saved, onDone }: { token: string; email
     onError: err => setError(err.message || "Something went wrong. Please try again."),
   });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(prev => ({ ...prev, [k]: v }));
+  let n = 0;
+  const num = () => `${++n}. `;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -110,6 +209,7 @@ function Questions({ token, email, name, saved, onDone }: { token: string; email
     if (!f.daysPerWeek) missing.push("days a week");
     if (f.trainWhere.length === 0) missing.push("where you train");
     if (missing.length) {
+      if (!f.daysPerWeek || (f.program === PICK_FOR_ME && !f.goal.trim()) || !f.name.trim()) setShowAll(true);
       setError(`Please add ${missing.join(", ")}.`);
       return;
     }
@@ -117,82 +217,115 @@ function Questions({ token, email, name, saved, onDone }: { token: string; email
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-8 max-w-[720px]" noValidate>
-      <div>
-        <label htmlFor="name" className={LABEL}>1. Your name</label>
-        <input id="name" className={FIELD} autoComplete="name" value={f.name} onChange={e => set("name", e.target.value)} />
-      </div>
+    <form onSubmit={submit} className="grid gap-10" noValidate>
+      {fromAssessment ? (
+        <section className="rounded-[14px] overflow-hidden grid md:grid-cols-[220px_minmax(0,1fr)] bg-oat max-w-[920px]">
+          <div className="bg-[#CFE0DA] grid place-items-center p-4">
+            <img src="/images/site/pricing-paper.svg" alt="" width={1200} height={800} className="block w-full h-auto" />
+          </div>
+          <div className="p-6">
+            <p className="font-heading font-bold text-[22px] leading-tight">You already told me a lot.</p>
+            <p className="text-[15px] text-body mt-2">
+              From your assessment on {new Date(fromAssessment.date).toLocaleDateString("en-AU", { day: "numeric", month: "long" })}. I filled these
+              in, so you only answer what's new.
+            </p>
+            <dl className="mt-4 grid gap-1.5 text-[15px]">
+              {fromAssessment.lines.map(([k, v]) => (
+                <div key={k} className="flex flex-wrap gap-x-2">
+                  <dt className="text-mute">{k}:</dt>
+                  <dd className="font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {!showAll ? (
+              <button type="button" className="mt-4 text-[14px] font-medium underline underline-offset-2" onClick={() => setShowAll(true)}>
+                Change these
+              </button>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       <div>
-        <label htmlFor="program" className={LABEL}>2. Which program?</label>
-        <span className={HINT}>
-          See them all in the{" "}
-          <a href="/library" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">library</a>. Not sure? Pick
-          the last option and tell me your goal.
-        </span>
-        <select id="program" className={FIELD} value={f.program} onChange={e => set("program", e.target.value)}>
-          <option value="">Choose a program</option>
-          {APP_PROGRAM_CHOICES.map(c => (
-            <option key={c.slug} value={c.slug}>{c.name}</option>
-          ))}
-        </select>
+        <p className={`${H2} mb-2`}>{num()}Which program?</p>
+        <p className={`${HINT} mb-4`}>
+          {fromAssessment?.prefill.program ? "The one that fits your assessment is first and picked. Tap another to change it." : "Tap one. Not sure? Pick the last card."}
+        </p>
+        <ProgramPicker value={f.program} suggested={fromAssessment?.prefill.program} onPick={v => set("program", v)} />
       </div>
 
-      <div>
-        <label htmlFor="goal" className={LABEL}>What do you want from the next 3 months?</label>
-        <span className={HINT}>{f.program === PICK_FOR_ME ? "I pick your program from this." : "Optional. Helps me check the program fits."}</span>
-        <textarea id="goal" className={AREA} value={f.goal} onChange={e => set("goal", e.target.value)} placeholder="Stronger legs for golf. Back to running without knee pain." />
-      </div>
-
-      <div>
-        <label htmlFor="appEmail" className={LABEL}>3. Email for your Bridge invite</label>
-        <span className={HINT}>You sign in to the app with this. Usually the same as the one you paid with.</span>
-        <input id="appEmail" type="email" className={FIELD} value={f.appEmail} onChange={e => set("appEmail", e.target.value)} />
-      </div>
-
-      <div>
-        <span className={LABEL}>4. Your phone</span>
-        <Chips label="Phone" options={PHONES} value={f.phone ? [f.phone] : []} onPick={v => set("phone", v)} />
-      </div>
-
-      <div>
-        <span className={LABEL}>5. How many days a week can you train?</span>
-        <Chips label="Days a week" options={[2, 3, 4, 5] as const} value={f.daysPerWeek ? [f.daysPerWeek] : []} onPick={v => set("daysPerWeek", v)} />
-      </div>
-
-      <div>
-        <span className={LABEL}>6. Where do you train?</span>
-        <span className={HINT}>Pick all that apply.</span>
-        <Chips
-          label="Where you train"
-          options={APP_TRAIN_WHERE}
-          value={f.trainWhere}
-          onPick={v => set("trainWhere", f.trainWhere.includes(v) ? f.trainWhere.filter(x => x !== v) : [...f.trainWhere, v])}
-        />
-      </div>
-
-      <div>
-        <label htmlFor="injuries" className={LABEL}>Any injury or pain right now?</label>
-        <span className={HINT}>Leave blank if none.</span>
-        <textarea id="injuries" className={AREA} value={f.injuries} onChange={e => set("injuries", e.target.value)} />
-      </div>
-
-      <div>
-        <label htmlFor="anythingElse" className={LABEL}>Anything else I should know?</label>
-        <span className={HINT}>Optional.</span>
-        <textarea id="anythingElse" className={AREA} value={f.anythingElse} onChange={e => set("anythingElse", e.target.value)} />
-      </div>
-
-      <div>
-        {error ? (
-          <p className="mb-4 flex items-start gap-2 text-[15px] text-ink" role="alert">
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" /> {error}
-          </p>
+      <div className="grid gap-8 max-w-[720px]">
+        {showAll ? (
+          <>
+            <div>
+              <label htmlFor="name" className={LABEL}>Your name</label>
+              <input id="name" className={FIELD} autoComplete="name" value={f.name} onChange={e => set("name", e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="goal" className={LABEL}>What do you want from the next 3 months?</label>
+              <span className={HINT}>{f.program === PICK_FOR_ME ? "I pick your program from this." : "Optional. Helps me check the program fits."}</span>
+              <textarea id="goal" className={AREA} value={f.goal} onChange={e => set("goal", e.target.value)} placeholder="Stronger legs for golf. Back to running without knee pain." />
+            </div>
+            <div>
+              <span className={LABEL}>How many days a week can you train?</span>
+              <Chips label="Days a week" options={[2, 3, 4, 5] as const} value={f.daysPerWeek ? [f.daysPerWeek] : []} onPick={v => set("daysPerWeek", v)} />
+            </div>
+          </>
+        ) : f.program === PICK_FOR_ME && !f.goal.trim() ? (
+          <div>
+            <label htmlFor="goal" className={LABEL}>What do you want from the next 3 months?</label>
+            <span className={HINT}>I pick your program from this.</span>
+            <textarea id="goal" className={AREA} value={f.goal} onChange={e => set("goal", e.target.value)} />
+          </div>
         ) : null}
-        <button type="submit" disabled={save.isPending} className="ml-btn ml-btn-dark">
-          {save.isPending ? "Sending" : saved ? "Update my answers" : "Send"}
-        </button>
-        <p className="ml-small mt-3">Only I read these.</p>
+
+        <div>
+          <label htmlFor="appEmail" className={`${H2} block mb-2`}>{num()}Email for your Bridge invite</label>
+          <span className={HINT}>You sign in to the app with this. Usually the one you paid with.</span>
+          <input id="appEmail" type="email" className={FIELD} value={f.appEmail} onChange={e => set("appEmail", e.target.value)} />
+        </div>
+
+        <div>
+          <p className={`${H2} mb-3`}>{num()}Your phone</p>
+          <Chips label="Phone" options={PHONES} value={f.phone ? [f.phone] : []} onPick={v => set("phone", v)} />
+        </div>
+
+        <div>
+          <p className={`${H2} mb-2`}>{num()}Where do you train?</p>
+          <span className={HINT}>Pick all that apply.</span>
+          <Chips
+            label="Where you train"
+            options={APP_TRAIN_WHERE}
+            value={f.trainWhere}
+            onPick={v => set("trainWhere", f.trainWhere.includes(v) ? f.trainWhere.filter(x => x !== v) : [...f.trainWhere, v])}
+          />
+        </div>
+
+        {showAll ? (
+          <div>
+            <label htmlFor="injuries" className={LABEL}>Any injury or pain right now?</label>
+            <span className={HINT}>Leave blank if none.</span>
+            <textarea id="injuries" className={AREA} value={f.injuries} onChange={e => set("injuries", e.target.value)} />
+          </div>
+        ) : null}
+
+        <div>
+          <label htmlFor="anythingElse" className={LABEL}>Anything else I should know?</label>
+          <span className={HINT}>Optional.</span>
+          <textarea id="anythingElse" className={AREA} value={f.anythingElse} onChange={e => set("anythingElse", e.target.value)} />
+        </div>
+
+        <div>
+          {error ? (
+            <p className="mb-4 flex items-start gap-2 text-[15px] text-ink" role="alert">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" /> {error}
+            </p>
+          ) : null}
+          <button type="submit" disabled={save.isPending} className="ml-btn ml-btn-dark">
+            {save.isPending ? "Sending" : saved ? "Update my answers" : "Send"} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </button>
+          <p className="ml-small mt-3">Only I read these.</p>
+        </div>
       </div>
     </form>
   );
@@ -251,54 +384,73 @@ export default function AppWelcome() {
             </p>
           </div>
         ) : answered ? (
-          <div className="mt-7 lg:mt-11 grid gap-10 lg:gap-[72px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start">
-            <div>
-              <CheckCircle className="w-8 h-8" aria-hidden="true" />
-              <h1 className="ml-h2 mt-4">{member?.setUp ? "You're set up." : "Got it. Now download the app."}</h1>
-              <p className="ml-lede mt-4 max-w-[520px]">
-                {saved?.program ? `You are on ${appProgramName(saved.program)}. ` : ""}
-                {member?.setUp
-                  ? "Your Bridge invite has been sent. Open it, set a password and sign in with the same email."
-                  : `Your Bridge invite goes to ${saved?.appEmail ?? "your email"} ${APP_SETUP_TIME}. While you wait, get the app.`}
-              </p>
-              <div className="mt-6">
-                <DownloadLinks />
-                <p className="ml-small mt-3">It is called BridgeAthletic, and may show as BridgeTracker. Free.</p>
+          <>
+            <section className="mt-8 lg:mt-12 grid gap-8 lg:gap-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center">
+              <div>
+                <h1 className="font-heading font-bold tracking-[-0.03em] leading-[1.0] text-[clamp(40px,5.6vw,80px)] text-balance">
+                  {member?.setUp ? "You're set up" : "Got it. Now get the app"}
+                  <span className="text-[#FF5A36]">.</span>
+                </h1>
+                <p className="ml-lede mt-5 max-w-[520px]">
+                  {saved?.program ? `You are on ${appProgramName(saved.program)}. ` : ""}
+                  {member?.setUp
+                    ? "Your Bridge invite has been sent. Open it, set a password and sign in with the same email."
+                    : `Your Bridge invite goes to ${saved?.appEmail ?? "your email"} ${APP_SETUP_TIME}. While you wait, download the app.`}
+                </p>
+                <div className="mt-7">
+                  <DownloadLinks />
+                  <p className="ml-small mt-3">It is called BridgeAthletic, and may show as BridgeTracker. Free.</p>
+                </div>
+                <button type="button" className="text-[14px] font-medium underline underline-offset-2 mt-6" onClick={() => { setSent(false); setEditing(true); }}>
+                  Change my answers
+                </button>
               </div>
-              <button type="button" className="ml-btn mt-8" onClick={() => { setSent(false); setEditing(true); }}>
-                Change my answers
-              </button>
-            </div>
-            <section aria-labelledby="next">
-              <h2 id="next" className={`${H2} mb-5`}>The steps</h2>
-              <Steps />
+              <HeroTiles program={saved?.program} />
             </section>
-          </div>
+            <section className="mt-14 lg:mt-20" aria-labelledby="next">
+              <div className="ml-label">
+                <span id="next">The steps</span>
+                <span className="font-sans font-medium text-mute">{member?.setUp ? "4 of 5 done" : "2 of 5 done"}</span>
+              </div>
+              <div className="mt-6 max-w-[860px]">
+                <Steps done={member?.setUp ? 4 : 2} />
+              </div>
+            </section>
+          </>
         ) : member ? (
           <>
-            <div className="mt-7 lg:mt-11 grid gap-10 lg:gap-[72px] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start">
+            <section className="mt-8 lg:mt-12 grid gap-8 lg:gap-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center">
               <div>
-                <h1 className="font-heading font-bold tracking-[-0.02em] leading-[1.04] text-[clamp(36px,5vw,68px)] text-balance">
-                  {editing ? "Your answers." : "You're in. Pick your program."}
+                <h1 className="font-heading font-bold tracking-[-0.03em] leading-[1.0] text-[clamp(40px,5.6vw,80px)] text-balance">
+                  {editing ? "Your answers" : "You're in. Pick your program"}
+                  <span className="text-[#FF5A36]">.</span>
                 </h1>
-                <p className="ml-lede mt-4 max-w-[560px]">
-                  6 short questions, about 2 minutes. Then I add you to my Bridge team and put your program on your account.
+                <p className="ml-lede mt-5 max-w-[540px]">
+                  {member.fromAssessment ? "4 quick answers, under a minute." : "6 short questions, about 2 minutes."} Then I add you to my Bridge
+                  team and put your program on your account.
                 </p>
               </div>
-              <section aria-labelledby="next" className="bg-oat rounded-xl p-6">
-                <h2 id="next" className="font-heading font-bold text-[20px] mb-4">The steps</h2>
-                <Steps />
-              </section>
-            </div>
+              <HeroTiles />
+            </section>
             <div className="mt-12 lg:mt-16">
               <Questions
                 token={token}
                 email={member.email}
                 name={member.name || ""}
                 saved={saved}
+                fromAssessment={(member.fromAssessment as AssessmentPrefill | null) ?? null}
                 onDone={() => { setEditing(false); setSent(true); intake.refetch(); }}
               />
             </div>
+            <section className="mt-16 lg:mt-20" aria-labelledby="next">
+              <div className="ml-label">
+                <span id="next">The steps</span>
+                <span className="font-sans font-medium text-mute">1 of 5 done</span>
+              </div>
+              <div className="mt-6 max-w-[860px]">
+                <Steps done={1} />
+              </div>
+            </section>
           </>
         ) : null}
       </main>

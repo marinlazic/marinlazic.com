@@ -18,6 +18,8 @@
 // The price must match the app row in client/src/data/pricing.ts. A test checks it.
 import { z } from "zod";
 import { PROGRAMS } from "./programs";
+import { QUESTIONS } from "./assessment";
+import { matchProgram } from "./offer";
 
 export const APP_PLAN = {
   id: "app",
@@ -41,7 +43,7 @@ export const BRIDGE_ANDROID_URL = "https://play.google.com/store/apps/details?id
 /** The steps, from paying to training. Shown before and after payment and in the emails. */
 export const APP_STEPS = [
   { title: "Pay", what: "By card through Stripe. Monthly, cancel any time." },
-  { title: "Pick your program", what: "6 short questions on the next page. About 2 minutes. Not sure which program? Tell me your goal and I pick." },
+  { title: "Pick your program", what: "A few short questions. About 2 minutes, less if you did my assessment. Not sure which program? Tell me your goal and I pick." },
   { title: "Download the app", what: "BridgeAthletic (it may show as BridgeTracker) on the App Store or Google Play. Free." },
   { title: "Accept your invite", what: `I add you to my Bridge team ${APP_SETUP_TIME}. The invite comes by email. Set a password and sign in with that same email.` },
   { title: "Train", what: "Your program is in the app. Every session has sets, reps, a video for each exercise and a place to log your loads. A new block every 4 weeks." },
@@ -92,4 +94,52 @@ export function appIntakeLines(i: AppIntake): [string, string][] {
     ["Injuries", i.injuries || "None"],
     ["Anything else", i.anythingElse || "-"],
   ];
+}
+
+// ─── Answers already given in the site assessment ──────
+// Someone who did the assessment should not answer the same things again.
+// The welcome page fills these in from their latest report and only asks
+// what the assessment never asked: the app email, the phone and where they train.
+
+const DAYS_FROM_FREQUENCY: Record<string, number> = { "0-1": 2, "2": 2, "3": 3, "4-5": 4, "6+": 5 };
+
+function optionLabel(questionId: string, value: unknown): string {
+  if (typeof value !== "string" || !value) return "";
+  const q = QUESTIONS.find(x => x.id === questionId);
+  return q?.options?.find(o => o.value === value)?.label ?? "";
+}
+
+export type AssessmentPrefill = {
+  /** When the assessment was done, as YYYY-MM-DD. */
+  date: string;
+  prefill: Partial<AppIntake>;
+  /** What was carried over, as labelled lines for the page. */
+  lines: [string, string][];
+};
+
+export function prefillFromAssessment(answers: Record<string, unknown>, name: string | null | undefined, date: Date | string): AssessmentPrefill {
+  const prefill: Partial<AppIntake> = {};
+  const lines: [string, string][] = [];
+  if (name?.trim()) prefill.name = name.trim();
+  const program = matchProgram(answers);
+  if (program) {
+    prefill.program = program.slug;
+    lines.push(["Program that fits your answers", program.name]);
+  }
+  const goal = optionLabel("primary-goal", answers["primary-goal"]);
+  if (goal) {
+    prefill.goal = goal;
+    lines.push(["Your main goal", goal]);
+  }
+  const days = DAYS_FROM_FREQUENCY[String(answers["training-frequency"] ?? "")];
+  if (days) {
+    prefill.daysPerWeek = days;
+    lines.push(["Days a week", String(days)]);
+  }
+  const injuries = String(answers["current-injuries"] ?? "");
+  if (injuries) {
+    prefill.injuries = injuries === "none" ? "" : optionLabel("current-injuries", injuries);
+    lines.push(["Injuries", optionLabel("current-injuries", injuries) || "-"]);
+  }
+  return { date: new Date(date).toISOString().slice(0, 10), prefill, lines };
 }
