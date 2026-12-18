@@ -2,7 +2,7 @@ import { z } from "zod";
 import { markGiftRedeemedFromSession } from "./gifts";
 import { TRPCError } from "@trpc/server";
 import { publicProcedure, router } from "./_core/trpc";
-import { COACHING_PLAN, intakeSchema } from "../shared/coaching";
+import { COACHING_PLAN, COACHING_RATE_IDS, intakeSchema } from "../shared/coaching";
 import { createCoachingCheckout, retrieveCheckoutSession } from "./stripe";
 import { getLatestLeadByEmail } from "./db";
 import { ENV } from "./_core/env";
@@ -13,10 +13,10 @@ import { prefillFromAssessment } from "../shared/coachingPrefill";
 export const coachingRouter = router({
   /** Starts the Stripe checkout for 1:1 online coaching and returns its address. */
   checkout: publicProcedure
-    .input(z.object({ email: z.string().email().max(320).optional() }).optional())
+    .input(z.object({ email: z.string().email().max(320).optional(), rate: z.enum(COACHING_RATE_IDS).optional() }).optional())
     .mutation(async ({ input }) => {
       const lead = input?.email ? await getLatestLeadByEmail(input.email).catch(() => null) : null;
-      const result = await createCoachingCheckout({ origin: ENV.siteOrigin, customerEmail: input?.email, leadId: lead?.id });
+      const result = await createCoachingCheckout({ origin: ENV.siteOrigin, customerEmail: input?.email, leadId: lead?.id, rate: input?.rate });
       return { url: result.url };
     }),
 

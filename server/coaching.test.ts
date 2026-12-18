@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COACHING_PLAN, COACHING_TIMELINE, intakeLines, intakeSchema } from "../shared/coaching";
+import { COACHING_PLAN, COACHING_RATES, COACHING_TIMELINE, coachingRate, intakeLines, intakeSchema } from "../shared/coaching";
 import { OFFERS } from "../client/src/data/pricing";
 
 describe("1:1 online coaching", () => {
@@ -50,5 +50,18 @@ describe("1:1 online coaching", () => {
   it("rejects a form without a goal or a place to train", () => {
     expect(intakeSchema.safeParse({ ...good, goal: " " }).success).toBe(false);
     expect(intakeSchema.safeParse({ ...good, trainWhere: [] }).success).toBe(false);
+  });
+});
+
+describe("coaching rates", () => {
+  it("keeps the standard rate equal to the pricing page and water polo at A$525", () => {
+    expect(COACHING_RATES.standard.priceInCents).toBe(COACHING_PLAN.priceInCents);
+    expect(COACHING_RATES["water-polo"].priceInCents).toBe(52500);
+    expect(COACHING_RATES["water-polo"].name.toLowerCase()).toContain("online");
+  });
+  it("treats any unknown ?for= value as the standard rate", () => {
+    expect(coachingRate("water-polo")).toBe("water-polo");
+    expect(coachingRate("cheap")).toBe("standard");
+    expect(coachingRate(null)).toBe("standard");
   });
 });

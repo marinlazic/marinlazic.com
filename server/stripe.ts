@@ -2,7 +2,7 @@ import Stripe from "stripe";
 import { PRODUCTS } from "./products";
 import { APP_PLAN } from "../shared/appPlan";
 import { BASIC_PLAN, basicPriceInCents, type BillingInterval } from "../shared/membership";
-import { COACHING_PLAN } from "../shared/coaching";
+import { COACHING_PLAN, COACHING_RATES, type CoachingRate } from "../shared/coaching";
 
 // Initialize Stripe with the secret key
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
@@ -120,9 +120,11 @@ export async function createBasicSubscriptionCheckout(params: { origin: string; 
 // ─── Subscriptions (1:1 online coaching) ────────────────
 
 /** Starts the monthly subscription for 1:1 online coaching. */
-export async function createCoachingCheckout(params: { origin: string; customerEmail?: string; leadId?: number }) {
+export async function createCoachingCheckout(params: { origin: string; customerEmail?: string; leadId?: number; rate?: CoachingRate }) {
   const s = getStripe();
-  const meta = { product_id: COACHING_PLAN.productId, plan: COACHING_PLAN.id, interval: "month", lead_id: params.leadId ? String(params.leadId) : "" };
+  const rateId: CoachingRate = params.rate && params.rate in COACHING_RATES ? params.rate : "standard";
+  const rate = COACHING_RATES[rateId];
+  const meta = { product_id: COACHING_PLAN.productId, plan: COACHING_PLAN.id, rate: rateId, interval: "month", lead_id: params.leadId ? String(params.leadId) : "" };
   const session = await s.checkout.sessions.create({
     mode: "subscription",
     payment_method_types: ["card"],
@@ -131,8 +133,8 @@ export async function createCoachingCheckout(params: { origin: string; customerE
       {
         price_data: {
           currency: COACHING_PLAN.currency,
-          product_data: { name: COACHING_PLAN.name, description: COACHING_PLAN.description },
-          unit_amount: COACHING_PLAN.priceInCents,
+          product_data: { name: rate.name, description: COACHING_PLAN.description },
+          unit_amount: rate.priceInCents,
           recurring: { interval: "month" },
         },
         quantity: 1,
@@ -146,7 +148,7 @@ export async function createCoachingCheckout(params: { origin: string; customerE
       },
     },
     success_url: `${params.origin}/coaching/welcome?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${params.origin}/coaching/start`,
+    cancel_url: `${params.origin}/coaching/start${rateId === "standard" ? "" : `?for=${rateId}`}`,
   });
   return { url: session.url, sessionId: session.id };
 }

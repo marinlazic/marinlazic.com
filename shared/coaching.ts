@@ -23,6 +23,23 @@ export const COACHING_PLAN = {
   minMonths: 3,
 } as const;
 
+// Rates for 1:1 coaching. "standard" is the price on the pricing page.
+// "water-polo" is Marin's price for water polo players (A$525 a month, set
+// 18 Dec 2026). It is not listed on the pricing page; it is reached by the
+// link /coaching/start?for=water-polo, sent to the Kit "Water Polo" list.
+// The server only accepts these ids, so nobody can pick their own price.
+export const COACHING_RATES = {
+  standard: { priceInCents: COACHING_PLAN.priceInCents, name: COACHING_PLAN.name },
+  "water-polo": { priceInCents: 52500, name: "1:1 online coaching for water polo with Marin Lazic" },
+} as const;
+export type CoachingRate = keyof typeof COACHING_RATES;
+export const COACHING_RATE_IDS = Object.keys(COACHING_RATES) as [CoachingRate, ...CoachingRate[]];
+
+/** The rate for a ?for= value from the address. Anything unknown is standard. */
+export function coachingRate(value?: string | null): CoachingRate {
+  return value === "water-polo" ? "water-polo" : "standard";
+}
+
 // What happens after payment. Shown on the start page, the welcome page and
 // in the welcome email, so the promise is the same everywhere.
 export const COACHING_TIMELINE = [
