@@ -114,9 +114,22 @@ describe("Marin's invite sent link", () => {
       expect(res.status).toBe(200);
       expect(await res.text()).toContain("Yes, invite sent");
       expect(appMocks.markAppSetupDone).not.toHaveBeenCalled();
-      const post = await fetch(`${s.url}/app/setup-done`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "t=good" });
+      const post = await fetch(`${s.url}/app/setup-done`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "t=good&bridgeLink=" + encodeURIComponent("https://app.bridgeathletic.com/invite/abc") });
       expect(post.status).toBe(200);
-      expect(appMocks.markAppSetupDone).toHaveBeenCalledWith("a@b.co");
+      expect(appMocks.markAppSetupDone).toHaveBeenCalledWith("a@b.co", "https://app.bridgeathletic.com/invite/abc");
+    } finally {
+      s.close();
+    }
+  });
+
+  it("asks for the Bridge invite link before marking it done", async () => {
+    const s = await server();
+    try {
+      for (const link of ["", "not a link", "http://plain.example.com/x", "javascript:alert(1)"]) {
+        const post = await fetch(`${s.url}/app/setup-done`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "t=good&bridgeLink=" + encodeURIComponent(link) });
+        expect(post.status).toBe(400);
+      }
+      expect(appMocks.markAppSetupDone).not.toHaveBeenCalled();
     } finally {
       s.close();
     }

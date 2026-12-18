@@ -9,7 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { useAppSeatsLine } from "@/hooks/useAppSeats";
 import { APP_PLAN, APP_STEPS } from "@shared/appPlan";
-import { PROGRAMS, programArt, programPath } from "@shared/programs";
+import { APP_PROGRAMS, programArt, programPath } from "@shared/programs";
 import { cardLine } from "@/data/programCards";
 import { WeekGraphic } from "@/components/site/graphics";
 import { Navigation } from "./InformationPage";
@@ -172,10 +172,10 @@ export default function AppStart() {
         <section className="mt-16 lg:mt-24" aria-labelledby="programs">
           <div className="ml-label">
             <span id="programs">Pick your program</span>
-            <span className="font-sans font-medium text-mute">{PROGRAMS.length} programs. Not sure? I pick.</span>
+            <span className="font-sans font-medium text-mute">{APP_PROGRAMS.length} programs. Not sure? I pick.</span>
           </div>
           <ul className="mt-6 grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-            {PROGRAMS.map(p => (
+            {APP_PROGRAMS.map(p => (
               <li key={p.slug} className="rounded-[14px] overflow-hidden bg-oat flex flex-col">
                 <img src={programArt(p)} alt="" loading="lazy" width={600} height={400} className="block w-full aspect-[3/2] object-cover bg-stone" />
                 <div className="p-4 flex flex-col flex-1">

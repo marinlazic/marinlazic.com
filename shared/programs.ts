@@ -596,6 +596,13 @@ export const PROGRAMS: Program[] = [...BASE_PROGRAMS, ...LIVE_PROGRAMS].map(p =>
     : p,
 );
 
+// Programs for the app plan pages (/app/start, /app/welcome): the general
+// programs first, water polo last (Marin, 18 Dec 2026). The library keeps its own order.
+export const APP_PROGRAMS: Program[] = [
+  ...PROGRAMS.filter(p => !p.slug.startsWith("water-polo")),
+  ...PROGRAMS.filter(p => p.slug.startsWith("water-polo")),
+];
+
 // The picture to show for a program. Falls back to its photo if it has no program image yet.
 export function programArt(p: Pick<Program, "slug" | "image">) {
   return PROGRAM_ART[p.slug] ? `/images/library/programs/${p.slug}.svg` : p.image;
