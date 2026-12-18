@@ -365,6 +365,10 @@ function breadcrumb(items: { name: string; path: string }[]) {
 }
 export function getPageMeta(url: string): HeadMeta {
   const path = canonicalPathFor(url);
+  // Programs in the app: private pages with their own tab title.
+  if (path === "/app/start" || path === "/app/welcome") {
+    return { title: `Programs in the app | ${SITE_NAME}`, description: "Private account and transaction pages.", noindex: true };
+  }
   if (
     path === "/admin" ||
     path.startsWith("/admin/") ||

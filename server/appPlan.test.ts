@@ -51,6 +51,7 @@ describe("Programs in the app", () => {
       const m = getPageMeta(p);
       expect(m.notFound).toBeFalsy();
       expect(m.noindex).toBe(true);
+      expect(m.title).toBe("Programs in the app | Marin Lazic");
     }
   });
 });
