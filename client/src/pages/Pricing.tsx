@@ -115,7 +115,7 @@ const CARDS: Card[] = [
       ["Length", "12 weeks or a season"],
       ["Starts with", "An email"],
     ],
-    cta: "Talk to me",
+    cta: "Ask about teams",
     href: "/?enquiry=corporate#contact",
   },
 ];
