@@ -13,6 +13,9 @@ export const HOME_DESCRIPTION =
   "Performance coach for founders, training and recovery. Marin Lazic is the National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team and coaches founders from Sydney, online.";
 export const DEFAULT_IMAGE =
   "/images/site/og-homepage-5TTgpTWqZd2uZue4W5vq6e.png";
+const ASSESSMENT_IMAGE = "/images/site/og-assessment.png";
+const ASSESSMENT_IMAGE_ALT =
+  "Free performance assessment by Marin Lazic: see where you stand on sleep, stress, training and recovery";
 const PERSON_ID = `${CANONICAL_ORIGIN}/#person`;
 const WEBSITE_ID = `${CANONICAL_ORIGIN}/#website`;
 
@@ -50,6 +53,8 @@ type Page = {
   schemaDescription?: string;
   noindex?: boolean;
   modified?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
 };
 export const PUBLIC_PAGES: Record<string, Page> = {
   "/": {
@@ -167,6 +172,8 @@ export const PUBLIC_PAGES: Record<string, Page> = {
       "Review your training, sleep, stress, nutrition and recovery. Get a coaching score and AI assisted report from your answers, not a medical diagnosis.",
     label: "Performance assessment",
     modified: PREVIOUS_CONTENT_DATE,
+    ogImage: ASSESSMENT_IMAGE,
+    ogImageAlt: ASSESSMENT_IMAGE_ALT,
   },
   "/free-assessment": {
     title: "Free Online Performance Assessment | Marin Lazic",
@@ -174,6 +181,8 @@ export const PUBLIC_PAGES: Record<string, Page> = {
       "Start the free online training and recovery questionnaire or apply for coaching by email. No booking is needed for the questionnaire.",
     label: "Free assessment",
     modified: PREVIOUS_CONTENT_DATE,
+    ogImage: ASSESSMENT_IMAGE,
+    ogImageAlt: ASSESSMENT_IMAGE_ALT,
   },
   "/call": {
     title: "Coaching Enquiries | Marin Lazic",
@@ -406,9 +415,11 @@ export function getPageMeta(url: string): HeadMeta {
     ...(page?.socialDescription ? { socialDescription: page.socialDescription } : {}),
     canonicalPath: path,
     ogType: record ? "article" : "website",
-    ogImage: record ? record.image : DEFAULT_IMAGE,
+    ogImage: record ? record.image : page?.ogImage ?? DEFAULT_IMAGE,
     ogImageAlt: record
       ? record.title
+      : page?.ogImageAlt
+        ? page.ogImageAlt
       : program
         ? program.name
       : resource
