@@ -30,6 +30,9 @@ export const KIT_TAGS = {
   corporateEnquiry: "corporate_enquiry",
   speakingEnquiry: "speaking_enquiry",
   recoveryGuide: "Recovery Guide Subscribers",
+  // Marin's existing tag for water polo players. Sales newsletters exclude it,
+  // and the water polo list gets its own emails (Marin, 18 Dec 2026).
+  waterPolo: "Water Polo",
 } as const;
 
 /**
@@ -266,6 +269,7 @@ export function kitOnAssessmentComplete(
     primaryGoal?: string;
     role?: string;
     commitmentLevel?: string;
+    sport?: string;
     utmSource?: string;
     utmMedium?: string;
     utmCampaign?: string;
@@ -285,8 +289,15 @@ export function kitOnAssessmentComplete(
   if (data.utmMedium) fields.utm_medium = data.utmMedium;
   if (data.utmCampaign) fields.utm_campaign = data.utmCampaign;
   runInBackground(`assessment-complete-${email}`, () =>
-    tagByName(email, [KIT_TAGS.assessmentCompleted, KIT_SOURCE_TAGS.assessment], undefined, fields)
+    tagByName(email, assessmentCompleteTags(data.sport), undefined, fields)
   );
+}
+
+/** Tags for a finished assessment. Water polo players also get the Water Polo tag. */
+export function assessmentCompleteTags(sport?: string | null): string[] {
+  const tags: string[] = [KIT_TAGS.assessmentCompleted, KIT_SOURCE_TAGS.assessment];
+  if ((sport || "").toLowerCase().replace(/[\s_]+/g, "-") === "water-polo") tags.push(KIT_TAGS.waterPolo);
+  return tags;
 }
 
 /** "Which fits you?" pick on the results page: tagged plan-basic, plan-coaching and so on. */

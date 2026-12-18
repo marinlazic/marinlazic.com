@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bucketForLead, KIT_SOURCE_TAGS } from "./kit";
+import { assessmentCompleteTags, bucketForLead, KIT_SOURCE_TAGS } from "./kit";
 
 describe("bucketForLead", () => {
   it("puts each form in its own bucket", () => {
@@ -68,5 +68,14 @@ describe("Kit tags per form", () => {
   it("tags the assessment as its source from the first email", async () => {
     const { created } = await tagsSentFor(k => k.kitOnEmailCapture("d@example.com", "D"));
     expect(created).toEqual(["assessment-started", "source-assessment"]);
+  });
+});
+
+describe("assessmentCompleteTags", () => {
+  it("adds the Water Polo tag only for water polo players", () => {
+    expect(assessmentCompleteTags("water-polo")).toContain("Water Polo");
+    expect(assessmentCompleteTags("Water Polo")).toContain("Water Polo");
+    expect(assessmentCompleteTags("swimming")).not.toContain("Water Polo");
+    expect(assessmentCompleteTags(undefined)).toEqual(["assessment-completed", "source-assessment"]);
   });
 });
