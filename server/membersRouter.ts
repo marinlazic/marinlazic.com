@@ -21,6 +21,7 @@ import { programSummaryForMember, saveGoalsAndBuild } from "./memberPrograms";
 import { finishSession, logsForProgram, saveSet } from "./memberLogs";
 import { alertOnSession } from "./memberCoach";
 import { goalsSchema } from "../shared/basicProgram";
+import { markGiftRedeemedFromSession } from "./gifts";
 
 function publicMember(m: { email: string; name: string | null; status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean; createdAt: Date; refundedAt: Date | null }) {
   return {
@@ -79,6 +80,7 @@ export const membersRouter = router({
     if (!paid || !fresh) return { ok: false as const };
     const member = await handleSubscriptionCheckout(session);
     if (!member) return { ok: false as const };
+    await markGiftRedeemedFromSession(session).catch(() => {});
     await setMemberCookie(ctx.req, ctx.res, member.email);
     return { ok: true as const };
   }),

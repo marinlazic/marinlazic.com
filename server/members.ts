@@ -31,6 +31,7 @@ import { storageGetBuffer, storageList, storagePut } from "./storage";
 import { sendMemberLoginEmail, sendMemberWelcomeEmail } from "./email";
 import { kitOnPurchase } from "./kit";
 import { formatAmount } from "./products";
+import { formatDateAu } from "../shared/gifts";
 
 export const MEMBER_COOKIE = "ml_member";
 const SESSION_MS = 60 * 24 * 60 * 60 * 1000; // 60 days
@@ -241,7 +242,8 @@ export async function handleSubscriptionCheckout(session: any): Promise<Member |
   }
 
   try {
-    await sendMemberWelcomeEmail({ email, name, planName: BASIC_PLAN.name, amountFormatted: `${amountFormatted} ${per}`, loginUrl: await loginUrlFor(email) });
+    const giftUntil = session.metadata?.gift_code && sub.currentPeriodEnd ? formatDateAu(sub.currentPeriodEnd) : undefined;
+    await sendMemberWelcomeEmail({ email, name, planName: BASIC_PLAN.name, amountFormatted: `${amountFormatted} ${per}`, loginUrl: await loginUrlFor(email), giftUntil });
   } catch (e) {
     console.warn("[Members] Failed to send welcome email:", e);
   }

@@ -144,6 +144,16 @@ export const PUBLIC_PAGES: Record<string, Page> = {
     label: "Pricing",
     modified: "2026-12-10",
   },
+  "/gift": {
+    title: "Christmas Gift Vouchers | Marin Lazic",
+    description:
+      "Give a training program for Christmas. Basic from $117, one program from $81, or 3 months of 1:1 coaching. The voucher arrives by email in minutes, ready to print. Valid for 3 years. Prices in AUD.",
+    socialTitle: "Christmas gift vouchers | Marin Lazic",
+    socialDescription:
+      "A training plan as a gift. The voucher arrives by email in minutes, ready to print. Valid for 3 years.",
+    label: "Gift vouchers",
+    modified: "2026-12-13",
+  },
   "/apply": {
     title: "Apply for Executive Performance Coaching | Marin Lazic",
     description:
@@ -351,6 +361,8 @@ export function getPageMeta(url: string): HeadMeta {
     path.startsWith("/admin/") ||
     path.startsWith("/payment/") ||
     path === "/members" ||
+    path === "/gift/thanks" ||
+    path === "/redeem" ||
     path.startsWith("/coaching/") ||
     path.startsWith("/report/")
   ) {

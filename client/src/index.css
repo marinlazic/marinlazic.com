@@ -271,3 +271,39 @@ html {
 
 /* Page titles on program, guide and article pages, at the Burnout design's display size. */
 .bo-title { font-family: 'DM Sans', Inter, sans-serif; font-weight: 700; color: #141413; font-size: clamp(36px, 5vw, 72px); line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
+
+/* ─── Gift vouchers, Christmas 2026 (/gift, /gift/thanks, /redeem) ───
+   Christmas colours on top of the site look: pine, holly red, gold, chalk.
+   The voucher preview matches the PDF in server/giftPdf.ts. */
+.gv-pine { background: #1E4A36; color: #F1EADD; }
+.gv-holly { background: #C8102E; color: #fff; }
+.gv-gold-btn { background: #FFC20E; color: #141413; }
+.gv-gold-btn:hover { background: #F0B400; }
+.gv-red { color: #C8102E; }
+.gv-art { border-radius: 12px; overflow: hidden; }
+.gv-art > svg, .gv-art svg[role=img] { display: block; width: 100%; height: 100%; }
+.gv-stripe { height: 6px; display: grid; grid-template-columns: 1fr 28% 12%; }
+.gv-stripe > i:nth-child(1) { background: #1E4A36; }
+.gv-stripe > i:nth-child(2) { background: #C8102E; }
+.gv-stripe > i:nth-child(3) { background: #FFC20E; }
+.gv-pick { outline: 2px solid #C8102E; outline-offset: 0; }
+.gv-voucher { container-type: inline-size; aspect-ratio: 210 / 148; display: grid; grid-template-columns: 56.2% 43.8%; background: #FAF9F5; border: 1px solid #DDDBD0; border-radius: 4px; overflow: hidden; color: #3D3D3A; }
+.gv-voucher .l { padding: 5.2cqw 4.8cqw 4.3cqw 5.2cqw; display: flex; flex-direction: column; min-width: 0; }
+.gv-voucher .top { display: flex; justify-content: space-between; align-items: center; gap: 2cqw; border-bottom: .25cqw solid #141413; padding-bottom: 1.2cqw; }
+.gv-voucher .top b { font: 700 2.6cqw 'DM Sans', sans-serif; color: #141413; }
+.gv-voucher .top span { font: 500 1.6cqw Inter, sans-serif; color: #C8102E; display: flex; gap: .7cqw; align-items: center; white-space: nowrap; }
+.gv-voucher .mid { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+.gv-voucher .k { font: 500 1.8cqw Inter, sans-serif; color: #5E5D59; }
+.gv-voucher .for { font: 700 8cqw/1 'DM Sans', sans-serif; color: #141413; letter-spacing: -.32cqw; margin: .5cqw 0 1.4cqw; overflow-wrap: anywhere; }
+.gv-voucher .what { font: 500 2.1cqw/1.4 Inter, sans-serif; color: #141413; }
+.gv-voucher .msg { font: 400 1.9cqw/1.5 Inter, sans-serif; border-left: .45cqw solid #C8102E; padding-left: 1.4cqw; margin-top: 1.9cqw; overflow-wrap: anywhere; }
+.gv-voucher .msg i { display: block; font-style: normal; color: #5E5D59; margin-top: .4cqw; }
+.gv-voucher .bot { display: grid; grid-template-columns: 9cqw auto 1fr; gap: 2cqw; align-items: center; border-top: .12cqw solid #DDDBD0; padding-top: 1.7cqw; }
+.gv-voucher .qr { width: 9cqw; aspect-ratio: 1; background: #fff; border: .12cqw solid #DDDBD0; display: grid; place-items: center; font: 600 1.3cqw Inter, sans-serif; color: #5E5D59; }
+.gv-voucher .bot div { font: 400 1.45cqw/1.4 Inter, sans-serif; color: #5E5D59; }
+.gv-voucher .bot b { display: block; font: 600 1.8cqw Inter, sans-serif; color: #141413; }
+.gv-voucher .bot .code b { white-space: nowrap; font: 700 2.3cqw 'DM Sans', sans-serif; letter-spacing: .1cqw; color: #C8102E; }
+.gv-voucher .r { position: relative; overflow: hidden; }
+.gv-voucher .r svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gv-voucher .ribbon { position: absolute; left: 0; top: 0; bottom: 0; width: 1.9cqw; background: #C8102E; }
+.gv-voucher .ribbon::after { content: ""; position: absolute; left: .7cqw; top: 0; bottom: 0; width: .5cqw; background: #FFC20E; }

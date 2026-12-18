@@ -27,6 +27,23 @@ export const HERO_IMAGE =
   "/images/articles/insights-hero-bwvACFKZNH25ufFn36wzkx.webp";
 export const articles: Article[] = [
   {
+    slug: "christmas-gift-for-someone-who-has-everything",
+    title: "A Christmas Gift for Someone Who Has Everything Except Time",
+    seoTitle: "Fitness Gift for Someone Who Has Everything",
+    category: "Mindset & Energy",
+    date: "2026-12-13",
+    readTime: "4 min read",
+    tags: ["Gifts", "Christmas", "Founders", "Executives", "Training Programs"],
+    image: "/images/articles/article-christmas-gift-voucher.webp",
+    excerpt:
+      "They do not need another watch. A training program is the gift for the busy person who has everything except time. Delivered by email in minutes, valid for 3 years.",
+    content:
+      "They do not need another watch. They need someone to tell them what to do on Monday. A training program is the gift for the busy person who has everything except time.\n\nEvery December I get some version of the same question. A partner who works 70 hour weeks and used to train. A business partner who stopped when the company grew. A parent who just turned 60. What do you get them?\n\nThey have the gym membership. They have the watch and the shoes. What they don't have is a plan that fits a full calendar, so January starts strong and fades by March.\n\nSo give them the plan.\n\n## Why a program beats a gadget\n\nA watch counts what you did. It does not tell you what to do next. A program does. It says which three sessions, how heavy, and what changes in week four.\n\nThat is the part busy people skip. Not because they are lazy. Deciding is one more job at the end of a long day. Take the deciding away and most people turn up.\n\n## Who it suits\n\n- The founder who stopped training when the company grew.\n- The executive who flies four days a week and trains in hotel gyms.\n- The parent who wants to be strong at 70 as well as busy at 50.\n- Anyone who says \"I'll start in January\" every year.\n\n## Three ways to give it\n\n**Basic, from $117.** A 4 week program built from their goals, then a new one every 4 weeks, as a PDF. Three months is $117. A year is $390.\n\n**One program, $81 to $204.** Pick it for them: Strength for Golfers, Travel Week Training, Menopause Strength, The Corporate Athlete and more. Each one runs in the Bridge app with a video for every exercise.\n\n**1:1 coaching, $4,500 for the first 3 months.** For the person who would rather hand the whole thing over. Their program is written for them, changed every week from what they did, with a written check in every Monday.\n\nAll prices are in Australian dollars, at full price. A gift costs what the real thing costs.\n\n## How it arrives\n\nYou buy it on the [gift page](/gift). The voucher lands in your inbox in minutes as a PDF. Print it and put it in a card. Page two has the steps to activate it.\n\nOn 27 December, once the presents are open, I email them to say hello and walk them through starting. If you won't see them on the day, tick a box and the voucher goes to them by email on Christmas morning.\n\nIt is valid for 3 years. Basic and coaching run for the months you paid for, then stop by themselves. Nobody is asked for a card and nobody is charged later.\n\n## What to write on the card\n\n- \"No more 'I'll start in January.' This time you have a plan.\"\n- \"For the next 3 months, someone else decides. You just turn up.\"\n- \"I want you around, and strong, for a long time.\"\n\n## The short version\n\nIf they have everything, give them the one thing their calendar won't. Three sessions a week, already planned. [Choose a gift](/gift).",
+    featured: false,
+    hasSamStory: false,
+    dateModified: "2026-12-13",
+  },
+  {
     slug: "creatine-complete-guide-for-executives",
     title: "Creatine for Executives: A Practical, Evidence Based Guide",
     category: "Nutrition & Lifestyle",

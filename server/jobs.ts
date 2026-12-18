@@ -1,4 +1,5 @@
 import type { Express, Request, Response } from "express";
+import { runGiftEmails } from "./gifts";
 import { timingSafeEqual } from "node:crypto";
 import { ENV } from "./_core/env";
 import {
@@ -142,6 +143,12 @@ export function registerJobRoutes(app: Express) {
         return null;
       });
       if (cycle && (cycle.weekly || cycle.checkins || cycle.reports || cycle.built)) console.log(`[Jobs] Programs: ${JSON.stringify(cycle)}`);
+      // Gift vouchers: Christmas morning copies, the welcome on 27 December, one reminder.
+      const gifts = await runGiftEmails().catch(e => {
+        console.warn("[Jobs] Gift emails failed:", e);
+        return null;
+      });
+      if (gifts && (gifts.christmas || gifts.welcome || gifts.reminder)) console.log(`[Jobs] Gifts: ${JSON.stringify(gifts)}`);
       // Basic: tell Marin when a member hits 14 days with nothing logged.
       const quiet = await runQuietAlerts().catch(e => {
         console.warn("[Jobs] Quiet alerts failed:", e);

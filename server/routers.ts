@@ -7,6 +7,7 @@ import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { adminRouter } from "./adminRouter";
 import { membersRouter } from "./membersRouter";
 import { coachingRouter } from "./coachingRouter";
+import { giftsRouter } from "./giftsRouter";
 import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
 import {
@@ -264,6 +265,7 @@ export const appRouter = router({
   admin: adminRouter,
   members: membersRouter,
   coaching: coachingRouter,
+  gifts: giftsRouter,
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
