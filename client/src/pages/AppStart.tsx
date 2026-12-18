@@ -3,6 +3,8 @@
 // pick, the exact steps from paying to training, then the price. Uses the
 // site's own line drawings and moving week graphic, in the look of the
 // approved newsletter. See shared/appPlan.ts. Online only, no calls.
+// ?for=water-polo shows the water polo version: same plan and price, water polo
+// words and pictures. It is hidden: only the water polo email links to it.
 import { useState } from "react";
 import { ArrowRight, AlertCircle, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -25,12 +27,25 @@ const PROBLEMS = [
   { tone: "bg-stone", problem: "You start strong and stop after 2 weeks.", fix: "4 week blocks with a clear finish line. Then the next block starts." },
 ] as const;
 
+// Water polo version of the page (?for=water-polo).
+const WP_PROBLEMS = [
+  { tone: "bg-[#F6DE9B]", problem: "Your club runs the pool. Nobody runs your gym.", fix: "Every gym session is written for you. Open the app, see the sets and reps, do them." },
+  { tone: "bg-[#9CB8E6]", problem: "You get pushed off your spot.", fix: "You log every set, so you see what you lifted last time and the bar goes up." },
+  { tone: "bg-[#CFE0DA]", problem: "Your shoulder keeps flaring up.", fix: "The water polo programs pull 3 times for every 1 push. Every exercise has a video." },
+  { tone: "bg-stone", problem: "You start strong and stop after 2 weeks.", fix: "4 week blocks with a clear finish line. Then the next block starts." },
+] as const;
+const WP_PROGRAMS = [...APP_PROGRAMS.filter(p => p.slug.startsWith("water-polo")), ...APP_PROGRAMS.filter(p => !p.slug.startsWith("water-polo"))];
+
+function isWaterPolo() {
+  return new URLSearchParams(window.location.search).get("for") === "water-polo";
+}
+
 function Seats({ seats }: { seats: string | null }) {
   if (!seats) return null;
   return <span className="text-[13px] font-semibold rounded-full bg-[#FFC20E] text-ink px-2.5 py-0.5 whitespace-nowrap">{seats}</span>;
 }
 
-function Checkout() {
+function Checkout({ waterPolo }: { waterPolo: boolean }) {
   const { track } = useAnalytics();
   const plan = trpc.appPlan.plan.useQuery(undefined, { staleTime: 60_000 });
   const [email, setEmail] = useState(() => new URLSearchParams(window.location.search).get("email") || "");
@@ -63,7 +78,7 @@ function Checkout() {
       setError("Please enter a valid email address.");
       return;
     }
-    track("cta_click", { button: "app_checkout" });
+    track("cta_click", { button: waterPolo ? "app_checkout_water_polo" : "app_checkout" });
     track("checkout_started", { product: APP_PLAN.productId, interval: "month" });
     checkout.mutate(clean ? { email: clean } : undefined);
   }
@@ -99,6 +114,7 @@ function Checkout() {
         </p>
       ) : null}
       <p className="ml-small mt-3">Next: a few short questions and your WhatsApp number. About 2 minutes.</p>
+      {waterPolo ? <p className="ml-small mt-2">Under 18? Ask a parent to read this page and pay.</p> : null}
     </form>
   );
 }
@@ -106,13 +122,16 @@ function Checkout() {
 export default function AppStart() {
   const seats = useAppSeatsLine();
   const { track } = useAnalytics();
+  const [waterPolo] = useState(isWaterPolo);
+  const problems = waterPolo ? WP_PROBLEMS : PROBLEMS;
+  const programs = waterPolo ? WP_PROGRAMS : APP_PROGRAMS;
 
   return (
     <div className="min-h-screen flex flex-col bg-ivory text-ink">
       <Navigation />
       <main className="flex-1 ml-wrap pt-10 pb-2">
         <div className="ml-label">
-          <span>Programs in the app</span>
+          <span>{waterPolo ? "Gym programs for water polo, in the app" : "Programs in the app"}</span>
           <span className="font-sans font-medium text-mute">A$69 a month</span>
         </div>
 
@@ -123,7 +142,7 @@ export default function AppStart() {
               Stop guessing in the gym<span className="text-[#FF5A36]">.</span>
             </h1>
             <p className="ml-lede mt-6 max-w-[540px]">
-              I message you on WhatsApp, find out what you want and pick the right program with you. I put it in the Bridge Athletic app on
+              {waterPolo ? "You train in the pool all week. Then you walk into the gym and make it up. " : ""}I message you on WhatsApp, find out what you want and pick the right program with you. I put it in the Bridge Athletic app on
               your phone. You open it, do the session and log what you lift.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -138,10 +157,18 @@ export default function AppStart() {
           </div>
           <div className="grid grid-cols-[1.25fr_1fr] gap-3 min-w-0">
             <div className="row-span-2 rounded-[14px] overflow-hidden bg-[#9CB8E6]">
-              <img src="/images/site/coaching-week-phone.svg" alt="A drawing of a phone showing a training week" width={1000} height={1100} className="block w-full h-full object-cover" />
+              {waterPolo ? (
+                <img src="/images/email/wp-photo-goal.jpg" alt="A water polo goal at the end of a pool" width={600} height={400} className="block w-full h-full object-cover" />
+              ) : (
+                <img src="/images/site/coaching-week-phone.svg" alt="A drawing of a phone showing a training week" width={1000} height={1100} className="block w-full h-full object-cover" />
+              )}
             </div>
             <div className="rounded-[14px] overflow-hidden bg-oat">
-              <img src="/images/site/pricing-app.svg" alt="A drawing of a phone with a training list on paper" width={1200} height={800} className="block w-full h-auto" />
+              {waterPolo ? (
+                <img src="/images/email/wp-photo-game.jpg" alt="A water polo game in a harbour pool" width={584} height={438} className="block w-full h-auto" />
+              ) : (
+                <img src="/images/site/pricing-app.svg" alt="A drawing of a phone with a training list on paper" width={1200} height={800} className="block w-full h-auto" />
+              )}
             </div>
             <div className="rounded-[14px] bg-ink text-ivory p-5 flex flex-col justify-end">
               <p className="font-heading font-bold text-[38px] leading-none">A{MONTHLY}</p>
@@ -157,7 +184,7 @@ export default function AppStart() {
             <span className="font-sans font-medium text-mute">What changes</span>
           </div>
           <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {PROBLEMS.map(p => (
+            {problems.map(p => (
               <li key={p.problem} className="rounded-[14px] overflow-hidden bg-oat flex flex-col">
                 <div className={`${p.tone} px-5 pt-5 pb-8`}>
                   <p className="font-heading font-bold text-[22px] leading-[1.15] tracking-[-0.01em]">{p.problem}</p>
@@ -172,10 +199,10 @@ export default function AppStart() {
         <section className="mt-16 lg:mt-24" aria-labelledby="programs">
           <div className="ml-label">
             <span id="programs">The programs</span>
-            <span className="font-sans font-medium text-mute">{APP_PROGRAMS.length} programs. Not sure? I pick.</span>
+            <span className="font-sans font-medium text-mute">{waterPolo ? "Water polo programs first. Not sure? I pick." : `${APP_PROGRAMS.length} programs. Not sure? I pick.`}</span>
           </div>
           <ul className="mt-6 grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-            {APP_PROGRAMS.map(p => (
+            {programs.map(p => (
               <li key={p.slug} className="rounded-[14px] overflow-hidden bg-oat flex flex-col">
                 <img src={programArt(p)} alt="" loading="lazy" width={600} height={400} className="block w-full aspect-[3/2] object-cover bg-stone" />
                 <div className="p-4 flex flex-col flex-1">
@@ -235,7 +262,7 @@ export default function AppStart() {
           <div className="mt-6 grid gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-stretch">
             <article className="rounded-[14px] overflow-hidden bg-oat flex flex-col">
               <div className="bg-[#F6DE9B]">
-                <img src="/images/site/pricing-paper.svg" alt="" width={1200} height={800} className="block w-full h-[220px] lg:h-[260px] object-cover" />
+                <img src={waterPolo ? "/images/email/wp-programs.jpg" : "/images/site/pricing-paper.svg"} alt="" width={1200} height={waterPolo ? 520 : 800} className="block w-full h-[220px] lg:h-[260px] object-cover" />
               </div>
               <div className="p-6 lg:p-8 grid gap-6 md:grid-cols-2">
                 <div>
@@ -253,22 +280,22 @@ export default function AppStart() {
                   </ul>
                 </div>
                 <div className="self-end">
-                  <Checkout />
+                  <Checkout waterPolo={waterPolo} />
                 </div>
               </div>
             </article>
             <article className="rounded-[14px] overflow-hidden bg-ink text-ivory flex flex-col">
-              <img src="/images/site/pricing-gold.svg" alt="" width={1200} height={800} className="block w-full h-[220px] lg:h-[260px] object-cover" />
+              <img src={waterPolo ? "/images/email/wp-pitch.jpg" : "/images/site/pricing-gold.svg"} alt="" width={1200} height={waterPolo ? 440 : 800} className="block w-full h-[220px] lg:h-[260px] object-cover" />
               <div className="p-6 lg:p-8 flex flex-col flex-1">
                 <p className="text-[12px] font-bold tracking-[0.08em] uppercase text-[#FF5A36]">Want more than a program?</p>
-                <p className="font-heading font-bold text-[26px] leading-[1.15] mt-2">1:1 coaching</p>
+                <p className="font-heading font-bold text-[26px] leading-[1.15] mt-2">{waterPolo ? "1:1 coaching for water polo, A$525 a month" : "1:1 coaching"}</p>
                 <p className="text-[15px] leading-relaxed text-[#C9C6BA] mt-3 mb-6">
                   The app plan is a program that works, but I don't change it week to week for you. If you want your plan written around
-                  your travel, injuries and season, that is 1:1.
+                  {waterPolo ? " your pool sessions, games and injuries, that is 1:1." : " your travel, injuries and season, that is 1:1."}
                 </p>
                 <a
-                  href="/apply"
-                  onClick={() => track("cta_click", { button: "app_to_coaching" })}
+                  href={waterPolo ? "/coaching/start?for=water-polo" : "/apply"}
+                  onClick={() => track("cta_click", { button: waterPolo ? "app_to_coaching_water_polo" : "app_to_coaching" })}
                   className="ml-btn bg-ivory text-ink mt-auto self-start"
                 >
                   See 1:1 coaching <ArrowRight className="w-4 h-4" aria-hidden="true" />
