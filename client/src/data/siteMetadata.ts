@@ -5,6 +5,7 @@ import { PROGRAMS, SECTIONS, SHOW_PROGRAM_PRICES, findProgram, programPath } fro
 import { HOME_FAQS, APPLY_FAQS, ABOUT_FAQS, faqPlainText } from "@shared/siteFaq";
 import { OFFERS, COACHING_FIRST_TOTAL } from "./pricing";
 import { mediaSubjects, YOUTUBE_URL } from "./mediaData";
+import { OG_PAGES, ogImageUrl } from "@shared/ogImages";
 
 export const SITE_NAME = "Marin Lazic";
 export const CANONICAL_ORIGIN = "https://marinlazic.com";
@@ -421,7 +422,11 @@ export function getPageMeta(url: string): HeadMeta {
     ...(page?.socialDescription ? { socialDescription: page.socialDescription } : {}),
     canonicalPath: path,
     ogType: record ? "article" : "website",
-    ogImage: record ? record.image : page?.ogImage ?? DEFAULT_IMAGE,
+    ogImage: record
+      ? record.image
+      : page?.ogImage ??
+        (program || resource || OG_PAGES[path] ? ogImageUrl(path) : undefined) ??
+        DEFAULT_IMAGE,
     ogImageAlt: record
       ? record.title
       : page?.ogImageAlt
