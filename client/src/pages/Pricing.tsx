@@ -99,8 +99,8 @@ const CARDS: Card[] = [
     proof: {
       n: "109 of 117",
       t: "planned sessions done by one client in the first year. From the training log.",
-      link: "See three clients' numbers",
-      href: "/executive-health-performance#results",
+      link: "What coaching solves",
+      href: "#solves",
     },
   },
   {
@@ -173,6 +173,31 @@ const TABLE: { label: string; cells: (boolean | string)[] }[] = [
   { label: "A new block every 4 weeks", cells: [true, true, true, true] },
   { label: "Built around your calendar", cells: [false, false, true, "Around the team"] },
   { label: "I read your log and adjust", cells: [false, false, true, true] },
+];
+
+// What 1:1 coaching solves. Each "after" line comes from a client's Bridge log
+// (pulled 18 Oct 2026). No names, no invented numbers.
+const SOLVES = [
+  {
+    problem: "The diary wins.",
+    before: "A big month hits and training stops.",
+    after: "109 of 117 planned sessions done in the first year.",
+  },
+  {
+    problem: "An injury means you stop.",
+    before: "A sore shoulder or back ends the program.",
+    after: "We trained around a bad shoulder with no overhead work. Six months later the trap bar deadlift was back to 131 kg for 5.",
+  },
+  {
+    problem: "You lose muscle and bone in midlife.",
+    before: "Strength drops a little every year, and no one is tracking it.",
+    after: "At 50, a client deadlifts 130 kg at 54 kg bodyweight.",
+  },
+  {
+    problem: "You don't know where to start.",
+    before: "Heavy weights feel like someone else's thing.",
+    after: "Five months of bodyweight and TRX, then a kettlebell deadlift that went from 18 kg to 28 kg.",
+  },
 ];
 
 function Label({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
@@ -437,6 +462,29 @@ export default function Pricing() {
               );
             })}
           </div>
+        </section>
+
+        <section id="solves" aria-label="What coaching solves" className="mt-14 lg:mt-[88px] scroll-mt-24">
+          <Label right="From my clients' training logs">What coaching solves</Label>
+          <div className="flex flex-wrap items-end gap-x-16 gap-y-5 mt-7 lg:mt-11">
+            <h2 className="flex-[5_1_420px] min-w-0 font-heading font-bold tracking-[-0.02em] leading-[1.1] text-[clamp(30px,3.4vw,48px)] text-balance">
+              The job was never just getting stronger.
+            </h2>
+            <p className="ml-lede flex-[4_1_340px] min-w-0 max-w-[460px]">
+              Training that holds up through your calendar, your back and your 50s.
+            </p>
+          </div>
+          <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-0 mt-8 lg:mt-11">
+            {SOLVES.map(x => (
+              <li key={x.problem} className="min-w-0 border-t-2 border-ink pt-4 pb-10 lg:pb-0">
+                <p className="font-heading font-bold text-[21px] leading-tight tracking-[-0.01em]">{x.problem}</p>
+                <p className="text-[13px] font-semibold text-mute mt-6">Before</p>
+                <p className="text-[15px] leading-normal text-body mt-1.5">{x.before}</p>
+                <p className="text-[13px] font-semibold text-mute mt-5">After</p>
+                <p className="text-[15px] leading-normal text-ink font-medium mt-1.5">{x.after}</p>
+              </li>
+            ))}
+          </ol>
         </section>
 
         <section id="why" aria-label="Why the price jumps" className="mt-14 lg:mt-[88px] scroll-mt-24">
