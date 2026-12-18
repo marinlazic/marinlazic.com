@@ -113,7 +113,7 @@ const CARDS: Card[] = [
     rows: [
       ["For", "Leadership and sports teams"],
       ["Length", "12 weeks or a season"],
-      ["Starts with", "A call"],
+      ["Starts with", "An email"],
     ],
     cta: "Talk to me",
     href: "/?enquiry=corporate#contact",

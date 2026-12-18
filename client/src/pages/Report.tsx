@@ -2,7 +2,6 @@ import { useParams } from "wouter";
 import { Download, ArrowLeft } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { AnalysisSection } from "./Assessment";
-import { CallRequest, scoreContext } from "@/components/CallRequest";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -100,12 +99,16 @@ export default function Report() {
       <AnalysisSection analysisResult={report.analysis} analysisError={null} />
 
       <div className="border-t border-line pt-10 mt-4">
-        <CallRequest
-          placement="report_page"
-          email={report.email}
-          name={report.name || ""}
-          context={scoreContext(report.scores.overallPct, report.scores.categories)}
-        />
+        <h2 className="font-heading font-bold text-[22px] leading-[1.2] tracking-[-0.01em]">A question about your report?</h2>
+        <p className="text-base text-body leading-relaxed mt-2 max-w-2xl">
+          Reply to your results email. I read every one myself and answer by email.
+        </p>
+        <a
+          href="/pricing"
+          className="inline-flex items-center justify-center rounded-lg px-6 py-3 min-h-[48px] text-base font-medium bg-ink text-ivory hover:bg-[#3D3D3A] mt-5 no-underline"
+        >
+          See the ways to train with me
+        </a>
       </div>
     </Shell>
   );

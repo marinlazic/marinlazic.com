@@ -188,6 +188,7 @@ export function buildAssessmentEmailHtml(name: string, answers: Record<string, u
     title: "Your assessment results",
     content: `${greeting(firstName)}
               <p style="${P_STYLE}">${scoreLine}</p>
+              <p style="${P_STYLE}">Your report uses the same framework I use with Olympic athletes.</p>
               ${reportLine ? `<p style="${P_STYLE}">${reportLine}</p>` : ""}
               <p style="${P_STYLE}">Before I suggest anything, I'd like to know a bit more. Reply with a short answer to each:</p>
               ${questions}

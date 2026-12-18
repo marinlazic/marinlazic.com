@@ -1,7 +1,6 @@
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
-import { CallRequest } from "@/components/CallRequest";
 
 export default function ProgramDetails() {
   return (
@@ -110,7 +109,11 @@ export default function ProgramDetails() {
           </div>
 
           <div className="mb-12">
-            <CallRequest placement="program_page" heading="Not sure where to start? Talk it through with me." />
+            <p className="text-base text-body leading-relaxed">
+              Not sure where to start?{" "}
+              <a href="/assessment" className="underline underline-offset-2 text-ink font-medium">Take the free assessment</a>.
+              It tells you which program fits.
+            </p>
           </div>
 
           <div className="flex flex-wrap gap-4">

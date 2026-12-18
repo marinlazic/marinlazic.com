@@ -458,7 +458,7 @@ const WEEKS={
  basic:[['Weeks 1 to 4','Program one','Built from your goals form. A PDF you can follow.'],['Weeks 5 to 8','Program two','A new program. Updated once a month.'],['Weeks 9 to 12','Program three','Another new program, built for your goals.']],
  app:[['Weeks 1 to 4','Block one','In the Bridge app. A video for every exercise.'],['Weeks 5 to 8','Block two','Your loads are logged, so you see them go up.'],['Weeks 9 to 12','Block three','A new block every 4 weeks.']],
  coach:[['Week 1','Testing','We test the main lifts. I write your program.'],['Weeks 1 to 4','Your plan','Training, recovery, sleep and aerobic work. One plan.'],['Weeks 5 to 8','Next block','I read your log and numbers and write the next block.'],['Weeks 9 to 12','Your week changes','So does the plan. Then we test again.']],
- team:[['Week 0','A call','We agree the goal for the group.'],['Week 1','Assessment','Each person takes the Performance Assessment.'],['Weeks 1 to 12','One program','For the whole group, 12 weeks or a season.'],['The end','Team report','Where the group started and where it finished.']],
+ team:[['Week 0','By email','We agree the goal for the group.'],['Week 1','Assessment','Each person takes the Performance Assessment.'],['Weeks 1 to 12','One program','For the whole group, 12 weeks or a season.'],['The end','Team report','Where the group started and where it finished.']],
 };
 if($('#q-feel'))quiz($('#q-feel'),[
  {q:'In 12 weeks, what do you want?',h:'Pick the one you would pay for.',o:[['Energy all day',{energy:3}],['Burnout gone',{burn:3}],['My stoke back',{stoke:3}],['A bit less around the middle',{fat:3}],['Train without losing hours',{time:3}]]},
