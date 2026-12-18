@@ -203,7 +203,11 @@ export default function CoachingStart() {
           </div>
 
           <aside className="bg-oat rounded-xl overflow-hidden min-w-0 lg:sticky lg:top-8" aria-labelledby="price">
-            <img src="/images/site/pricing-gold.svg" alt="A drawing of a medal on a dark panel" width={800} height={600} className="block w-full aspect-[16/9] object-cover object-[83%_50%]" />
+            {waterPolo ? (
+              <img src="/images/email/wp-pitch.jpg" alt="A drawing of water polo tactics on a dark panel" width={1200} height={440} className="block w-full aspect-[16/9] object-cover" />
+            ) : (
+              <img src="/images/site/pricing-gold.svg" alt="A drawing of a medal on a dark panel" width={800} height={600} className="block w-full aspect-[16/9] object-cover object-[83%_50%]" />
+            )}
             <div className="p-6 lg:p-8">
             <h2 id="price" className="font-heading font-bold text-[22px]">{waterPolo ? "1:1 coaching for water polo" : "1:1 online coaching"}</h2>
             <p className="mt-4">
