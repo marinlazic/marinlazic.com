@@ -114,16 +114,14 @@ export default function CoachingStart() {
 
             <figure className="mt-10">
               <img
-                src={waterPolo ? "/images/site/coaching-week-water-polo.jpg" : "/images/site/coaching-week-wide.svg"}
-                alt={waterPolo
-                  ? "A drawing of a training week planned around pool sessions and games, beside a water polo game in a harbour pool"
-                  : "A drawing of a training week planned around work, sleep and travel"}
+                src="/images/site/coaching-week-wide.svg"
+                alt="A drawing of a training week planned around work, sleep and travel"
                 width={1600}
                 height={700}
                 loading="eager"
                 className="block w-full h-auto rounded-lg bg-oat"
               />
-              <figcaption className="ml-small mt-2.5">{waterPolo ? "Your gym week, planned around pool sessions and games." : "Your week, planned around work, sleep and travel."}</figcaption>
+              <figcaption className="ml-small mt-2.5">Your week, planned around work, sleep and travel.</figcaption>
             </figure>
 
             <section className={RULE} aria-labelledby="you">
