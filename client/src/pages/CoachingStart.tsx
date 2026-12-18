@@ -28,6 +28,27 @@ const WHAT_YOU_GET = [
 
 const MEASURES = ["Strength and power numbers", "Resting heart rate", "HRV", "Sleep"];
 
+// The problems people bring, in their words. Same as the newsletter.
+const SOUND_LIKE_YOU = [
+  ["Your plan is gone by March", "A work trip, a sore back, three bad nights of sleep, and you're back to guessing in the gym."],
+  ["You train, but nothing moves", "Same weights, same sessions. Nobody is reading what you did and changing the next week."],
+  ["Something hurts", "You work around it, or you stop. I build your week around it and get you back to full."],
+  ["You have no time to be your own coach", "You run a business or a team. Deciding what to train is one job too many."],
+] as const;
+
+// From clients' Bridge logs. Same numbers as the coaching page.
+const RESULTS = [
+  { img: "/images/site/win-trap-bar.svg", alt: "A drawing of a trap bar seen from above, with a short bar and a taller bar under it", stat: "85 kg to 130 kg", lift: "Trap bar deadlift", who: "Client one. Four years, 676 sessions." },
+  { img: "/images/site/win-back-squat.svg", alt: "A drawing of an empty bar above a loaded bar, with a short bar and a taller bar under it", stat: "20 kg to 70 kg", lift: "Back squat", who: "Client two. Four years, 410 sessions." },
+  { img: "/images/site/win-kettlebell.svg", alt: "A drawing of two kettlebells with a dotted line rising to an orange dot", stat: "109 of 117", lift: "Planned sessions done", who: "Client three. First year." },
+] as const;
+
+const FIRST_MONTHS = [
+  ["January", "We fix what's hurting or holding you back. Your week gets a shape that fits your work and your travel."],
+  ["February", "You get stronger on your real week, not a perfect one. I read your log and set your loads from what you lifted."],
+  ["March", "You push the load, then retest. You see your own numbers move."],
+] as const;
+
 export default function CoachingStart() {
   const { track } = useAnalytics();
   const [email, setEmail] = useState(() => new URLSearchParams(window.location.search).get("email") || "");
@@ -63,11 +84,62 @@ export default function CoachingStart() {
 
         <div className="mt-7 lg:mt-11 grid gap-10 lg:gap-[72px] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-start">
           <div className="min-w-0">
-            <h1 className={H1}>1:1 coaching, fully online.</h1>
+            <h1 className={H1}>You do the training. I do the thinking.</h1>
             <p className="ml-lede mt-5 max-w-[560px]">
-              You train where you are: your gym, your pool or at home, in any country. I build your program and change it
-              every week from here. Nothing is in person. It all runs through the Bridge Athletic app and email.
+              You tell me what your year looks like. I build your training around it and change it every week from what you
+              did. You train where you are, in any country. It all runs through the Bridge Athletic app and WhatsApp.
             </p>
+
+            <figure className="mt-10">
+              <img
+                src="/images/site/coaching-week-wide.svg"
+                alt="A drawing of a training week planned around work, sleep and travel"
+                width={1600}
+                height={700}
+                loading="eager"
+                className="block w-full h-auto rounded-lg bg-oat"
+              />
+              <figcaption className="ml-small mt-2.5">Your week, planned around work, sleep and travel.</figcaption>
+            </figure>
+
+            <section className={RULE} aria-labelledby="you">
+              <h2 id="you" className={H2}>Sound like you?</h2>
+              <dl className="mt-6 grid gap-5">
+                {SOUND_LIKE_YOU.map(([title, body]) => (
+                  <div key={title} className="grid sm:grid-cols-[220px_minmax(0,1fr)] gap-1 sm:gap-6 border-t border-line pt-4">
+                    <dt className="font-heading font-semibold text-[17px]">{title}</dt>
+                    <dd className="text-body leading-relaxed">{body}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+
+            <section className={RULE} aria-labelledby="results">
+              <h2 id="results" className={H2}>Three clients. Their real numbers.</h2>
+              <ul className="mt-6 grid sm:grid-cols-3 gap-5">
+                {RESULTS.map(r => (
+                  <li key={r.stat}>
+                    <img src={r.img} alt={r.alt} width={600} height={600} loading="lazy" className="block w-full aspect-square rounded-lg bg-oat" />
+                    <p className="font-heading font-bold text-[28px] leading-none tracking-[-0.02em] mt-4">{r.stat}</p>
+                    <p className="font-semibold text-[15px] mt-2">{r.lift}</p>
+                    <p className="ml-small mt-1">{r.who}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="ml-small mt-3">From my clients' training logs in Bridge.</p>
+            </section>
+
+            <section className={RULE} aria-labelledby="months">
+              <h2 id="months" className={H2}>Your first 3 months</h2>
+              <ol className="mt-6 bg-oat rounded-xl p-6 grid gap-5">
+                {FIRST_MONTHS.map(([m, body], i) => (
+                  <li key={m} className="grid grid-cols-[20px_minmax(0,1fr)] gap-3">
+                    <span aria-hidden="true" className={`mt-2 block w-2.5 h-2.5 rounded-full ${i === FIRST_MONTHS.length - 1 ? "bg-signal" : "bg-ink"}`} />
+                    <p className="text-body leading-relaxed"><b className="text-ink">{m}.</b> {body}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
 
             <section className={RULE} aria-labelledby="get">
               <h2 id="get" className={H2}>What you get</h2>
@@ -106,7 +178,9 @@ export default function CoachingStart() {
             </section>
           </div>
 
-          <aside className="bg-oat rounded-xl p-6 lg:p-8 min-w-0 lg:sticky lg:top-8" aria-labelledby="price">
+          <aside className="bg-oat rounded-xl overflow-hidden min-w-0 lg:sticky lg:top-8" aria-labelledby="price">
+            <img src="/images/site/pricing-gold.svg" alt="A drawing of a medal on a dark panel" width={800} height={600} className="block w-full aspect-[16/9] object-cover object-[83%_50%]" />
+            <div className="p-6 lg:p-8">
             <h2 id="price" className="font-heading font-bold text-[22px]">1:1 online coaching</h2>
             <p className="mt-4">
               <span className="font-heading font-bold text-[48px] leading-none">{MONTHLY}</span>
@@ -147,8 +221,9 @@ export default function CoachingStart() {
                   <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" /> {error}
                 </p>
               ) : null}
-              <p className="ml-small mt-4">After payment you answer the start questions. They take about 8 minutes.</p>
+              <p className="ml-small mt-4">After payment you answer the start questions. Done my assessment? Those answers carry over, so it's quicker.</p>
             </form>
+            </div>
           </aside>
         </div>
       </main>
