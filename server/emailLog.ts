@@ -18,6 +18,11 @@ export type EmailKind =
   | "member_weekly"
   | "member_report"
   | "guide_delivery"
+  | "gift_thank_you"
+  | "gift_christmas"
+  | "gift_welcome"
+  | "gift_reminder"
+  | "gift_program_redeemed"
   | "owner_application"
   | "owner_assessment"
   | "owner_lead"
@@ -38,6 +43,11 @@ export const EMAIL_KIND_LABELS: Record<EmailKind, string> = {
   member_weekly: "Basic weekly progress",
   member_report: "Basic end of block report",
   guide_delivery: "Recovery Guide sent",
+  gift_thank_you: "Gift voucher thank you (buyer)",
+  gift_christmas: "Gift voucher on Christmas morning",
+  gift_welcome: "Gift voucher welcome, how to activate",
+  gift_reminder: "Gift voucher reminder",
+  gift_program_redeemed: "Gift program activated",
   owner_application: "New application (to Marin)",
   owner_assessment: "New assessment (to Marin)",
   owner_lead: "New lead (to Marin)",

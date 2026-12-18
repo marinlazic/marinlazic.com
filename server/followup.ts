@@ -407,13 +407,18 @@ export function noDashes(s: string): string {
     .replace(/ {2,}/g, " ");
 }
 
+// Bump when the drafting rules change, so every saved draft is written again.
+const DRAFT_RULES = "2026-12-18 ask first, no call, no injury advice";
+
 function basisFor(l: FollowupLead): string {
-  return createHash("sha256").update([l.stage, l.waitingSince, l.sent, l.replies, l.commitmentValue, l.score, l.history.slice(-400)].join("|")).digest("hex").slice(0, 40);
+  return createHash("sha256").update([DRAFT_RULES, l.stage, l.waitingSince, l.sent, l.replies, l.commitmentValue, l.score, l.history.slice(-400)].join("|")).digest("hex").slice(0, 40);
 }
 
 const SYSTEM_PROMPT = `You draft short personal emails for Marin Lazic, a strength and conditioning coach in Sydney. He coaches the Australian men's water polo team and busy professionals, and he writes like he talks: plain, warm, direct, short sentences. No sales talk, no exclamation marks, no bullet points, no emojis, no headings. Australian spelling.
 Hard rule: never use a hyphen or a dash anywhere, not even inside words. Write "pre season", "chin ups", "3 to 4", "one to one".
-Length: two to five short sentences, then one clear question, then "Marin" on its own line. Use the person's first name once at the start. Do not repeat their assessment back to them; pick one thing and make it useful.
+Hard rule: never suggest, offer or mention a call, a phone call, a chat or a meeting. Everything happens by email. Marin is not taking calls.
+Hard rule: ask first. Do not give training, injury, pain or rehab advice. If they listed an injury, ask one short question about it instead of advising.
+Length: two to five short sentences, then one or two clear questions, then "Marin" on its own line. Use the person's first name once at the start. Do not repeat their assessment back to them; pick one thing and make it useful.
 Answer only with JSON of this shape and nothing else:
 {"next_action": "one sentence for Marin's own eyes on what this email does and why", "subject": "short subject, no dashes", "body": "the email"}`;
 
@@ -425,9 +430,9 @@ function stageBrief(l: FollowupLead): string {
     case "Reply owed":
       return l.promised
         ? `Marin told them he would come back to them and has not, ${l.days} days ago. Deliver on that promise now (or give a firm date), briefly own the gap in one line, and propose the next step.`
-        : `They wrote last and have been waiting ${l.days} days for Marin. Answer what they raised, keep it moving, and propose the next step (starting coaching, or the program that fits). Never suggest a call or meeting: Marin works by email only.`;
+        : `They wrote last and have been waiting ${l.days} days for Marin. Answer what they raised in plain words, then ask one question that moves them forward. No call.`;
     case "Never replied":
-      return `They filled in the assessment ${l.days} days ago and have not had a personal email from Marin yet. Open with one specific observation from their assessment, give one practical thing to try this week, and ask one question about their goal. If it has been more than a week, one short line acknowledging the delay at most.`;
+      return `They filled in the assessment ${l.days} days ago and have not had a personal email from Marin yet. Open with one specific observation from their assessment, then ask one or two short questions about their goal and their week. No advice yet. If it has been more than a week, one short line acknowledging the delay at most.`;
     case "Won":
       return l.days > 30
         ? `They bought${l.product ? ` ${l.product}` : ""} ${l.days} days ago and never had a personal note from Marin. A short, honest check in on how the program went and what they are doing now. One line owning the silence at most, then forward.`

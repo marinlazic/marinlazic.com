@@ -188,6 +188,7 @@ export function buildAssessmentEmailHtml(name: string, answers: Record<string, u
     title: "Your assessment results",
     content: `${greeting(firstName)}
               <p style="${P_STYLE}">${scoreLine}</p>
+              <p style="${P_STYLE}">Your report uses the same framework I use with Olympic athletes.</p>
               ${reportLine ? `<p style="${P_STYLE}">${reportLine}</p>` : ""}
               <p style="${P_STYLE}">Before I suggest anything, I'd like to know a bit more. Reply with a short answer to each:</p>
               ${questions}
@@ -529,6 +530,8 @@ export async function sendMemberWelcomeEmail(params: {
   planName: string;
   amountFormatted: string;
   loginUrl: string;
+  /** Set when Basic came from a gift voucher: the date the gift runs to. */
+  giftUntil?: string;
 }): Promise<boolean> {
   if (!ENV.resendApiKey) return false;
   try {
@@ -541,10 +544,14 @@ export async function sendMemberWelcomeEmail(params: {
       html: plainEmailHtml(
         firstNameOf(params.name),
         [
-          `Thanks. Your ${params.planName} subscription has started at ${params.amountFormatted}.`,
+          params.giftUntil
+            ? `Your gift is activated. ${params.planName} is yours, free, until ${params.giftUntil}.`
+            : `Thanks. Your ${params.planName} subscription has started at ${params.amountFormatted}.`,
           "The button below opens your member page. Answer six quick questions there and your 4 week program is built on the spot, as a PDF.",
           "The button signs you in on this device. To sign in on another one, go to marinlazic.com/members and enter this email address.",
-          "Not for you? You have a 14 day money-back guarantee. On your member page, press Refund me. To stop later payments, press Cancel subscription on the same page. You keep your program until the end of the time you paid for.",
+          params.giftUntil
+            ? `Nothing is charged and no card is on file. On ${params.giftUntil} it ends by itself. If you want to keep going after that, add a card on your member page.`
+            : "Not for you? You have a 14 day money-back guarantee. On your member page, press Refund me. To stop later payments, press Cancel subscription on the same page. You keep your program until the end of the time you paid for.",
         ],
         { label: "Open my member page", href: params.loginUrl },
       ),
@@ -562,7 +569,7 @@ export async function sendMemberWelcomeEmail(params: {
 
 // ─── 1:1 online coaching ────────────────────────────────
 
-export async function sendCoachingWelcomeEmail(params: { email: string; name?: string | null; amountFormatted: string; formUrl: string }): Promise<boolean> {
+export async function sendCoachingWelcomeEmail(params: { email: string; name?: string | null; amountFormatted: string; formUrl: string; giftUntil?: string }): Promise<boolean> {
   if (!ENV.resendApiKey) return false;
   try {
     const resend = getResendClient();
@@ -574,7 +581,9 @@ export async function sendCoachingWelcomeEmail(params: { email: string; name?: s
       html: plainEmailHtml(
         firstNameOf(params.name),
         [
-          `Thanks. Your 1:1 online coaching has started at ${params.amountFormatted}.`,
+          params.giftUntil
+            ? `Your gift is activated. Your 1:1 online coaching is paid for until ${params.giftUntil}. Nothing is charged to you.`
+            : `Thanks. Your 1:1 online coaching has started at ${params.amountFormatted}.`,
           "Your first step is the start questions. They take about 8 minutes. I build your program from your answers, so the more detail, the better it fits.",
           "Then: your invite to the Bridge Athletic app within 2 days, and your first 2 weeks in the app within 5 days. Every Monday you send me a short check in by email and I change your next week from it.",
           "If anything is unclear, reply to this email.",
@@ -957,4 +966,133 @@ export async function sendEnquiryConfirmationEmail(params: {
     console.error("[Email] Enquiry confirmation failed:", err);
     return false;
   }
+}
+
+// ─── Gift vouchers (Christmas 2026) ─────────────────────
+// Same shell as every other email, with a pine, red and gold stripe on top
+// and the label in holly red. See shared/gifts.ts for when each one goes.
+
+const XMAS_PINE = "#1E4A36";
+const XMAS_HOLLY = "#C8102E";
+const XMAS_GOLD = "#FFC20E";
+
+function giftStripe(): string {
+  return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:0 0 26px 0;"><tr><td height="6" style="background-color:${XMAS_PINE}; font-size:0; line-height:0;">&nbsp;</td><td height="6" width="28%" style="background-color:${XMAS_HOLLY}; font-size:0; line-height:0;">&nbsp;</td><td height="6" width="12%" style="background-color:${XMAS_GOLD}; font-size:0; line-height:0;">&nbsp;</td></tr></table>`;
+}
+
+function giftHeading(text: string): string {
+  return `<p style="color:${INK}; font-size:28px; font-weight:700; line-height:1.15; letter-spacing:-0.5px; margin:0 0 18px 0; font-family:${HEAD_FONT};">${text}</p>`;
+}
+
+function giftQuote(message: string, from?: string | null): string {
+  return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:0 0 18px 0;"><tr><td style="border-left:3px solid ${XMAS_HOLLY}; padding:4px 0 4px 14px; color:${INK}; font-size:16px; line-height:1.55; font-family:${BODY_FONT};">${esc(message)}${from ? `<br><span style="color:${MUTE}; font-size:14px;">From ${esc(from)}</span>` : ""}</td></tr></table>`;
+}
+
+function giftSteps(code: string): string {
+  const steps = [
+    `Open <a href="https://marinlazic.com/redeem" style="color:${INK};">marinlazic.com/redeem</a>, or scan the code on your voucher.`,
+    `Enter the code <b style="color:${XMAS_HOLLY}; letter-spacing:0.5px;">${esc(code)}</b> and your email.`,
+    "Start training. Basic: answer six questions and your first program is built. Coaching: answer the start questions. Program: I email your Bridge link.",
+  ];
+  return emailCard(
+    steps
+      .map(
+        (t, i) =>
+          `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%"><tr><td width="34" valign="top" style="color:${XMAS_HOLLY}; font-size:22px; font-weight:700; font-family:${HEAD_FONT}; padding:${i ? "12px" : "0"} 0 0 0;">${i + 1}</td><td style="color:${BODY}; font-size:15px; line-height:1.55; font-family:${BODY_FONT}; padding:${i ? "14px" : "2px"} 0 0 0;">${t}</td></tr></table>`,
+      )
+      .join(""),
+  );
+}
+
+type GiftEmailBase = {
+  code: string;
+  giftTitle: string;
+  recipientName: string;
+  buyerName?: string | null;
+  message?: string | null;
+  validUntil: string;
+};
+
+async function sendGift(kind: EmailKind, to: string, subject: string, label: string, content: string, attachments?: Array<{ filename: string; content: Buffer; contentType: string }>): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, kind, {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [to],
+      replyTo: OWNER_REPLY_TO,
+      subject,
+      html: emailShell({ title: subject, label: `<span style="color:${XMAS_HOLLY};">${label}</span>`, content: `${giftStripe()}${content}<p style="${P_STYLE} margin:26px 0 0 0;">Marin</p>` }),
+      ...(attachments ? { attachments } : {}),
+    });
+    if (error) {
+      console.error(`[Email] ${kind} failed:`, error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(`[Email] ${kind} failed:`, err);
+    return false;
+  }
+}
+
+const firstOf = (name: string) => name.trim().split(/\s+/)[0] || "them";
+
+/** To the buyer, straight after payment, with the voucher PDF. */
+export async function sendGiftThankYouEmail(p: GiftEmailBase & { buyerEmail: string; amountFormatted: string; welcomeDate: string; christmasCopy: boolean; pdf?: Buffer | null; voucherUrl: string }): Promise<boolean> {
+  const them = esc(firstOf(p.recipientName));
+  const content = `${giftHeading(`Thank you${p.buyerName ? `, ${esc(firstNameOf(p.buyerName))}` : ""}.`)}
+<p style="${P_STYLE}">${them}'s voucher is ${p.pdf ? "attached" : "ready"}. Print it, fold it, put it under the tree. Page two has the steps to activate it.</p>
+${p.pdf ? "" : `<p style="margin:0 0 18px 0;">${emailButton("Download the voucher", p.voucherUrl)}</p>`}
+${emailNote("What happens next", `${p.christmasCopy ? `25 December: ${them} also gets the voucher by email in the morning.<br>` : "25 December: you give " + them + " the voucher.<br>"}${esc(p.welcomeDate)}: I email ${them} to say hello and help them activate it.<br>From there, I look after them.`)}
+<div style="margin:16px 0 0 0;">${emailRows([
+    ["Gift", esc(p.giftTitle)],
+    ["For", esc(p.recipientName)],
+    ["Code", `<b style="color:${XMAS_HOLLY}; letter-spacing:0.5px;">${esc(p.code)}</b>`],
+    ["Valid until", esc(p.validUntil)],
+    ["Paid", esc(p.amountFormatted)],
+  ])}</div>
+<p style="${P_STYLE} margin-top:22px;">If their email is wrong, or you would like me to wait until another day, reply to this email. It comes to me.</p>
+${p.pdf ? `<p style="margin:0;">${emailButton("Download the voucher again", p.voucherUrl)}</p>` : ""}`;
+  return sendGift("gift_thank_you", p.buyerEmail, `Thank you. ${firstOf(p.recipientName)}'s gift is ready.`, "Christmas 2026", content, p.pdf ? [{ filename: `Gift voucher for ${firstOf(p.recipientName)}.pdf`, content: p.pdf, contentType: "application/pdf" }] : undefined);
+}
+
+/** To the person, on Christmas morning, only when the buyer ticked the box. */
+export async function sendGiftChristmasEmail(p: GiftEmailBase & { recipientEmail: string; pdf?: Buffer | null; redeemUrl: string }): Promise<boolean> {
+  const from = p.buyerName ? esc(firstNameOf(p.buyerName)) : "Someone";
+  const content = `${giftHeading(`Merry Christmas, ${esc(firstOf(p.recipientName))}.`)}
+<p style="${P_STYLE}">${from} got you something: <b style="color:${INK};">${esc(p.giftTitle)}</b> with me.</p>
+${p.message ? giftQuote(p.message, p.buyerName) : ""}
+<p style="${P_STYLE}">No rush. It is good until ${esc(p.validUntil)}. I will email you on 27 December with how to start. Or start now:</p>
+<p style="margin:0 0 6px 0;">${emailButton("Activate my gift", p.redeemUrl)}</p>`;
+  return sendGift("gift_christmas", p.recipientEmail, `${p.buyerName ? firstNameOf(p.buyerName) : "Someone"} got you something`, "Merry Christmas", content, p.pdf ? [{ filename: "Your gift voucher.pdf", content: p.pdf, contentType: "application/pdf" }] : undefined);
+}
+
+/** To the person, on 27 December (or the day after purchase): hello and the three steps. */
+export async function sendGiftWelcomeEmail(p: GiftEmailBase & { recipientEmail: string; redeemUrl: string }): Promise<boolean> {
+  const from = p.buyerName ? esc(firstNameOf(p.buyerName)) : "Someone";
+  const content = `${giftHeading(`Hi ${esc(firstOf(p.recipientName))}, I'm Marin.`)}
+<p style="${P_STYLE}">${from} gave you <b style="color:${INK};">${esc(p.giftTitle)}</b> with me. I hope Christmas was good. Here is how to start when you are ready.</p>
+${giftSteps(p.code)}
+<p style="margin:24px 0 18px 0;">${emailButton("Activate my gift", p.redeemUrl)}</p>
+<p style="${P_STYLE}">No rush. It is good until ${esc(p.validUntil)}. Lost the voucher? This email is all you need.</p>`;
+  return sendGift("gift_welcome", p.recipientEmail, `${p.buyerName ? `${firstNameOf(p.buyerName)}'s` : "Your"} gift. Here is how to start.`, "Your gift", content);
+}
+
+/** To the person, once, if they have not activated. */
+export async function sendGiftReminderEmail(p: GiftEmailBase & { recipientEmail: string; redeemUrl: string }): Promise<boolean> {
+  const from = p.buyerName ? esc(firstNameOf(p.buyerName)) : "Someone";
+  const content = `${giftHeading("Ready when you are.")}
+<p style="${P_STYLE}">${from} gave you ${esc(p.giftTitle)}. Your code <b style="color:${XMAS_HOLLY};">${esc(p.code)}</b> is still good, until ${esc(p.validUntil)}. It takes two minutes to start.</p>
+<p style="margin:0 0 18px 0;">${emailButton("Activate my gift", p.redeemUrl)}</p>
+<p style="color:${MUTE}; font-size:13px; line-height:1.5; margin:0; font-family:${BODY_FONT};">This is the only reminder I will send.</p>`;
+  return sendGift("gift_reminder", p.recipientEmail, "Your gift is still waiting", "Your gift", content);
+}
+
+/** To the person, after they activate a program gift: the Bridge link comes from Marin by hand. */
+export async function sendGiftProgramRedeemedEmail(p: { email: string; name?: string | null; programName: string }): Promise<boolean> {
+  const content = `${giftHeading("You're in.")}
+<p style="${P_STYLE}">Your gift is activated: <b style="color:${INK};">${esc(p.programName)}</b>.</p>
+<p style="${P_STYLE}">I will email you the link to the program in the Bridge app within one business day. It has a video for every exercise.</p>`;
+  return sendGift("gift_program_redeemed", p.email, "Your gift is activated", "Your gift", content);
 }

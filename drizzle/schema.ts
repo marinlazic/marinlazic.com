@@ -349,3 +349,38 @@ export const memberSessionLogs = pgTable("member_session_logs", {
 
 export type MemberSetLog = typeof memberSetLogs.$inferSelect;
 export type MemberSessionLog = typeof memberSessionLogs.$inferSelect;
+
+/**
+ * Gift vouchers (Christmas 2026). One row per paid gift. See shared/gifts.ts.
+ * The code is what the person types at /redeem.
+ */
+export const giftVouchers = pgTable("gift_vouchers", {
+  id: serial("id").primaryKey(),
+  code: varchar("code", { length: 20 }).notNull().unique(),
+  gift: varchar("gift", { length: 20 }).notNull(),
+  programSlug: varchar("program_slug", { length: 120 }),
+  amountCents: integer("amount_cents").notNull(),
+  currency: varchar("currency", { length: 8 }).notNull().default("aud"),
+  buyerEmail: varchar("buyer_email", { length: 320 }).notNull(),
+  buyerName: varchar("buyer_name", { length: 200 }),
+  recipientName: varchar("recipient_name", { length: 120 }).notNull(),
+  recipientEmail: varchar("recipient_email", { length: 320 }).notNull(),
+  message: varchar("message", { length: 300 }),
+  // Buyer ticked "also email it to them on Christmas morning".
+  sendChristmas: boolean("send_christmas").notNull().default(false),
+  stripeSessionId: varchar("stripe_session_id", { length: 255 }).notNull().unique(),
+  stripePaymentIntent: varchar("stripe_payment_intent", { length: 255 }),
+  // paid, redeemed, refunded
+  status: varchar("status", { length: 20 }).notNull().default("paid"),
+  expiresAt: ts("expires_at").notNull(),
+  welcomeAt: ts("welcome_at").notNull(),
+  buyerEmailedAt: ts("buyer_emailed_at"),
+  christmasSentAt: ts("christmas_sent_at"),
+  welcomeSentAt: ts("welcome_sent_at"),
+  reminderSentAt: ts("reminder_sent_at"),
+  redeemedAt: ts("redeemed_at"),
+  redeemedEmail: varchar("redeemed_email", { length: 320 }),
+  createdAt: ts("created_at").defaultNow().notNull(),
+});
+
+export type GiftVoucher = typeof giftVouchers.$inferSelect;

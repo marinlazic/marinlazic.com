@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { markGiftRedeemedFromSession } from "./gifts";
 import { TRPCError } from "@trpc/server";
 import { publicProcedure, router } from "./_core/trpc";
 import { COACHING_PLAN, intakeSchema } from "../shared/coaching";
@@ -26,6 +27,7 @@ export const coachingRouter = router({
     if (!paid || !fresh || !isCoachingSession(session)) return { ok: false as const };
     const client = await handleCoachingCheckout(session);
     if (!client) return { ok: false as const };
+    await markGiftRedeemedFromSession(session).catch(() => {});
     return { ok: true as const, token: await signIntakeToken(client.email) };
   }),
 
