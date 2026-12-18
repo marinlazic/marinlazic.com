@@ -6,8 +6,9 @@ import { COACHING_PLAN, intakeSchema } from "../shared/coaching";
 import { createCoachingCheckout, retrieveCheckoutSession } from "./stripe";
 import { getLatestLeadByEmail } from "./db";
 import { ENV } from "./_core/env";
-import { getCoachingClientByEmail, handleCoachingCheckout, isCoachingSession, saveIntake, signIntakeToken, verifyIntakeToken } from "./coaching";
+import { getAssessmentAnswers, getCoachingClientByEmail, handleCoachingCheckout, isCoachingSession, saveIntake, signIntakeToken, verifyIntakeToken } from "./coaching";
 import { statusGivesAccess } from "../shared/membership";
+import { prefillFromAssessment } from "../shared/coachingPrefill";
 
 export const coachingRouter = router({
   /** Starts the Stripe checkout for 1:1 online coaching and returns its address. */
@@ -37,12 +38,15 @@ export const coachingRouter = router({
     if (!email) return null;
     const client = await getCoachingClientByEmail(email);
     if (!client) return null;
+    // First visit only: what their assessment already told us.
+    const prefill = client.intake ? null : prefillFromAssessment(await getAssessmentAnswers(client.email).catch(() => null));
     return {
       email: client.email,
       name: client.name,
       active: statusGivesAccess(client.status),
       answered: Boolean(client.intakeAt),
       intake: client.intake,
+      prefill,
     };
   }),
 
