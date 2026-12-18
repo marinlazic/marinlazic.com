@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { BRIDGE_ANDROID_URL, BRIDGE_IOS_URL, APP_SETUP_TIME } from "../shared/appPlan";
 import { ENV } from "./_core/env";
 import { generateAssessmentPDF } from "./pdf";
 import { firstQuestion, OTHER_QUESTIONS, scoreSummary } from "./nextStep";
@@ -627,6 +628,88 @@ export async function sendCoachingIntakeReceivedEmail(params: { email: string; n
     console.error("[Email] Coaching intake receipt failed:", err);
     return false;
   }
+}
+
+// ─── Programs in the app (shared/appPlan.ts) ────────────
+
+function appDownloadLine() {
+  return `Download the app now so it is ready: <a href="${BRIDGE_IOS_URL}" style="color:#141413;">iPhone (App Store)</a> or <a href="${BRIDGE_ANDROID_URL}" style="color:#141413;">Android (Google Play)</a>. It is called BridgeAthletic, and may show as BridgeTracker. It is free.`;
+}
+
+async function sendAppEmail(kind: "app_welcome" | "app_intake_received" | "app_ready", email: string, subject: string, html: string): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const resend = getResendClient();
+    const { error } = await sendLogged(resend, kind, {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [email],
+      replyTo: OWNER_REPLY_TO,
+      subject,
+      html,
+    });
+    if (error) {
+      console.error(`[Email] ${kind} failed:`, error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(`[Email] ${kind} failed:`, err);
+    return false;
+  }
+}
+
+/** Right after payment: pick your program, download the app. */
+export function sendAppWelcomeEmail(params: { email: string; name?: string | null; amountFormatted: string; formUrl: string; giftUntil?: string }): Promise<boolean> {
+  return sendAppEmail(
+    "app_welcome",
+    params.email,
+    "You're in. 2 minutes to set up",
+    plainEmailHtml(
+      firstNameOf(params.name),
+      [
+        params.giftUntil
+          ? `Your gift is activated. Programs in the app is paid for until ${params.giftUntil}.`
+          : `Thanks. Your plan has started at ${params.amountFormatted}.`,
+        "Step 1. Tell me which program you want. 6 short questions, about 2 minutes. Not sure which one? Tell me your goal and I pick.",
+        `Step 2. ${appDownloadLine()}`,
+        `Step 3. I add you to my Bridge team ${APP_SETUP_TIME} of your answers. The invite comes by email from Bridge. Open it, set a password and sign in with that same email. Your program is waiting.`,
+        "If anything is unclear, reply to this email.",
+      ],
+      { label: "Pick my program", href: params.formUrl },
+    ),
+  );
+}
+
+/** After the questions: what they picked and what to do while they wait. */
+export function sendAppIntakeReceivedEmail(params: { email: string; name?: string | null; appEmail: string; programName: string }): Promise<boolean> {
+  return sendAppEmail(
+    "app_intake_received",
+    params.email,
+    "Got it. Your invite is on its way",
+    plainEmailHtml(firstNameOf(params.name), [
+      `Thanks. You are on ${params.programName}.`,
+      `Your Bridge invite goes to ${params.appEmail} ${APP_SETUP_TIME}. Check your spam folder if you don't see it.`,
+      appDownloadLine(),
+      "When the invite comes: open it, set a password, then sign in to the app with that same email. Your sessions show up in the app with sets, reps, a video for each exercise and a place to log your loads.",
+      "If something changes, an injury or a new goal, reply to this email.",
+    ]),
+  );
+}
+
+/** Marin pressed "invite sent": you're set up. */
+export function sendAppReadyEmail(params: { email: string; name?: string | null; appEmail: string; programName: string }): Promise<boolean> {
+  return sendAppEmail(
+    "app_ready",
+    params.email,
+    "You're set up in the app",
+    plainEmailHtml(firstNameOf(params.name), [
+      `Your Bridge invite has gone to ${params.appEmail}, and ${params.programName} is on your account.`,
+      "1. Open the invite email from Bridge and set a password. Check spam if it isn't in your inbox.",
+      `2. ${appDownloadLine()}`,
+      "3. Sign in with the same email. Your first session is on today's date. Tap it, watch the video for each exercise, and log what you lift.",
+      "Log every session. That is how you see the numbers go up. Questions or a sore spot? Reply to this email.",
+    ]),
+  );
 }
 
 export async function sendMemberLoginEmail(params: { email: string; name?: string | null; loginUrl: string }): Promise<boolean> {

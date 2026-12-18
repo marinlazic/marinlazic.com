@@ -40,6 +40,8 @@ const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const PaymentCancel = lazy(() => import("./pages/PaymentCancel"));
 const CoachingStart = lazy(() => import("./pages/CoachingStart"));
 const CoachingWelcome = lazy(() => import("./pages/CoachingWelcome"));
+const AppStart = lazy(() => import("./pages/AppStart"));
+const AppWelcome = lazy(() => import("./pages/AppWelcome"));
 const Loading = () => (
   <div className="min-h-screen flex items-center justify-center">
     <div
@@ -80,6 +82,16 @@ function Routes() {
       <Route path="/coaching/welcome">
         <Suspense fallback={<Loading />}>
           <CoachingWelcome />
+        </Suspense>
+      </Route>
+      <Route path="/app/start">
+        <Suspense fallback={<Loading />}>
+          <AppStart />
+        </Suspense>
+      </Route>
+      <Route path="/app/welcome">
+        <Suspense fallback={<Loading />}>
+          <AppWelcome />
         </Suspense>
       </Route>
       <Route path="/library" component={BurnoutPrograms} />

@@ -8,6 +8,7 @@ import { adminRouter } from "./adminRouter";
 import { membersRouter } from "./membersRouter";
 import { readAppSeats } from "./appSeats";
 import { coachingRouter } from "./coachingRouter";
+import { appPlanRouter } from "./appPlanRouter";
 import { giftsRouter } from "./giftsRouter";
 import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
@@ -266,6 +267,7 @@ export const appRouter = router({
   admin: adminRouter,
   members: membersRouter,
   coaching: coachingRouter,
+  appPlan: appPlanRouter,
   gifts: giftsRouter,
   system: systemRouter,
   // Spots left on the $69 app tier, shown beside its price.
