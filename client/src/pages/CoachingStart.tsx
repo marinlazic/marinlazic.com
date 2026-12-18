@@ -2,11 +2,13 @@
 // Not in the menu and not indexed. Marin sends the link by email, with
 // ?email=their@address so the checkout is filled in.
 // Online only: nothing in person, no calls. See shared/coaching.ts.
+// ?for=water-polo shows the water polo version: A$525 a month and water polo
+// copy. Sent to the Kit "Water Polo" list only; the pricing page is unchanged.
 import { useState } from "react";
 import { ArrowRight, AlertCircle, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAnalytics } from "@/hooks/useAnalytics";
-import { COACHING_PLAN, COACHING_TIMELINE } from "@shared/coaching";
+import { COACHING_PLAN, COACHING_RATES, COACHING_TIMELINE, coachingRate } from "@shared/coaching";
 import { Navigation } from "./InformationPage";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
@@ -15,8 +17,6 @@ const H2 = "font-heading font-bold text-[26px] leading-[1.1] tracking-[-0.02em] 
 const RULE = "mt-14 lg:mt-20 border-t border-ink pt-6 lg:pt-8";
 
 const money = (cents: number) => `$${(cents / 100).toLocaleString("en-AU")}`;
-const MONTHLY = money(COACHING_PLAN.priceInCents);
-const FIRST_TOTAL = money(COACHING_PLAN.priceInCents * COACHING_PLAN.minMonths);
 
 const WHAT_YOU_GET = [
   ["A program built for you", "In the Bridge Athletic app. Every session is on your phone with sets, reps, loads and video of each exercise."],
@@ -43,6 +43,20 @@ const RESULTS = [
   { img: "/images/site/win-kettlebell.svg", alt: "A drawing of two kettlebells with a dotted line rising to an orange dot", stat: "109 of 117", lift: "Planned sessions done", who: "Client three. First year." },
 ] as const;
 
+// Water polo version of the page (?for=water-polo).
+const WP_SOUND_LIKE_YOU = [
+  ["You get pushed off your spot", "Bigger players hold position and you can't. Strength from the gym fixes that."],
+  ["Your shoulder keeps flaring up", "Throwing and swimming load the same joint all week. I build your gym work to protect it."],
+  ["You don't know what to do in the gym", "Your club runs the pool sessions. Nobody tells you what to lift, how much, or when."],
+  ["Your season wrecks your plan", "Games, travel, double sessions. Your gym week changes with them."],
+] as const;
+
+const WP_FIRST_MONTHS = [
+  ["Month 1", "We test you and fix what's sore, often shoulders and hips. Your gym week fits around pool training and games."],
+  ["Month 2", "You get stronger on your real week. I read your log and set your loads from what you lifted."],
+  ["Month 3", "You push the load, then retest. You see your own numbers move."],
+] as const;
+
 const FIRST_MONTHS = [
   ["January", "We fix what's hurting or holding you back. Your week gets a shape that fits your work and your travel."],
   ["February", "You get stronger on your real week, not a perfect one. I read your log and set your loads from what you lifted."],
@@ -51,6 +65,13 @@ const FIRST_MONTHS = [
 
 export default function CoachingStart() {
   const { track } = useAnalytics();
+  const [rate] = useState(() => coachingRate(new URLSearchParams(window.location.search).get("for")));
+  const waterPolo = rate === "water-polo";
+  const priceInCents = COACHING_RATES[rate].priceInCents;
+  const MONTHLY = money(priceInCents);
+  const FIRST_TOTAL = money(priceInCents * COACHING_PLAN.minMonths);
+  const soundLikeYou = waterPolo ? WP_SOUND_LIKE_YOU : SOUND_LIKE_YOU;
+  const firstMonths = waterPolo ? WP_FIRST_MONTHS : FIRST_MONTHS;
   const [email, setEmail] = useState(() => new URLSearchParams(window.location.search).get("email") || "");
   const [error, setError] = useState("");
   const checkout = trpc.coaching.checkout.useMutation({
@@ -69,8 +90,8 @@ export default function CoachingStart() {
       setError("Please enter a valid email address.");
       return;
     }
-    track("cta_click", { button: "coaching_checkout" });
-    checkout.mutate(clean ? { email: clean } : undefined);
+    track("cta_click", { button: waterPolo ? "coaching_checkout_water_polo" : "coaching_checkout" });
+    checkout.mutate({ ...(clean ? { email: clean } : {}), ...(waterPolo ? { rate } : {}) });
   }
 
   return (
@@ -78,7 +99,7 @@ export default function CoachingStart() {
       <Navigation />
       <main className="flex-1 ml-wrap pt-10 pb-2">
         <div className="ml-label">
-          <span>1:1 online coaching</span>
+          <span>{waterPolo ? "1:1 online coaching for water polo" : "1:1 online coaching"}</span>
           <span className="font-sans font-medium text-mute">Start here</span>
         </div>
 
@@ -86,8 +107,9 @@ export default function CoachingStart() {
           <div className="min-w-0">
             <h1 className={H1}>You do the training. I do the thinking.</h1>
             <p className="ml-lede mt-5 max-w-[560px]">
-              You tell me what your year looks like. I build your training around it and change it every week from what you
-              did. You train where you are, in any country. It all runs through the Bridge Athletic app and WhatsApp.
+              {waterPolo
+                ? "You tell me your pool schedule and your games. I build your gym training around them and change it every week from what you did. You train where you are, in any country. It all runs through the Bridge Athletic app and WhatsApp."
+                : "You tell me what your year looks like. I build your training around it and change it every week from what you did. You train where you are, in any country. It all runs through the Bridge Athletic app and WhatsApp."}
             </p>
 
             <figure className="mt-10">
@@ -105,7 +127,7 @@ export default function CoachingStart() {
             <section className={RULE} aria-labelledby="you">
               <h2 id="you" className={H2}>Sound like you?</h2>
               <dl className="mt-6 grid gap-5">
-                {SOUND_LIKE_YOU.map(([title, body]) => (
+                {soundLikeYou.map(([title, body]) => (
                   <div key={title} className="grid sm:grid-cols-[220px_minmax(0,1fr)] gap-1 sm:gap-6 border-t border-line pt-4">
                     <dt className="font-heading font-semibold text-[17px]">{title}</dt>
                     <dd className="text-body leading-relaxed">{body}</dd>
@@ -132,9 +154,9 @@ export default function CoachingStart() {
             <section className={RULE} aria-labelledby="months">
               <h2 id="months" className={H2}>Your first 3 months</h2>
               <ol className="mt-6 bg-oat rounded-xl p-6 grid gap-5">
-                {FIRST_MONTHS.map(([m, body], i) => (
+                {firstMonths.map(([m, body], i) => (
                   <li key={m} className="grid grid-cols-[20px_minmax(0,1fr)] gap-3">
-                    <span aria-hidden="true" className={`mt-2 block w-2.5 h-2.5 rounded-full ${i === FIRST_MONTHS.length - 1 ? "bg-signal" : "bg-ink"}`} />
+                    <span aria-hidden="true" className={`mt-2 block w-2.5 h-2.5 rounded-full ${i === firstMonths.length - 1 ? "bg-signal" : "bg-ink"}`} />
                     <p className="text-body leading-relaxed"><b className="text-ink">{m}.</b> {body}</p>
                   </li>
                 ))}
@@ -181,7 +203,7 @@ export default function CoachingStart() {
           <aside className="bg-oat rounded-xl overflow-hidden min-w-0 lg:sticky lg:top-8" aria-labelledby="price">
             <img src="/images/site/pricing-gold.svg" alt="A drawing of a medal on a dark panel" width={800} height={600} className="block w-full aspect-[16/9] object-cover object-[83%_50%]" />
             <div className="p-6 lg:p-8">
-            <h2 id="price" className="font-heading font-bold text-[22px]">1:1 online coaching</h2>
+            <h2 id="price" className="font-heading font-bold text-[22px]">{waterPolo ? "1:1 coaching for water polo" : "1:1 online coaching"}</h2>
             <p className="mt-4">
               <span className="font-heading font-bold text-[48px] leading-none">{MONTHLY}</span>
               <span className="text-body ml-2">AUD a month</span>
@@ -191,6 +213,7 @@ export default function CoachingStart() {
               <li>Then month to month. To stop, reply to any of my emails.</li>
               <li>Paid by card through Stripe, once a month.</li>
               <li>Online only. Nothing in person.</li>
+              {waterPolo ? <li>Under 18? Ask a parent to read this page and pay.</li> : null}
             </ul>
             <form onSubmit={start} className="mt-6">
               <label htmlFor="coaching-email" className="block text-[13px] font-medium text-mute mb-1.5">
