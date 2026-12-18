@@ -98,7 +98,7 @@ function Checkout() {
           <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" /> {error}
         </p>
       ) : null}
-      <p className="ml-small mt-3">Next: pick your program. About 2 minutes.</p>
+      <p className="ml-small mt-3">Next: a few short questions and your WhatsApp number. About 2 minutes.</p>
     </form>
   );
 }
@@ -123,8 +123,8 @@ export default function AppStart() {
               Stop guessing in the gym<span className="text-[#FF5A36]">.</span>
             </h1>
             <p className="ml-lede mt-6 max-w-[540px]">
-              You pick one of my programs. I put it in the Bridge Athletic app on your phone. You open it, do the session and log what
-              you lift. You can be training within a day of paying.
+              I message you on WhatsApp, find out what you want and pick the right program with you. I put it in the Bridge Athletic app on
+              your phone. You open it, do the session and log what you lift.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <a href="#start" onClick={() => track("cta_click", { button: "app_hero_start" })} className="ml-btn ml-btn-dark">
@@ -171,7 +171,7 @@ export default function AppStart() {
         {/* The programs. */}
         <section className="mt-16 lg:mt-24" aria-labelledby="programs">
           <div className="ml-label">
-            <span id="programs">Pick your program</span>
+            <span id="programs">The programs</span>
             <span className="font-sans font-medium text-mute">{APP_PROGRAMS.length} programs. Not sure? I pick.</span>
           </div>
           <ul className="mt-6 grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5">

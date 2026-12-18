@@ -23,7 +23,7 @@ describe("Programs in the app", () => {
     expect(appProgramName(PROGRAMS[0].slug)).toBe(PROGRAMS[0].name);
   });
 
-  const good = {
+  const good = { whatsapp: "+61 400 000 000",
     token: "x".repeat(20),
     name: "Test Person",
     program: PROGRAMS[0].slug,
@@ -36,12 +36,19 @@ describe("Programs in the app", () => {
   it("accepts a complete form and lists every answer", () => {
     const { token: _t, ...intake } = appIntakeSchema.parse(good);
     const lines = appIntakeLines(intake);
-    expect(lines.find(([k]) => k === "Program")?.[1]).toBe(PROGRAMS[0].name);
+    expect(lines.find(([k]) => k === "Their pick")?.[1]).toBe(PROGRAMS[0].name);
+    expect(lines.find(([k]) => k === "WhatsApp")?.[1]).toBe("+61 400 000 000");
     expect(lines.find(([k]) => k === "Injuries")?.[1]).toBe("None");
   });
 
-  it("rejects a form without a program, phone or place to train", () => {
-    expect(appIntakeSchema.safeParse({ ...good, program: "" }).success).toBe(false);
+  it("lets the program wait for the WhatsApp hello", () => {
+    expect(appIntakeSchema.parse({ ...good, program: "" }).program).toBe(PICK_FOR_ME);
+    const { program: _p, ...noProgram } = good;
+    expect(appIntakeSchema.parse(noProgram).program).toBe(PICK_FOR_ME);
+  });
+
+  it("rejects a form without a WhatsApp number, phone or place to train", () => {
+    expect(appIntakeSchema.safeParse({ ...good, whatsapp: "" }).success).toBe(false);
     expect(appIntakeSchema.safeParse({ ...good, phone: "Nokia" }).success).toBe(false);
     expect(appIntakeSchema.safeParse({ ...good, trainWhere: [] }).success).toBe(false);
   });
@@ -114,22 +121,9 @@ describe("Marin's invite sent link", () => {
       expect(res.status).toBe(200);
       expect(await res.text()).toContain("Yes, invite sent");
       expect(appMocks.markAppSetupDone).not.toHaveBeenCalled();
-      const post = await fetch(`${s.url}/app/setup-done`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "t=good&bridgeLink=" + encodeURIComponent("https://app.bridgeathletic.com/invite/abc") });
+      const post = await fetch(`${s.url}/app/setup-done`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "t=good" });
       expect(post.status).toBe(200);
-      expect(appMocks.markAppSetupDone).toHaveBeenCalledWith("a@b.co", "https://app.bridgeathletic.com/invite/abc");
-    } finally {
-      s.close();
-    }
-  });
-
-  it("asks for the Bridge invite link before marking it done", async () => {
-    const s = await server();
-    try {
-      for (const link of ["", "not a link", "http://plain.example.com/x", "javascript:alert(1)"]) {
-        const post = await fetch(`${s.url}/app/setup-done`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "t=good&bridgeLink=" + encodeURIComponent(link) });
-        expect(post.status).toBe(400);
-      }
-      expect(appMocks.markAppSetupDone).not.toHaveBeenCalled();
+      expect(appMocks.markAppSetupDone).toHaveBeenCalledWith("a@b.co");
     } finally {
       s.close();
     }

@@ -1,7 +1,8 @@
 // /app/welcome: after payment for Programs in the app.
 // From Stripe (?session_id=...) it confirms the payment. From the welcome
-// email (?t=...) it opens straight away. Then 6 short questions, the program
-// pick, which go to Marin by email with what to set up in Bridge.
+// email (?t=...) it opens straight away. Then a few short questions and their
+// WhatsApp number, which go to Marin by email. He says hello on WhatsApp and
+// picks the program with them.
 // See shared/appPlan.ts.
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, ArrowRight, CheckCircle, Loader2 } from "lucide-react";
@@ -34,7 +35,7 @@ const CHIP = "px-3.5 py-2 rounded-full border text-[15px] transition-colors";
 type Form = Omit<AppIntake, "daysPerWeek" | "phone"> & { daysPerWeek: number | null; phone: AppIntake["phone"] | "" };
 
 function emptyForm(email: string, name: string): Form {
-  return { name, program: "", goal: "", appEmail: email, phone: "", daysPerWeek: null, trainWhere: [], injuries: "", anythingElse: "" };
+  return { name, program: "", whatsapp: "", goal: "", appEmail: email, phone: "", daysPerWeek: null, trainWhere: [], injuries: "", anythingElse: "" };
 }
 
 function Chips<T extends string | number>({ options, value, onPick, label }: { options: readonly T[]; value: T[]; onPick: (v: T) => void; label: string }) {
@@ -202,18 +203,17 @@ function Questions({
     setError("");
     const missing: string[] = [];
     if (!f.name.trim()) missing.push("your name");
-    if (!f.program) missing.push("a program");
-    if (f.program === PICK_FOR_ME && !f.goal.trim()) missing.push("your goal, so I can pick");
+    if (f.whatsapp.replace(/\D/g, "").length < 6) missing.push("your WhatsApp number");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.appEmail.trim())) missing.push("an email for the app");
     if (!f.phone) missing.push("your phone");
     if (!f.daysPerWeek) missing.push("days a week");
     if (f.trainWhere.length === 0) missing.push("where you train");
     if (missing.length) {
-      if (!f.daysPerWeek || (f.program === PICK_FOR_ME && !f.goal.trim()) || !f.name.trim()) setShowAll(true);
+      if (!f.daysPerWeek || !f.name.trim()) setShowAll(true);
       setError(`Please add ${missing.join(", ")}.`);
       return;
     }
-    save.mutate({ ...f, token, daysPerWeek: f.daysPerWeek!, phone: f.phone as AppIntake["phone"] });
+    save.mutate({ ...f, program: f.program || PICK_FOR_ME, token, daysPerWeek: f.daysPerWeek!, phone: f.phone as AppIntake["phone"] });
   }
 
   return (
@@ -247,9 +247,15 @@ function Questions({
       ) : null}
 
       <div>
-        <p className={`${H2} mb-2`}>{num()}Which program?</p>
+        <label htmlFor="whatsapp" className={`${H2} block mb-2`}>{num()}Your WhatsApp number</label>
+        <span className={HINT}>I message you here {APP_SETUP_TIME} to say hello and pick the right program with you.</span>
+        <input id="whatsapp" type="tel" autoComplete="tel" className={`${FIELD} max-w-[420px]`} value={f.whatsapp} onChange={e => set("whatsapp", e.target.value)} placeholder="+61 4xx xxx xxx" />
+      </div>
+
+      <div>
+        <p className={`${H2} mb-2`}>{num()}Which program looks right?</p>
         <p className={`${HINT} mb-4`}>
-          {fromAssessment?.prefill.program ? "The one that fits your assessment is first and picked. Tap another to change it." : "Tap one. Not sure? Pick the last card."}
+          {fromAssessment?.prefill.program ? "Optional. The one that fits your assessment is first and picked. We confirm it on WhatsApp." : "Optional. Tap one if it looks right. Not sure? Leave it and we pick on WhatsApp."}
         </p>
         <ProgramPicker value={f.program} suggested={fromAssessment?.prefill.program} onPick={v => set("program", v)} />
       </div>
@@ -263,7 +269,7 @@ function Questions({
             </div>
             <div>
               <label htmlFor="goal" className={LABEL}>What do you want from the next 3 months?</label>
-              <span className={HINT}>{f.program === PICK_FOR_ME ? "I pick your program from this." : "Optional. Helps me check the program fits."}</span>
+              <span className={HINT}>Optional. Gives me a head start before I message you.</span>
               <textarea id="goal" className={AREA} value={f.goal} onChange={e => set("goal", e.target.value)} placeholder="Stronger legs for golf. Back to running without knee pain." />
             </div>
             <div>
@@ -271,12 +277,6 @@ function Questions({
               <Chips label="Days a week" options={[2, 3, 4, 5] as const} value={f.daysPerWeek ? [f.daysPerWeek] : []} onPick={v => set("daysPerWeek", v)} />
             </div>
           </>
-        ) : f.program === PICK_FOR_ME && !f.goal.trim() ? (
-          <div>
-            <label htmlFor="goal" className={LABEL}>What do you want from the next 3 months?</label>
-            <span className={HINT}>I pick your program from this.</span>
-            <textarea id="goal" className={AREA} value={f.goal} onChange={e => set("goal", e.target.value)} />
-          </div>
         ) : null}
 
         <div>
@@ -388,14 +388,13 @@ export default function AppWelcome() {
             <section className="mt-8 lg:mt-12 grid gap-8 lg:gap-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center">
               <div>
                 <h1 className="font-heading font-bold tracking-[-0.03em] leading-[1.0] text-[clamp(40px,5.6vw,80px)] text-balance">
-                  {member?.setUp ? "You're set up" : "Got it. Now get the app"}
+                  {member?.setUp ? "You're set up" : "Got it. Talk soon on WhatsApp"}
                   <span className="text-[#FF5A36]">.</span>
                 </h1>
                 <p className="ml-lede mt-5 max-w-[520px]">
-                  {saved?.program ? `You are on ${appProgramName(saved.program)}. ` : ""}
                   {member?.setUp
-                    ? "Your Bridge invite has been sent. Open it, set a password and sign in with the same email."
-                    : `Your Bridge invite goes to ${saved?.appEmail ?? "your email"} ${APP_SETUP_TIME}. While you wait, download the app.`}
+                    ? `${saved?.program && saved.program !== PICK_FOR_ME ? `You are on ${appProgramName(saved.program)}. ` : ""}Your Bridge invite has been sent. Open it, set a password and sign in with the same email.`
+                    : `I'll message you on WhatsApp ${APP_SETUP_TIME} to say hello and pick the right program with you. Then your Bridge invite goes to ${saved?.appEmail ?? "your email"}. The app shows your program only after you accept that invite.`}
                 </p>
                 <div className="mt-7">
                   <DownloadLinks />
@@ -422,12 +421,12 @@ export default function AppWelcome() {
             <section className="mt-8 lg:mt-12 grid gap-8 lg:gap-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center">
               <div>
                 <h1 className="font-heading font-bold tracking-[-0.03em] leading-[1.0] text-[clamp(40px,5.6vw,80px)] text-balance">
-                  {editing ? "Your answers" : "You're in. Pick your program"}
+                  {editing ? "Your answers" : "You're in. Tell me about you"}
                   <span className="text-[#FF5A36]">.</span>
                 </h1>
                 <p className="ml-lede mt-5 max-w-[540px]">
-                  {member.fromAssessment ? "4 quick answers, under a minute." : "6 short questions, about 2 minutes."} Then I add you to my Bridge
-                  team and put your program on your account.
+                  {member.fromAssessment ? "A few quick answers, under a minute." : "A few short questions, about 2 minutes."} Then I message you on
+                  WhatsApp to say hello and we pick the right program.
                 </p>
               </div>
               <HeroTiles />

@@ -4,7 +4,7 @@
 // - an app_members row is created or updated
 // - one app spot is taken off the count on /admin/system
 // - the lead is marked converted, Kit tags purchased and client-app
-// - the member gets the welcome email: pick your program, download the app
+// - the member gets the welcome email: answer a few questions, add their WhatsApp
 // - Marin gets an alert
 // When the program is picked, Marin gets an alert that says what to do in
 // Bridge, with a link to press once the invite is sent. That press emails the
@@ -192,8 +192,8 @@ export async function handleAppCheckout(session: any): Promise<AppMember | null>
         `Subscription: ${sub.id}`,
         ...(left === null ? [] : [`App spots left: ${left}`]),
         "",
-        "Nothing to do yet. They have the link to pick their program.",
-        "When they answer, you get a second email that says which program to assign in Bridge and which email to invite.",
+        "Nothing to do yet. They're answering a few questions, with their WhatsApp number.",
+        "When they answer, you get a second email with their number so you can say hello and pick their program.",
       ].join("\n"),
     }).catch(e => console.warn("[App plan] Failed to notify owner:", e));
   }
@@ -244,13 +244,13 @@ export async function saveAppIntake(email: string, intake: AppIntake): Promise<A
     const body = appIntakeLines(intake)
       .map(([k, v]) => `${k}: ${v}`)
       .join("\n");
-    const pick = intake.program === PICK_FOR_ME ? "pick a program from their goal and assign it" : `assign ${programName}`;
+    const pick = intake.program === PICK_FOR_ME ? "They aren't sure which program yet." : `They like the look of ${programName}.`;
     notifyOwner({
-      title: `${first ? "Set up in Bridge" : "Program pick changed"}: ${intake.name}, ${programName}`,
+      title: `${first ? "Say hello on WhatsApp" : "Answers changed"}: ${intake.name}`,
       content: [
         `To do ${APP_SETUP_TIME}:`,
-        `1. In Bridge, invite ${intake.appEmail} to your team.`,
-        `2. ${pick[0].toUpperCase()}${pick.slice(1)}, starting today.`,
+        `1. Message them on WhatsApp: ${intake.whatsapp}. Say hello and ask what they want. ${pick}`,
+        `2. Pick the right program. In Bridge, invite ${intake.appEmail} to your team and assign it.`,
         `3. Press this link once the invite is sent. It emails them the sign in steps:`,
         await appSetupUrlFor(member.email),
         "",
@@ -271,7 +271,7 @@ export async function saveAppIntake(email: string, intake: AppIntake): Promise<A
 // ─── Marin: invite sent ─────────────────────────────────
 
 /** Marks the member as set up and emails them the sign in steps. Safe to call twice. */
-export async function markAppSetupDone(email: string, bridgeLink?: string): Promise<{ member: AppMember | null; already: boolean }> {
+export async function markAppSetupDone(email: string): Promise<{ member: AppMember | null; already: boolean }> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const member = await getAppMemberByEmail(email);
@@ -284,7 +284,6 @@ export async function markAppSetupDone(email: string, bridgeLink?: string): Prom
     name: intake?.name || member.name,
     appEmail: intake?.appEmail || member.email,
     programName: intake?.program ? appProgramName(intake.program) : "your program",
-    bridgeLink,
   }).catch(e => console.warn("[App plan] Failed to send ready email:", e));
   return { member: rows[0] ?? member, already: false };
 }
