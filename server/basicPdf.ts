@@ -4,6 +4,7 @@
 import type { BasicGoals, BasicProgram } from "../shared/basicProgram";
 import { LEVELS, LIMITS } from "../shared/basicProgram";
 import { launchBrowser } from "./pdf";
+import { ART, DAY_ART, artForGoal, darkPicture, lightPicture, loadChart } from "../shared/programArt";
 
 function esc(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -17,20 +18,39 @@ function eventText(raw: string) {
   return weeks > 0 ? `${date}, ${weeks} weeks away` : date;
 }
 
-function intensityChart(pcts: number[]) {
-  const w = 520, h = 150, pad = 46;
-  const min = 80, max = 105;
-  const x = (i: number) => pad + (i * (w - pad * 2)) / (pcts.length - 1);
-  const y = (v: number) => h - pad - ((v - min) / (max - min)) * (h - pad * 2);
-  const pts = pcts.map((v, i) => `${x(i)},${y(v)}`).join(" ");
-  const labels = ["Test", "Build", "Push", "Test again"];
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
-    <line x1="${pad}" y1="${y(100)}" x2="${w - pad}" y2="${y(100)}" stroke="#d9d4c7" stroke-dasharray="4 4"/>
-    <polyline points="${pts}" fill="none" stroke="#141413" stroke-width="3"/>
-    ${pcts.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="7" fill="${i === 0 || i === 3 ? "#FFC20E" : "#141413"}"/>
-      <text x="${x(i)}" y="${y(v) - 14}" font-size="12" text-anchor="middle" font-weight="700">${v}%</text>
-      <text x="${x(i)}" y="${h - 6}" font-size="11" text-anchor="middle" fill="#6b6a65">Week ${i + 1}, ${labels[i] ?? ""}</text>`).join("")}
-  </svg>`;
+const PHASES = ["Test", "Build", "Push", "Test again"];
+const PHASE_NOTE = [
+  "Find your numbers. Leave one or two reps in the tank.",
+  "A little more on the bar than week 1.",
+  "The hardest week. Still clean reps.",
+  "Same test as week 1. Beat it.",
+];
+
+/** The four weeks on one page: what each week is for, and the first lift of each day. */
+function weekMap(program: BasicProgram): string {
+  const head = PHASES.map(
+    (p, i) => `<th><span class="wn">Week ${i + 1}</span><span class="ph${i === 0 || i === 3 ? " test" : ""}">${p}</span><span class="pc">${program.intensity[i] ?? ""}%</span></th>`,
+  ).join("");
+  const rows = program.days
+    .map((day, di) => {
+      const all = day.pairs.flatMap(p => p.exercises);
+      const lead = all.find(e => e.role === "main") ?? all.find(e => e.loadBox) ?? all[0];
+      const cells = [0, 1, 2, 3]
+        .map(w => {
+          const wk = lead?.weeks[w];
+          return `<td>${wk ? `<b>${wk.sets} x ${esc(wk.reps)}</b>${wk.load ? `<span>${esc(wk.load)}</span>` : ""}` : ""}<i class="dot"></i></td>`;
+        })
+        .join("");
+      return `<tr><td class="dn"><b>Day ${di + 1}</b><span>${esc(day.title.replace(/^Day \d+,\s*/, ""))}</span>${lead ? `<span class="lead">${esc(lead.name)}</span>` : ""}</td>${cells}</tr>`;
+    })
+    .join("");
+  return `<table class="map"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}
+    <tr class="what"><td class="dn"><b>The point</b></td>${PHASE_NOTE.map(n => `<td>${n}</td>`).join("")}</tr>
+  </tbody></table>
+  <div class="mile">
+    <div><b>Day 24</b>Check in on your member page. Two minutes. How it went, what hurt.</div>
+    <div><b>Day 28</b>Block ${program.block + 1} arrives by email, built from the numbers you wrote down.</div>
+  </div>`;
 }
 
 export function buildBasicProgramHtml(params: { name?: string | null; goals: BasicGoals; program: BasicProgram; startDate?: Date }): string {
@@ -61,8 +81,10 @@ export function buildBasicProgramHtml(params: { name?: string | null; goals: Bas
         .join("");
       return `<section class="page">
         <div class="top"><span>marinlazic.com</span><span>${esc(program.goalLabel)} · Block ${program.block}</span></div>
-        <h2>${esc(day.title)}</h2>
-        <p class="lede">Day ${di + 1} of ${program.days.length} each week. Tick the week when it is done: <span class="ticks">${[1, 2, 3, 4].map(n => `<span class="tick">${n}</span>`).join("")}</span></p>
+        <div class="dayhead"><div>
+          <h2>${esc(day.title)}</h2>
+          <p class="lede">Day ${di + 1} of ${program.days.length} each week. Tick the week when it is done: <span class="ticks">${[1, 2, 3, 4].map(n => `<span class="tick">${n}</span>`).join("")}</span></p>
+        </div><div class="daypic">${lightPicture(DAY_ART[di % DAY_ART.length], 200, 140, [ART.butter, ART.sky, ART.mint][di % 3], "")}</div></div>
         <table>
           <thead><tr><th></th><th>Exercise</th><th>Week 1</th><th>Week 2</th><th>Week 3</th><th>Week 4</th></tr></thead>
           <tbody>${rows}</tbody>
@@ -88,6 +110,29 @@ export function buildBasicProgramHtml(params: { name?: string | null; goals: Bas
   .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 10mm; margin-top: 14mm; max-width: 160mm; }
   .facts div { border-top: 1px solid #3a3936; padding-top: 3mm; font-size: 13px; }
   .facts b { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #FFC20E; margin-bottom: 1.5mm; }
+  .coverpic { position: absolute; left: 14mm; right: 14mm; bottom: 16mm; height: 60mm; border-radius: 10px; overflow: hidden; }
+  .coverpic svg { width: 100%; height: 100%; display: block; }
+  .chart svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+  .cap { font-size: 10px; color: #6b6a65; margin: 2mm 0 7mm; }
+  table.map { font-size: 10.5px; table-layout: fixed; }
+  table.map th { vertical-align: bottom; width: 33mm; }
+  table.map th:first-child { width: 48mm; }
+  table.map .wn { display: block; color: #141413; font-size: 11px; }
+  table.map .ph { display: inline-block; margin-top: 1mm; padding: .4mm 2mm; border-radius: 99px; border: 1px solid #141413; color: #141413; font-size: 8.5px; }
+  table.map .ph.test { background: #FFC20E; border-color: #FFC20E; }
+  table.map .pc { display: block; margin-top: 1mm; font-size: 14px; font-weight: 800; color: #141413; letter-spacing: 0; text-transform: none; }
+  table.map td { position: relative; }
+  table.map td b { display: block; font-size: 12px; }
+  table.map td span { display: block; color: #45443f; margin-top: .6mm; line-height: 1.3; }
+  table.map td.dn span.lead { color: #6b6a65; font-size: 9.5px; }
+  table.map .dot { position: absolute; right: 2mm; top: 2.4mm; width: 4mm; height: 4mm; border: 1.5px solid #141413; border-radius: 50%; }
+  table.map tr.what td { font-size: 9.5px; color: #45443f; background: #f0eee6; border-bottom: none; }
+  .mile { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 6mm; }
+  .mile div { border: 1.5px solid #141413; border-radius: 8px; padding: 4mm; font-size: 11.5px; line-height: 1.4; }
+  .mile b { display: block; font-size: 15px; margin-bottom: 1mm; }
+  .dayhead { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; }
+  .daypic { width: 44mm; flex-shrink: 0; margin-top: 7mm; margin-bottom: 6mm; border-radius: 8px; overflow: hidden; }
+  .daypic svg { width: 100%; height: auto; display: block; }
   .chartwrap { background: #faf9f5; color: #141413; border-radius: 10px; padding: 6mm; margin-top: 14mm; width: fit-content; }
   .chartwrap p { margin: 0 0 3mm; font-size: 12px; font-weight: 700; }
   h2 { font-size: 30px; letter-spacing: -.02em; margin: 9mm 0 2mm; }
@@ -125,7 +170,15 @@ export function buildBasicProgramHtml(params: { name?: string | null; goals: Bas
     ${goals.eventDate ? `<div><b>Your event</b>${esc(eventText(goals.eventDate))}</div>` : ""}
     ${goals.sport ? `<div><b>Sport</b>${esc(goals.sport)}${goals.season === "in" ? ", in season" : goals.season === "off" ? ", off season" : ""}</div>` : ""}
   </div>
-  <div class="chartwrap"><p>Your first lift each day, as a % of your week 1 number</p>${intensityChart(program.intensity)}</div>
+  <div class="coverpic">${darkPicture(artForGoal(goals.goal), 690, 230, ART.butter, "A line drawing for your goal on a dark field")}</div>
+</section>
+<section class="page">
+  <div class="top"><span>marinlazic.com</span><span>Your four weeks</span></div>
+  <h2>Your four weeks.</h2>
+  <p class="lede">Test, build, push, test again. The bar gets a little heavier each week, then you test to see what changed.</p>
+  <div class="chart">${loadChart(program.intensity)}</div>
+  <p class="cap">Your first lift each day, as a % of your week 1 number. Gold dots are the test weeks.</p>
+  ${weekMap(program)}
 </section>
 <section class="page">
   <div class="top"><span>marinlazic.com</span><span>How this works</span></div>

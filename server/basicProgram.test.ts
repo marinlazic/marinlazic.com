@@ -58,6 +58,9 @@ describe("Basic program builder", () => {
     const html = buildBasicProgramHtml({ name: "Sam Smith", goals, program: buildProgram(goals) });
     expect(html).toContain("Sam, here is");
     expect(html).toContain('class="box"');
+    expect(html).toContain("Your four weeks.");
+    expect(html).toContain("Day 28");
+    expect(html).toContain("<svg");
     expect(html).not.toContain("<b>x</b>");
   });
 });
