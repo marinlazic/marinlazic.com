@@ -280,6 +280,31 @@ export const coachingClients = pgTable("coaching_clients", {
 
 export type CoachingClient = typeof coachingClients.$inferSelect;
 
+/**
+ * Programs in the app members who paid through the site (shared/appPlan.ts).
+ * One row per person. intake holds the program pick once answered.
+ * setupAt is when Marin marked the Bridge invite as sent.
+ */
+export const appMembers = pgTable("app_members", {
+  id: serial("id").primaryKey(),
+  email: varchar("email", { length: 320 }).notNull().unique(),
+  name: varchar("name", { length: 200 }),
+  status: varchar("status", { length: 30 }).notNull().default("active"),
+  stripeCustomerId: varchar("stripe_customer_id", { length: 255 }),
+  stripeSubscriptionId: varchar("stripe_subscription_id", { length: 255 }),
+  currentPeriodEnd: ts("current_period_end"),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  intake: jsonb("intake").$type<Record<string, unknown>>(),
+  intakeAt: ts("intake_at"),
+  setupAt: ts("setup_at"),
+  createdAt: ts("created_at").defaultNow().notNull(),
+  updatedAt: ts("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+}, table => [
+  index("app_members_subscription_idx").on(table.stripeSubscriptionId),
+]);
+
+export type AppMember = typeof appMembers.$inferSelect;
+
 export type Member = typeof members.$inferSelect;
 export type InsertMember = typeof members.$inferInsert;
 

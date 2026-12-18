@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { PRODUCTS } from "./products";
+import { APP_PLAN } from "../shared/appPlan";
 import { BASIC_PLAN, basicPriceInCents, type BillingInterval } from "../shared/membership";
 import { COACHING_PLAN } from "../shared/coaching";
 
@@ -146,6 +147,37 @@ export async function createCoachingCheckout(params: { origin: string; customerE
     },
     success_url: `${params.origin}/coaching/welcome?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${params.origin}/coaching/start`,
+  });
+  return { url: session.url, sessionId: session.id };
+}
+
+// ─── Subscriptions (Programs in the app) ────────────────
+
+/** Starts the monthly subscription for Programs in the app (shared/appPlan.ts). */
+export async function createAppCheckout(params: { origin: string; customerEmail?: string; leadId?: number }) {
+  const s = getStripe();
+  const meta = { product_id: APP_PLAN.productId, plan: APP_PLAN.id, interval: "month", lead_id: params.leadId ? String(params.leadId) : "" };
+  const session = await s.checkout.sessions.create({
+    mode: "subscription",
+    payment_method_types: ["card"],
+    allow_promotion_codes: true,
+    ...(params.customerEmail ? { customer_email: params.customerEmail } : {}),
+    line_items: [
+      {
+        price_data: {
+          currency: APP_PLAN.currency,
+          product_data: { name: APP_PLAN.name, description: APP_PLAN.description },
+          unit_amount: APP_PLAN.priceInCents,
+          recurring: { interval: "month" },
+        },
+        quantity: 1,
+      },
+    ],
+    subscription_data: { metadata: meta },
+    metadata: meta,
+    custom_text: { submit: { message: "Billed monthly. Cancel any time by replying to any of my emails. Next: pick your program and download the app." } },
+    success_url: `${params.origin}/app/welcome?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${params.origin}/app/start`,
   });
   return { url: session.url, sessionId: session.id };
 }

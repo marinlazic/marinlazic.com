@@ -12,6 +12,9 @@ export type EmailKind =
   | "member_welcome"
   | "coaching_welcome"
   | "coaching_intake_received"
+  | "app_welcome"
+  | "app_intake_received"
+  | "app_ready"
   | "member_login"
   | "member_program"
   | "member_checkin"
@@ -37,6 +40,9 @@ export const EMAIL_KIND_LABELS: Record<EmailKind, string> = {
   member_welcome: "Subscription welcome",
   coaching_welcome: "1:1 coaching welcome",
   coaching_intake_received: "1:1 coaching answers received",
+  app_welcome: "App plan welcome",
+  app_intake_received: "App plan program pick received",
+  app_ready: "App plan set up in Bridge",
   member_login: "Member sign in link",
   member_program: "Basic program ready",
   member_checkin: "Basic week 4 check in",

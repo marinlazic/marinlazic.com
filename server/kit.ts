@@ -25,6 +25,7 @@ export const KIT_TAGS = {
   applicationSubmitted: "application-submitted",
   purchased: "purchased",
   coachingClient: "client-1to1",
+  appClient: "client-app",
   enquiry: "enquiry",
   corporateEnquiry: "corporate_enquiry",
   speakingEnquiry: "speaking_enquiry",
@@ -325,6 +326,22 @@ export function kitOnPurchase(
       purchase_date: data.date,
     })
   );
+}
+
+/** Programs in the app started: tagged purchased and client-app. */
+export function kitOnAppStart(
+  email: string,
+  data: { product: string; amount: string; date: string; firstName?: string }
+) {
+  if (!ENV.kitApiKey || !email) return;
+  runInBackground(`app-${email}`, async () => {
+    await tagByName(email, KIT_TAGS.purchased, data.firstName, {
+      purchase_product: data.product,
+      purchase_amount: data.amount,
+      purchase_date: data.date,
+    });
+    await tagByName(email, KIT_TAGS.appClient, data.firstName);
+  });
 }
 
 /** 1:1 online coaching started: tagged purchased and client-1to1. */

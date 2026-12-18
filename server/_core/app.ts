@@ -3,6 +3,7 @@ import express, { type Express } from "express";
 import type { Server } from "node:http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerAuthRoutes } from "./oauth";
+import { registerAppPlanRoutes } from "../appPlanRouter";
 import { stripeWebhookRouter } from "../stripeWebhook";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
@@ -50,6 +51,7 @@ export async function createApp(options: { httpServer?: Server } = {}): Promise<
   registerMemberRoutes(app);
   registerGiftRoutes(app);
   registerNextStepRoutes(app);
+  registerAppPlanRoutes(app);
   registerProgramRoutes(app);
 
   // Tagged short links: /ig, /yt/a and the like redirect with UTM tags attached

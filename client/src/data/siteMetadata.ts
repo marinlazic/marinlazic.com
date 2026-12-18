@@ -23,7 +23,7 @@ const WEBSITE_ID = `${CANONICAL_ORIGIN}/#website`;
 // One plain line per offer for the search markup on /pricing.
 const PRICING_OFFER_NOTES: Record<string, string> = {
   basic: "A 4 week training program built from your goals, as a PDF, with a new program every 4 weeks. A$39 a month or A$390 for a year. Open now, with a 14 day money back guarantee.",
-  app: "Programs written by Marin in the Bridge app, with a video for every exercise, load tracking and a new block every 4 weeks. Monthly subscription, opening soon.",
+  app: "Programs written by Marin in the Bridge app, with a video for every exercise, load tracking and a new block every 4 weeks. Monthly subscription, open now while spots last.",
   coaching: `1:1 executive performance coaching. A program written for you, read and adjusted by Marin. A$1,500 a month, minimum 3 months, A${COACHING_FIRST_TOTAL} for the first 3 months.`,
   enterprise: "One program for a leadership team or a sports team, with an assessment for each person and a team report. Price by quote.",
 };
@@ -372,6 +372,10 @@ const PRIVATE_TITLES: Record<string, string> = {
 
 export function getPageMeta(url: string): HeadMeta {
   const path = canonicalPathFor(url);
+  // Programs in the app: private pages with their own tab title.
+  if (path === "/app/start" || path === "/app/welcome") {
+    return { title: `Programs in the app | ${SITE_NAME}`, description: "Private account and transaction pages.", noindex: true };
+  }
   if (
     path === "/admin" ||
     path.startsWith("/admin/") ||
@@ -380,6 +384,7 @@ export function getPageMeta(url: string): HeadMeta {
     path === "/gift/thanks" ||
     path === "/redeem" ||
     path.startsWith("/coaching/") ||
+    path.startsWith("/app/") ||
     path.startsWith("/report/")
   ) {
     return {

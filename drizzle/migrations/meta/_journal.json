@@ -85,6 +85,13 @@
       "when": 1797121660055,
       "tag": "0011_gift_vouchers",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797562197292,
+      "tag": "0012_app_members",
+      "breakpoints": true
     }
   ]
 }

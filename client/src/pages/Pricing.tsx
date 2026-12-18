@@ -18,6 +18,8 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 
 import { ConsentNote } from "@/components/ConsentNote";
 import { BASIC_OPEN } from "@shared/membership";
+import { APP_OPEN } from "@shared/appPlan";
+import { seatsLeft } from "@shared/appSeats";
 const BASIC = OFFERS.find(o => o.id === "basic")!;
 const programPrices = PROGRAMS.map(p => p.price);
 const ONE_PROGRAM = `$${Math.min(...programPrices)} to $${Math.max(...programPrices)}`;
@@ -71,9 +73,9 @@ const CARDS: Card[] = [
       ["Videos", "Every exercise"],
       ["Coach contact", "None"],
     ],
-    cta: "Join the list",
-    href: "#list",
-    priceNote: "Subscription opens soon.",
+    cta: APP_OPEN ? "Start, $69 a month" : "Join the list",
+    href: APP_OPEN ? "/app/start" : "#list",
+    priceNote: APP_OPEN ? "Monthly. Cancel any time. See the steps before you pay." : "Subscription opens soon.",
     note: {
       text: `Want one program now? Buy it once in the Bridge app for ${ONE_PROGRAM}. One payment, no subscription.`,
       link: "See the programs",
@@ -297,6 +299,8 @@ function OpeningList({ offer, setOffer }: { offer: "basic" | "app"; setOffer: (o
 
 export default function Pricing() {
   const seats = useAppSeatsLine();
+  const seatCount = trpc.appSeats.useQuery(undefined, { staleTime: 5 * 60_000 });
+  const appFull = seatCount.data ? seatsLeft(seatCount.data) === 0 : false;
   const { track } = useAnalytics();
   const [listOffer, setListOffer] = useState<"basic" | "app">("app");
   // Basic: shows real Subscribe buttons once it is open (or to
@@ -553,7 +557,7 @@ export default function Pricing() {
           </div>
         </section>
 
-        <OpeningList offer={listOffer} setOffer={setListOffer} />
+        {!APP_OPEN || appFull ? <OpeningList offer={listOffer} setOffer={setListOffer} /> : null}
 
         <section aria-label="The Performance Assessment" className="mt-14 lg:mt-[88px]">
           <div className="bg-oat rounded-xl p-6 sm:p-10 flex flex-wrap items-center justify-between gap-x-12 gap-y-6">
