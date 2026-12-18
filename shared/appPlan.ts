@@ -4,14 +4,16 @@
 // The flow, all online, by email and forms, never a call:
 // 1. The pricing page button goes to /app/start, which explains the steps and
 //    starts a Stripe monthly subscription (appPlan.checkout).
-// 2. Stripe sends them to /app/welcome. It asks 6 short questions: which
-//    program, the email for the app, their phone, days a week, where they
-//    train, injuries. The webhook also emails them the same link plus the
-//    app download links, in case they close the tab.
-// 3. Marin gets an alert at payment, and a second one with the answers that
-//    says exactly what to do in Bridge: invite this email, assign this program.
-// 4. Marin sends the Bridge invite. The person opens it, signs in to the app
-//    with the same email and the program is there.
+// 2. Stripe sends them to /app/welcome. It asks a few short questions: their
+//    WhatsApp number, the email for the app, their phone, days a week, where
+//    they train, injuries, and which program looks right (optional). The
+//    webhook also emails them the same link, in case they close the tab.
+// 3. Marin gets an alert at payment, and a second one with the answers and
+//    their WhatsApp number. He messages them on WhatsApp to say hello, finds
+//    out what they want and picks the right program (Marin, 18 Dec 2026: a
+//    Bridge invite link only lasts about 30 days, and the hello matters).
+// 4. Marin invites them in Bridge and assigns the program. The person opens
+//    the invite, signs in to the app with the same email and it is there.
 //
 // Bridge has no public API, so step 4 is the one thing Marin does by hand.
 //
@@ -43,9 +45,9 @@ export const BRIDGE_ANDROID_URL = "https://play.google.com/store/apps/details?id
 /** The steps, from paying to training. Shown before and after payment and in the emails. */
 export const APP_STEPS = [
   { title: "Pay", what: "By card through Stripe. Monthly, cancel any time." },
-  { title: "Pick your program", what: "A few short questions. About 2 minutes, less if you did my assessment. Not sure which program? Tell me your goal and I pick." },
-  { title: "Download the app", what: "BridgeAthletic (it may show as BridgeTracker) on the App Store or Google Play. Free." },
-  { title: "Accept your invite", what: `I add you to my Bridge team ${APP_SETUP_TIME}. The invite comes by email. Set a password and sign in with that same email.` },
+  { title: "Tell me about you", what: "A few short questions and your WhatsApp number. About 2 minutes, less if you did my assessment." },
+  { title: "Say hello on WhatsApp", what: `I message you ${APP_SETUP_TIME}. You tell me what you want and I pick the right program with you.` },
+  { title: "Accept your invite", what: "I add you to my Bridge team. The invite comes by email. Set a password, download BridgeAthletic and sign in with that same email." },
   { title: "Train", what: "Your program is in the app. Every session has sets, reps, a video for each exercise and a place to log your loads. A new block every 4 weeks." },
 ] as const;
 
@@ -54,7 +56,7 @@ export const PICK_FOR_ME = "pick-for-me";
 /** The programs someone can choose, by slug and name, plus "pick for me". */
 export const APP_PROGRAM_CHOICES: { slug: string; name: string }[] = [
   ...PROGRAMS.map(p => ({ slug: p.slug, name: p.name })),
-  { slug: PICK_FOR_ME, name: "Not sure. Pick one for me" },
+  { slug: PICK_FOR_ME, name: "Not sure yet. We pick on WhatsApp" },
 ];
 
 export function appProgramName(slug: string): string {
@@ -69,7 +71,8 @@ const text = (max: number) => z.string().trim().max(max);
 export const appIntakeSchema = z.object({
   token: z.string().min(10).max(1000),
   name: text(200).min(1, "Please add your name."),
-  program: z.string().trim().min(1, "Please pick a program.").max(120),
+  program: z.string().trim().max(120).optional().default(PICK_FOR_ME).transform(v => v || PICK_FOR_ME),
+  whatsapp: text(40).min(6, "Please add your WhatsApp number."),
   goal: text(1000).optional().default(""),
   appEmail: z.string().trim().email().max(320),
   phone: z.enum(PHONES),
@@ -85,7 +88,8 @@ export type AppIntake = Omit<z.infer<typeof appIntakeSchema>, "token">;
 export function appIntakeLines(i: AppIntake): [string, string][] {
   return [
     ["Name", i.name],
-    ["Program", appProgramName(i.program)],
+    ["WhatsApp", i.whatsapp || "-"],
+    ["Their pick", appProgramName(i.program)],
     ["Goal", i.goal || "-"],
     ["Email for the app", i.appEmail],
     ["Phone", i.phone],

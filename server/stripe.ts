@@ -175,7 +175,7 @@ export async function createAppCheckout(params: { origin: string; customerEmail?
     ],
     subscription_data: { metadata: meta },
     metadata: meta,
-    custom_text: { submit: { message: "Billed monthly. Cancel any time by replying to any of my emails. Next: pick your program and download the app." } },
+    custom_text: { submit: { message: "Billed monthly. Cancel any time by replying to any of my emails. Next: a few short questions and your WhatsApp number. I message you to say hello." } },
     success_url: `${params.origin}/app/welcome?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${params.origin}/app/start`,
   });

@@ -94,18 +94,6 @@ ${body}
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const BTN = "display:inline-block;background:#141413;color:#FAF9F5;border:0;border-radius:999px;padding:14px 26px;font-size:16px;font-weight:600;cursor:pointer;";
 
-/** The Bridge invite link Marin pastes: a single https URL, nothing else. */
-export function cleanBridgeLink(v: unknown): string | null {
-  if (typeof v !== "string") return null;
-  const raw = v.trim().slice(0, 1000);
-  try {
-    const u = new URL(raw);
-    return u.protocol === "https:" && u.hostname.includes(".") ? u.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
 export function registerAppPlanRoutes(app: Express) {
   app.get("/app/setup-done", async (req: Request, res: Response) => {
     res.setHeader("X-Robots-Tag", "noindex");
@@ -125,11 +113,8 @@ export function registerAppPlanRoutes(app: Express) {
       page(
         "Invite sent?",
         `<h1 style="font-size:28px;line-height:1.15;">Have you sent ${who} the Bridge invite?</h1>
-<p style="line-height:1.6;">Add ${esc(intake.appEmail || member.email)} to your Bridge team and assign their program. Then paste the invite link from Bridge Athletic below and press the button. They get an email with that link as a button, plus the steps to sign in.</p>
-<form method="post" action="/app/setup-done"><input type="hidden" name="t" value="${esc(token)}">
-<label for="bridge" style="display:block;font-weight:600;margin:18px 0 6px;">Bridge invite link</label>
-<input id="bridge" name="bridgeLink" type="url" required placeholder="https://..." pattern="https://.*" style="display:block;width:100%;max-width:520px;box-sizing:border-box;padding:12px 14px;border:1px solid #DDDBD0;border-radius:10px;font-size:15px;margin-bottom:18px;">
-<button type="submit" style="${BTN}">Yes, invite sent</button></form>`,
+<p style="line-height:1.6;">Press the button once ${esc(intake.appEmail || member.email)} is on your Bridge team with their program assigned. They get an email with the steps to sign in.</p>
+<form method="post" action="/app/setup-done"><input type="hidden" name="t" value="${esc(token)}"><button type="submit" style="${BTN}">Yes, invite sent</button></form>`,
       ),
     );
   });
@@ -140,12 +125,8 @@ export function registerAppPlanRoutes(app: Express) {
     const token = typeof req.body?.t === "string" ? req.body.t.slice(0, 1000) : "";
     const email = await verifyAppToken(token, "app-setup");
     if (!email) return res.status(400).send(page("Link not valid", `<h1 style="font-size:28px;">This link is not valid.</h1>`));
-    const bridgeLink = cleanBridgeLink(req.body?.bridgeLink);
-    if (!bridgeLink) {
-      return res.status(400).send(page("Link missing", `<h1 style="font-size:28px;">Paste the Bridge invite link first.</h1><p>It must start with https://. Go back and try again.</p>`));
-    }
     try {
-      const { member, already } = await markAppSetupDone(email, bridgeLink);
+      const { member, already } = await markAppSetupDone(email);
       if (!member) return res.status(404).send(page("Not found", `<h1 style="font-size:28px;">I could not find that member.</h1>`));
       res.send(page("Done", `<h1 style="font-size:28px;">${already ? "Already done." : "Done."}</h1><p>${already ? "They already had the sign in steps." : `${esc(member.email)} has the sign in steps by email.`}</p>`));
     } catch (e) {

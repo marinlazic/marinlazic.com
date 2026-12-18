@@ -737,15 +737,15 @@ export function appWelcomeHtml(params: { name?: string | null; amountFormatted: 
     firstName: firstNameOf(params.name),
     image: { src: `${EMAIL_IMG}/coaching-week-wide.jpg`, alt: "A drawing of a training week" },
     label: "Programs in the app",
-    headline: "You're in.<br>Now pick your program.",
+    headline: "You're in.<br>Now tell me about you.",
     paragraphs: [
       params.giftUntil
         ? `Your gift is activated. Programs in the app is paid for until ${esc(params.giftUntil)}.`
         : `Thanks. Your plan has started at ${esc(params.amountFormatted)}.`,
-      "Next, tell me which program you want. It takes about 2 minutes. Did my assessment already? I've filled in what you told me, so it's quicker.",
-      `Then I add you to my Bridge team ${APP_SETUP_TIME} and your program is on your phone.`,
+      "Next, answer a few short questions and add your WhatsApp number. It takes about 2 minutes. Did my assessment already? I've filled in what you told me, so it's quicker.",
+      `Then I message you on WhatsApp ${APP_SETUP_TIME} to say hello. You tell me what you want and I pick the right program with you.`,
     ],
-    cta: { label: "Pick my program", href: params.formUrl },
+    cta: { label: "Answer the questions", href: params.formUrl },
     stepsDone: 1,
     download: true,
   });
@@ -756,18 +756,18 @@ export function appIntakeReceivedHtml(params: { name?: string | null; appEmail: 
     firstName: firstNameOf(params.name),
     image: { src: `${EMAIL_IMG}/home-hero-wide.jpg`, alt: "Line drawings of a squat rack, a moon over a sleep graph and a recovery curve" },
     label: "Got it",
-    headline: `You're on<br>${esc(params.programName)}.`,
+    headline: "Got it.<br>Talk soon on WhatsApp.",
     paragraphs: [
-      `Your Bridge invite goes to ${esc(params.appEmail)} ${APP_SETUP_TIME}. Check spam if you don't see it.`,
-      "When it comes: open it, set a password, then sign in to the app with that same email. Your sessions are there with sets, reps, a video for every exercise and a place to log your loads.",
+      `I'll message you on WhatsApp ${APP_SETUP_TIME} to say hello. Tell me what you want from the next few months and I'll pick the right program with you.`,
+      `Then I add you to my Bridge team and the invite goes to ${esc(params.appEmail)}. Open it, set a password, then sign in to the app with that same email. Downloading the app on its own won't show your program, so wait for the invite.`,
       "If something changes, an injury or a new goal, reply to this email.",
     ],
-    stepsDone: 3,
+    stepsDone: 2,
     download: true,
   });
 }
 
-export function appReadyHtml(params: { name?: string | null; appEmail: string; programName: string; bridgeLink?: string }): string {
+export function appReadyHtml(params: { name?: string | null; appEmail: string; programName: string }): string {
   return appEmailHtml({
     firstName: firstNameOf(params.name),
     image: { src: `${EMAIL_IMG}/pricing-app.jpg`, alt: "A drawing of a phone with a training checklist" },
@@ -775,30 +775,27 @@ export function appReadyHtml(params: { name?: string | null; appEmail: string; p
     headline: "Your program is<br>on your phone.",
     paragraphs: [
       `Your Bridge invite has gone to ${esc(params.appEmail)}, and ${esc(params.programName)} is on your account.`,
-      params.bridgeLink
-        ? "<b>1.</b> Tap the button below. It's your invite from Bridge Athletic. Set a password there with this same email.<br><b>2.</b> Download the app (links below) and sign in with that email and password.<br><b>3.</b> Your first session is on today's date. Tap it, watch the video for each exercise, and log what you lift."
-        : "<b>1.</b> Open the invite email from Bridge and set a password. Check spam if it isn't in your inbox.<br><b>2.</b> Open the app and sign in with that same email.<br><b>3.</b> Your first session is on today's date. Tap it, watch the video for each exercise, and log what you lift.",
+      "<b>1.</b> Open the invite email from Bridge and set a password. Check spam if it isn't in your inbox.<br><b>2.</b> Open the app and sign in with that same email.<br><b>3.</b> Your first session is on today's date. Tap it, watch the video for each exercise, and log what you lift.",
       "Downloading the app on its own won't show your program. Accept the invite first.",
       "Log every session. That's how you see the numbers go up.",
     ],
-    cta: params.bridgeLink ? { label: "Accept your Bridge invite", href: params.bridgeLink } : undefined,
     stepsDone: 4,
     download: true,
   });
 }
 
-/** Right after payment: pick your program, download the app. */
+/** Right after payment: answer the questions, then a WhatsApp hello. */
 export function sendAppWelcomeEmail(params: { email: string; name?: string | null; amountFormatted: string; formUrl: string; giftUntil?: string }): Promise<boolean> {
-  return sendAppEmail("app_welcome", params.email, "You're in. Pick your program", appWelcomeHtml(params));
+  return sendAppEmail("app_welcome", params.email, "You're in. Tell me about you", appWelcomeHtml(params));
 }
 
 /** After the questions: what they picked and what to do while they wait. */
 export function sendAppIntakeReceivedEmail(params: { email: string; name?: string | null; appEmail: string; programName: string }): Promise<boolean> {
-  return sendAppEmail("app_intake_received", params.email, "Got it. Your invite is on its way", appIntakeReceivedHtml(params));
+  return sendAppEmail("app_intake_received", params.email, "Got it. I'll message you on WhatsApp", appIntakeReceivedHtml(params));
 }
 
 /** Marin pressed "invite sent": you're set up. */
-export function sendAppReadyEmail(params: { email: string; name?: string | null; appEmail: string; programName: string; bridgeLink?: string }): Promise<boolean> {
+export function sendAppReadyEmail(params: { email: string; name?: string | null; appEmail: string; programName: string }): Promise<boolean> {
   return sendAppEmail("app_ready", params.email, "You're set up in the app", appReadyHtml(params));
 }
 
