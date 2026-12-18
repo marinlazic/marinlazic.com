@@ -363,6 +363,12 @@ function breadcrumb(items: { name: string; path: string }[]) {
     })),
   };
 }
+// Tab titles for private pages that people reach from emails.
+const PRIVATE_TITLES: Record<string, string> = {
+  "/coaching/start": `Start 1:1 coaching | ${SITE_NAME}`,
+  "/coaching/welcome": `Welcome to 1:1 coaching | ${SITE_NAME}`,
+};
+
 export function getPageMeta(url: string): HeadMeta {
   const path = canonicalPathFor(url);
   // Programs in the app: private pages with their own tab title.
@@ -381,7 +387,7 @@ export function getPageMeta(url: string): HeadMeta {
     path.startsWith("/report/")
   ) {
     return {
-      title: SITE_NAME,
+      title: PRIVATE_TITLES[path] ?? SITE_NAME,
       description: "Private account and transaction pages.",
       noindex: true,
     };

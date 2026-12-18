@@ -9,8 +9,8 @@
 // the client gets a short "got it, here is what happens next".
 
 import { SignJWT, jwtVerify } from "jose";
-import { eq } from "drizzle-orm";
-import { coachingClients, type CoachingClient } from "../drizzle/schema";
+import { desc, eq, sql } from "drizzle-orm";
+import { assessmentProgress, assessmentReports, coachingClients, type CoachingClient } from "../drizzle/schema";
 import { getDb, markLeadConverted } from "./db";
 import { ENV } from "./_core/env";
 import { notifyOwner } from "./_core/notification";
@@ -202,7 +202,7 @@ export async function saveIntake(email: string, intake: Intake): Promise<Coachin
       .join("\n");
     notifyOwner({
       title: `${first ? "Start questions" : "Start questions updated"}: ${intake.name}`,
-      content: `${body}\n\nPaying email: ${client.email}\nNext: send the Bridge invite to ${intake.appEmail} within 2 days, first 2 weeks in the app within 5 days.`,
+      content: `${body}\n\nPaying email: ${client.email}\nNext: message them on WhatsApp (${intake.whatsapp}), send the Bridge invite to ${intake.appEmail} within 2 days, first 2 weeks in the app within 5 days.`,
     }).catch(e => console.warn("[Coaching] Failed to send answers to owner:", e));
   }
   if (first) {
@@ -211,4 +211,32 @@ export async function saveIntake(email: string, intake: Intake): Promise<Coachin
     );
   }
   return rows[0] ?? null;
+}
+
+// ─── Assessment answers, so the start questions don't ask twice ─────
+
+/** The person's latest assessment answers: the saved report, else their progress. */
+export async function getAssessmentAnswers(email: string): Promise<Record<string, unknown> | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const key = email.trim().toLowerCase();
+  const [report] = await db
+    .select({ answers: assessmentReports.answers })
+    .from(assessmentReports)
+    .where(sql`lower(${assessmentReports.email}) = ${key}`)
+    .orderBy(desc(assessmentReports.createdAt))
+    .limit(1);
+  if (report?.answers) return report.answers;
+  const [progress] = await db
+    .select({ answers: assessmentProgress.answers })
+    .from(assessmentProgress)
+    .where(sql`lower(${assessmentProgress.email}) = ${key}`)
+    .orderBy(desc(assessmentProgress.lastActivityAt))
+    .limit(1);
+  if (!progress?.answers) return null;
+  try {
+    return JSON.parse(progress.answers) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
 }

@@ -107,7 +107,7 @@ function emailShell(opts: { title: string; label?: string; content: string; foot
           <tr>
             <td style="padding:0 8px 16px 8px; border-bottom:1px solid ${LINE};">
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%"><tr>
-                <td style="font-family:${HEAD_FONT}; font-size:19px; font-weight:700; color:${INK}; letter-spacing:-0.2px;">Marin Lazic</td>
+                <td style="font-family:${HEAD_FONT}; font-size:19px; font-weight:700; color:${INK}; letter-spacing:-0.2px;">Marin Lazic<span style="color:#FF5A36;">.</span></td>
                 <td align="right" style="font-family:${BODY_FONT}; font-size:13px; font-weight:500; color:${MUTE};">${opts.label ?? ""}</td>
               </tr></table>
             </td>
@@ -475,16 +475,29 @@ export async function sendApplicantConfirmationEmail(params: {
 }
 
 // ─── Shared plain email layout ──────────────────────────
-function plainEmailHtml(firstName: string, paragraphs: string[], cta?: { label: string; href: string }): string {
+function plainEmailHtml(firstName: string, paragraphs: string[], cta?: { label: string; href: string }, look?: EmailLook): string {
   const body = paragraphs.map(p => `<p style="${P_STYLE}">${p}</p>`).join("");
   const button = cta ? `<p style="margin:26px 0 0 0;">${emailButton(cta.label, cta.href)}</p>` : "";
+  const hero = look
+    ? `<img src="${EMAIL_IMAGES}/${look.image}.jpg" width="584" alt="${esc(look.alt)}" style="display:block; width:100%; height:auto; border-radius:14px; margin:0 0 26px 0;">`
+    : "";
+  const signOff = look
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:30px 0 0 0;"><tr>
+        <td width="64" valign="top"><img src="${EMAIL_IMAGES}/marin-about.jpg" width="56" height="70" alt="Marin Lazic" style="display:block; width:56px; height:70px; border-radius:8px;"></td>
+        <td valign="top" style="padding-left:14px; font-family:${BODY_FONT};"><p style="margin:0; color:${INK}; font-size:16px; font-weight:600;">Marin</p><p style="margin:2px 0 0 0; color:${MUTE}; font-size:13px; line-height:1.4;">S&amp;C lead, Australian men's water polo. Paris 2024.</p></td>
+      </tr></table>`
+    : `<p style="${P_STYLE} margin:26px 0 0 0;">Marin</p>`;
   return emailShell({
     title: "Marin Lazic",
-    content: `${greeting(firstName)}
+    content: `${hero}${greeting(firstName)}
         ${body}${button}
-        <p style="${P_STYLE} margin:26px 0 0 0;">Marin</p>`,
+        ${signOff}`,
   });
 }
+
+/** The site's own line drawings, as JPGs, for emails (client/public/images/email). */
+const EMAIL_IMAGES = "https://www.marinlazic.com/images/email";
+type EmailLook = { image: "pricing-gold" | "coaching-week-wide" | "home-hero-wide" | "pricing-app"; alt: string };
 
 const RESULTS_SENDER = "Marin Lazic <results@marinlazic.com>";
 const OWNER_REPLY_TO = "marin@marinlazic.coach";
@@ -585,11 +598,12 @@ export async function sendCoachingWelcomeEmail(params: { email: string; name?: s
           params.giftUntil
             ? `Your gift is activated. Your 1:1 online coaching is paid for until ${params.giftUntil}. Nothing is charged to you.`
             : `Thanks. Your 1:1 online coaching has started at ${params.amountFormatted}.`,
-          "Your first step is the start questions. They take about 8 minutes. I build your program from your answers, so the more detail, the better it fits.",
-          "Then: your invite to the Bridge Athletic app within 2 days, and your first 2 weeks in the app within 5 days. Every Monday you send me a short check in by email and I change your next week from it.",
+          "Your first step is the start questions. About 8 minutes, less if you have done my assessment, because those answers carry over. I build your program from your answers, so the more detail, the better it fits.",
+          "Then: your invite to the Bridge Athletic app within 2 days, and your first 2 weeks in the app within 5 days. I message you on WhatsApp once I have your answers. From then on, message me any time and I change your next week from it.",
           "If anything is unclear, reply to this email.",
         ],
         { label: "Answer the start questions", href: params.formUrl },
+        { image: "pricing-gold", alt: "A drawing of a medal on a dark panel" },
       ),
     });
     if (error) {
@@ -615,9 +629,10 @@ export async function sendCoachingIntakeReceivedEmail(params: { email: string; n
       html: plainEmailHtml(firstNameOf(params.name), [
         "Thanks. I have your answers and I am building your first 2 weeks now.",
         `Your Bridge Athletic app invite goes to ${params.appEmail} within 2 days. Download the app and accept it. Your sessions show up there with sets, reps, loads and video.`,
+        "I will message you on WhatsApp in the next day or two, so you have my number.",
         "Week 1 includes a few simple tests, so we have your starting numbers to compare against at week 12.",
         "If something changes before then, an injury or a new date, reply to this email.",
-      ]),
+      ], undefined, { image: "coaching-week-wide", alt: "A drawing of a training week planned around work, sleep and travel" }),
     });
     if (error) {
       console.error("[Email] Coaching intake receipt failed:", error);
