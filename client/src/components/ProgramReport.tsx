@@ -12,8 +12,8 @@ const SKY = "#8FB3E2";
 /** Sets the order the parts of a drawing appear in. The motion is in index.css under "Program check drawings". */
 const step = (i: number) => ({ "--i": i }) as CSSProperties;
 
-/** Plays a drawing once, when it comes into view. With no JavaScript it is simply there. */
-export function PlayInView({ children }: { children: ReactNode }) {
+/** Plays a drawing when it comes into view: once, or every time with `again`. With no JavaScript it is simply there. */
+export function PlayInView({ children, again }: { children: ReactNode; again?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"" | "pc-wait" | "pc-play">("");
   useEffect(() => {
@@ -23,21 +23,24 @@ export function PlayInView({ children }: { children: ReactNode }) {
     if (el.getBoundingClientRect().top > window.innerHeight * 0.8) setState("pc-wait");
     const seen = new IntersectionObserver(
       entries => {
-        if (!entries.some(e => e.isIntersecting)) return;
-        setState("pc-play");
-        seen.disconnect();
+        const shown = entries[entries.length - 1].isIntersecting;
+        if (shown) setState("pc-play");
+        if (shown && !again) seen.disconnect();
+        if (!shown && again) setState("pc-wait");
       },
       { threshold: 0.35 }
     );
     seen.observe(el);
     return () => seen.disconnect();
-  }, []);
+  }, [again]);
   return <div ref={ref} className={state}>{children}</div>;
 }
 
-/** A barbell with one plate for every 2 sets. The heavier side drops. */
-export function BalanceArt({ push, pull }: { push: number; pull: number }) {
-  const tilt = Math.max(-9, Math.min(9, (pull - push) * 1.1));
+const tiltOf = (push: number, pull: number) => Math.max(-9, Math.min(9, (pull - push) * 1.1));
+
+/** A barbell with one plate for every 2 sets. The heavier side drops. `from` is the tilt it starts at when it moves. */
+export function BalanceArt({ push, pull, from = 0 }: { push: number; pull: number; from?: number }) {
+  const tilt = tiltOf(push, pull);
   const plates = (n: number) => Math.min(8, Math.ceil(n / 2));
   const side = (n: number, dir: -1 | 1, fill: string) =>
     n === 0 ? (
@@ -51,7 +54,7 @@ export function BalanceArt({ push, pull }: { push: number; pull: number }) {
   return (
     <svg viewBox="0 0 400 220" className="block w-full h-auto" role="img" aria-label={`Push ${push} sets, pull ${pull} sets`}>
       <path d="M200 116 L176 206 H224 Z" fill={INK} />
-      <g className="pc-tilt" style={{ transform: `rotate(${tilt}deg)`, transformOrigin: "200px 110px" }}>
+      <g className="pc-tilt" style={{ transform: `rotate(${tilt}deg)`, transformOrigin: "200px 110px", "--from": `${from}deg` } as CSSProperties}>
         <rect x={8} y={106} width={384} height={8} rx={4} fill={INK} />
         <rect x={122} y={96} width={8} height={28} rx={2} fill={INK} />
         <rect x={270} y={96} width={8} height={28} rx={2} fill={INK} />
@@ -323,29 +326,48 @@ export function ProgramReportView({ report }: { report: Report }) {
 }
 
 /** The offer under the report. Someone with a good program is told to stay on it. */
+/** The person's own report with the weak checks brought up to target: what a rewrite changes. */
+function fixedScenes({ checks: c }: Report): Scene[] {
+  const { push, pull } = c.balance;
+  const level = Math.max(push, pull, 2);
+  const planes = Object.fromEntries(PLANES.map(p => [p, Math.max(c.planes.sets[p], PLANE_SETS)])) as Record<Plane, number>;
+  const scenes: Scene[] = [
+    { id: "balance", status: "good", line: "Pull matches push.", art: <BalanceArt push={level} pull={level} from={tiltOf(push, pull)} /> },
+    { id: "planes", status: "good", line: "All three planes, every week.", art: <PlanesArt sets={planes} /> },
+    { id: "overload", status: "good", line: "A little more every week.", art: <OverloadArt status="good" /> },
+    { id: "volume", status: "good", line: "Every movement gets its sets.", art: <VolumeArt v={{ ...c.volume, rows: c.volume.rows.map(r => ({ ...r, sets: Math.max(r.sets, r.target) })) }} barsOnly /> },
+  ];
+  if (c.ground) scenes.push({ id: "ground", status: "good", line: "Off the floor, and carrying.", art: <GroundArt getUps={Math.max(c.ground.getUps, GROUND_SETS)} carries={Math.max(c.ground.carries, GROUND_SETS)} /> });
+  return scenes.filter(x => c[x.id]!.status !== "good");
+}
+
 export function RewriteOffer({ report, asked, busy, onWant }: { report: Report; asked: boolean; busy?: boolean; onWant: () => void }) {
   const few = report.passed >= checkCount(report) - 1;
+  const fixed = fixedScenes(report);
   return (
-    <section className="rounded-xl p-6 sm:p-10 grid lg:grid-cols-[7fr_5fr] gap-6 lg:gap-12 items-center text-ink" style={{ background: SKY }}>
+    <section className={`rounded-xl p-5 sm:p-10 grid gap-6 lg:gap-12 items-center text-ink ${fixed.length ? "lg:grid-cols-2" : ""}`} style={{ background: SKY }}>
       <div>
         <h2 className="ml-h2">{few ? "You do not need a new program." : "Want me to write it?"}</h2>
         <p className="text-[17px] leading-[1.5] mt-3 max-w-xl">
           {few ? "Fix the small things above and stay on it. When you want your next block, I can write it." : "I keep what works in your program and fix the rest. It is built around your days and your gym."}
         </p>
-      </div>
-      <div>
         {asked ? (
-          <p className="bg-ivory rounded-lg p-5" role="status"><b>Got it.</b> I will read your program and email you a couple of questions first.</p>
+          <p className="bg-ivory rounded-lg p-5 mt-6" role="status"><b>Got it.</b> I will read your program and email you a couple of questions first.</p>
         ) : (
           <>
-            <p className="font-heading font-bold text-5xl tracking-[-0.03em]">A$249</p>
-            <p className="mt-1 mb-4">One payment.</p>
+            <p className="mt-6 mb-4"><b className="font-heading text-5xl tracking-[-0.03em]">A$249</b> <span className="ml-1">One payment.</span></p>
             <button type="button" className={`ml-btn w-full sm:w-auto ${few ? "!bg-ivory" : "ml-btn-dark"}`} disabled={busy} onClick={onWant}>
               {busy ? "Sending" : "Write it for me"}
             </button>
           </>
         )}
       </div>
+      {fixed.length > 0 && (
+        <div className="min-w-0 max-lg:order-first">
+          <p className="font-medium mb-2">Your program after a rewrite</p>
+          <Reel scenes={fixed} label="Your program after a rewrite" />
+        </div>
+      )}
     </section>
   );
 }
@@ -354,45 +376,82 @@ const SCENE_MS = 3600;
 /** One line on a phone, so the panel keeps its height. */
 const SHORT: Partial<Record<CheckId, string>> = { volume: "Volume", ground: "Ground and carries" };
 
-/**
- * The moving panel at the top of /program-check: one drawing after another from
- * the sample report. Tapping a number shows that one and stops the rotation.
- */
+type Scene = { id: CheckId; status: Status; line: string; art: ReactNode };
+
+/** The moving panel at the top of /program-check, drawn from the sample report. */
 export function ReportReel({ report }: { report: Report }) {
   const c = report.checks;
-  const scenes: { id: CheckId; line: string; art: ReactNode }[] = [
+  const scenes = ([
     { id: "balance", line: `${c.balance.push} push sets. ${c.balance.pull} pull sets.`, art: <BalanceArt push={c.balance.push} pull={c.balance.pull} /> },
     { id: "planes", line: "Plenty forward and back. No rotation.", art: <PlanesArt sets={c.planes.sets} /> },
     { id: "overload", line: "Same weight, same reps, every week.", art: <OverloadArt status={c.overload.status} /> },
     { id: "volume", line: "Some movements never get trained.", art: <VolumeArt v={c.volume} barsOnly /> },
     { id: "ground", line: "Never off the floor. Never carrying.", art: <GroundArt getUps={c.ground!.getUps} carries={c.ground!.carries} /> },
-  ];
+  ] as Omit<Scene, "status">[]).map(x => ({ ...x, status: c[x.id]!.status }));
+  return <Reel scenes={scenes} label="Sample report" />;
+}
+
+/** One drawing after another. Tapping a bar shows that drawing and stops the rotation. */
+function Reel({ scenes, label }: { scenes: Scene[]; label: string }) {
   const [at, setAt] = useState(0);
   const [auto, setAuto] = useState(false);
   useEffect(() => setAuto(!window.matchMedia("(prefers-reduced-motion: reduce)").matches), []);
   useEffect(() => {
-    if (!auto) return;
+    if (!auto || scenes.length < 2) return;
     const t = window.setInterval(() => setAt(i => (i + 1) % scenes.length), SCENE_MS);
     return () => window.clearInterval(t);
   }, [auto, scenes.length]);
   const scene = scenes[at];
   return (
-    <div className="bg-oat rounded-xl p-4 sm:p-7 text-left" role="group" aria-label="Sample report">
+    <div className="bg-oat rounded-xl p-4 sm:p-7 text-left" role="group" aria-label={label}>
       <div className="flex items-center justify-between gap-3">
         <p className="font-heading font-bold text-[19px] sm:text-[24px] leading-tight tracking-[-0.02em]">{SHORT[scene.id] ?? CHECK_TITLE[scene.id]}</p>
-        <StatusTag s={c[scene.id]!.status} />
+        <StatusTag s={scene.status} />
       </div>
       <div key={scene.id} className="pc-play h-[240px] sm:h-[280px] flex items-center">
         <div className="w-full max-w-[400px] mx-auto">{scene.art}</div>
       </div>
       <p className="text-[15px] sm:text-base text-body">{scene.line}</p>
-      <div className="grid grid-cols-5 gap-1.5 mt-2">
+      {scenes.length > 1 && <div className="flex gap-1.5 mt-2">
         {scenes.map((s, i) => (
-          <button key={s.id} type="button" aria-label={`Show ${CHECK_TITLE[s.id]}`} aria-pressed={i === at} onClick={() => { setAuto(false); setAt(i); }} className="h-11 flex items-center">
+          <button key={s.id} type="button" aria-label={`Show ${CHECK_TITLE[s.id]}`} aria-pressed={i === at} onClick={() => { setAuto(false); setAt(i); }} className="h-11 flex-1 flex items-center">
             <span className={`block h-1.5 w-full rounded-full ${i === at ? "bg-ink" : "bg-[#C9C6BA]"}`} />
           </button>
         ))}
-      </div>
+      </div>}
     </div>
+  );
+}
+
+/** A training page with a tick that lands on it. */
+export function PageArt() {
+  return (
+    <svg viewBox="0 0 220 150" className="block w-full h-auto" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <rect className="pc-pop" style={step(0)} x={92} y={12} width={96} height={122} rx={8} fill={SKY} stroke={INK} strokeWidth={3} />
+      <rect className="pc-pop" style={step(3)} x={38} y={18} width={96} height={122} rx={8} fill="#FAF9F5" stroke={INK} strokeWidth={3} />
+      {[44, 66, 88, 110].map((y, i) => <path key={y} className="pc-pop" style={step(6 + i * 2)} d={`M54 ${y} H${[116, 98, 110, 90][i]}`} stroke={INK} strokeWidth={5} />)}
+      <g className="pc-pop" style={step(16)}>
+        <circle cx={140} cy={112} r={24} fill={BUTTER} stroke={INK} strokeWidth={3} />
+        <path d="M129 113 l8 8 l14 -17" stroke={INK} strokeWidth={5} />
+      </g>
+    </svg>
+  );
+}
+
+/** Someone walks across the footer with a weight in each hand, then stops. */
+export function CarryWalk() {
+  return (
+    <PlayInView again>
+      <div className="relative h-[124px] border-b-2 border-ivory overflow-hidden" aria-hidden="true">
+        <svg viewBox="40 0 84 104" className="pc-cross absolute bottom-0 h-[112px]" fill="none" strokeLinecap="round" strokeLinejoin="round" stroke="#FAF9F5" strokeWidth={5}>
+          <path className="pc-leg" d="M82 60 L68 101" />
+          <path className="pc-leg pc-leg-b" d="M82 60 L96 101" />
+          <path d="M82 25 V60 M82 34 L62 62 M82 34 L102 62" />
+          <circle cx={82} cy={16} r={9} fill={BUTTER} strokeWidth={3} />
+          <rect x={50} y={62} width={22} height={18} rx={4} fill={BUTTER} strokeWidth={3} />
+          <rect x={92} y={62} width={22} height={18} rx={4} fill={BUTTER} strokeWidth={3} />
+        </svg>
+      </div>
+    </PlayInView>
   );
 }

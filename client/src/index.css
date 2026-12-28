@@ -275,11 +275,19 @@ html {
 /* ─── Program check drawings (/program-check) ───
    .pc-play runs a drawing, .pc-wait holds it back until it is on screen. */
 @keyframes pcPop { from { opacity: 0; transform: translateY(-16px); } }
-@keyframes pcTilt { 0% { transform: rotate(0deg); } 55% { transform: rotate(0deg); } }
+@keyframes pcTilt { 0%, 55% { transform: rotate(var(--from, 0deg)); } }
 @keyframes pcNudge { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
 @keyframes pcMarch { to { stroke-dashoffset: -12; } }
 @keyframes pcWalk { from { transform: translateX(-16px); } to { transform: translateX(6px); } }
+@keyframes pcCross { from { left: -90px; } }
+@keyframes pcLeg { from { transform: rotate(16deg); } to { transform: rotate(-16deg); } }
 .pc-wait .pc-pop { opacity: 0; }
+.pc-cross { left: calc(100% - 110px); }
+.pc-wait .pc-cross { left: -90px; }
+.pc-play .pc-cross { animation: pcCross 7s linear both; }
+.pc-leg { transform-origin: 82px 60px; }
+.pc-play .pc-leg { animation: pcLeg .5s ease-in-out 14 alternate; }
+.pc-play .pc-leg-b { animation-direction: alternate-reverse; }
 .pc-play .pc-pop { animation: pcPop .4s cubic-bezier(.2, .8, .3, 1) calc(var(--i, 0) * 75ms) both; }
 .pc-play .pc-tilt { animation: pcTilt 1.5s cubic-bezier(.3, 1.4, .5, 1) both; }
 .pc-play .pc-nudge { animation: pcNudge .9s ease-in-out infinite alternate; }
@@ -288,6 +296,7 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .pc-play * { animation: none !important; }
   .pc-wait .pc-pop { opacity: 1; }
+  .pc-wait .pc-cross { left: calc(100% - 110px); }
 }
 
 /* ─── Gift vouchers, Christmas 2026 (/gift, /gift/thanks, /redeem) ───

@@ -5,8 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "wouter";
 import { AlertCircle, FileUp, Loader2 } from "lucide-react";
 import { ConsentNote } from "@/components/ConsentNote";
-import { BalanceArt, GroundArt, OverloadArt, PlanesArt, PlayInView, ProgramReportView, ReportReel, ReportSummary, RewriteOffer, VolumeArt } from "@/components/ProgramReport";
-import { SiteFooter } from "@/components/site/SiteFooter";
+import { BalanceArt, CarryWalk, GroundArt, OverloadArt, PageArt, PlanesArt, PlayInView, ProgramReportView, ReportReel, ReportSummary, RewriteOffer, VolumeArt } from "@/components/ProgramReport";
 import { getSessionId } from "@/hooks/useAnalytics";
 import { getAttribution } from "@/lib/attribution";
 import { ACCEPT, FileProblem, readProgramFile, type ProgramSource } from "@/lib/readProgramFile";
@@ -31,13 +30,50 @@ function Problem({ text }: { text: string }) {
   );
 }
 
+const FOOT_LINKS = [
+  ["Programs", "/library"], ["Coaching", "/executive-health-performance"], ["Pricing", "/pricing"], ["Contact", "/#contact"],
+  ["Instagram", "https://www.instagram.com/marinLazic"], ["LinkedIn", "https://www.linkedin.com/in/marinlazic"], ["Privacy", "/privacy"],
+];
+
+/** Marin's credentials, in the words already used on the Burnout pages. No Olympic rings: they are protected in Australia. */
+const FACTS = [
+  { n: "Paris 2024", t: "Olympic campaign", c: "bg-[#F6DC98] col-span-2 sm:col-span-1" },
+  { n: "4", t: "international campaigns", c: "bg-[#8FB3E2]" },
+  { n: "15+", t: "years coaching", c: "bg-[#CCDED5]" },
+];
+
+/** A short footer for these pages only: who is behind the check, a drawing and a few links. */
+function CheckFooter() {
+  return (
+    <footer className="bg-ink text-ivory px-5 sm:px-8 lg:px-12 pt-12 pb-16">
+      <div className="max-w-[1180px] mx-auto">
+        <h2 className="ml-h2 !text-ivory">Olympic strength and conditioning coach.</h2>
+        <PlayInView>
+          <div className="grid grid-cols-2 sm:grid-cols-[2fr_1fr_1fr] gap-3 mt-5 mb-4">
+            {FACTS.map((f, i) => (
+              <div key={f.n} style={{ "--i": i * 4 } as React.CSSProperties} className={`pc-pop rounded-xl p-5 text-ink ${f.c}`}>
+                <p className="font-heading font-bold text-[44px] sm:text-[56px] leading-none tracking-[-0.04em]">{f.n}</p>
+                <p className="text-base font-medium mt-2">{f.t}</p>
+              </div>
+            ))}
+          </div>
+        </PlayInView>
+        <CarryWalk />
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 mt-5">
+          {FOOT_LINKS.map(([label, href]) => <a key={label} href={href} className="py-2.5 text-base font-medium hover:underline">{label}</a>)}
+        </nav>
+      </div>
+    </footer>
+  );
+}
+
 const Page = ({ children }: { children: React.ReactNode }) => (
   <div className="min-h-screen bg-ivory text-ink flex flex-col">
     <Navigation />
     <main className="flex-1 px-5 pt-6 pb-16 sm:px-8 sm:pt-10 lg:px-12">
       <div className="max-w-[1180px] mx-auto">{children}</div>
     </main>
-    <SiteFooter />
+    <CheckFooter />
   </div>
 );
 
@@ -275,10 +311,17 @@ function ReportPage({ report, name, token, wanted, note, onAgain }: { report: Re
       <ProgramReportView report={report} />
       <div className="mt-4"><RewriteOffer report={report} asked={wanted || want.isSuccess} busy={want.isPending} onWant={() => want.mutate({ token })} /></div>
       {want.isError && <Problem text="That did not send. Email marin@marinlazic.coach and I will reply." />}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4 mt-8">
-        {onAgain ? <button type="button" className="ml-btn" onClick={onAgain}>Check another program</button> : <a className="ml-btn" href="/program-check">Check another program</a>}
-        <p className="ml-small max-w-xl">This checks what is written in your program. It does not know your technique, your injuries or your health.</p>
-      </div>
+      <section className="mt-4 rounded-xl p-5 sm:p-10 bg-[#CCDED5] grid grid-cols-[1fr_120px] sm:grid-cols-[1fr_240px] gap-x-4 gap-y-5 items-center">
+        <div>
+          <h2 className="ml-h2">Got another program?</h2>
+          <p className="text-[17px] leading-[1.5] mt-2">Your next block, or a training partner's.</p>
+        </div>
+        <PlayInView><PageArt /></PlayInView>
+        <div className="col-span-2">
+          {onAgain ? <button type="button" className="ml-btn ml-btn-dark w-full sm:w-auto" onClick={onAgain}>Check another program</button> : <a className="ml-btn ml-btn-dark w-full sm:w-auto" href="/program-check">Check another program</a>}
+        </div>
+      </section>
+      <p className="ml-small mt-6 max-w-xl">This checks what is written in your program. It does not know your technique, your injuries or your health.</p>
     </>
   );
 }
