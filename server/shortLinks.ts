@@ -9,6 +9,7 @@
  *
  *   /ig            the Recovery Guide, tagged instagram
  *   /ig/a          the assessment, tagged instagram
+ *   /ig/c          the program check, tagged instagram
  *   /ig/a/october  the same with utm_campaign=october
  *
  * Unknown first segments fall through to the normal routes, so adding a page
@@ -21,6 +22,7 @@ export const SHORT_DESTINATIONS: Record<string, string> = {
   "": "/recovery-guide",
   g: "/recovery-guide",
   a: "/assessment",
+  c: "/program-check",
   p: "/program",
   s: "/speaking",
   r: "/resources",

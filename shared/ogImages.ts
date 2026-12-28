@@ -150,6 +150,15 @@ export const OG_PAGES: Record<string, OgPage> = {
     sub: "Match your recovery to the work you did. Four kinds of fatigue, and what to do after each.",
     art: "images/site/guide-sleep.svg",
   },
+  "/program-check": {
+    pill: "Free program check",
+    word: "gap",
+    say: "/ɡæp/",
+    kind: "noun",
+    def: "What is your program missing?",
+    sub: "Send one week of training. Get a free report on four things.",
+    art: "images/site/program-check.svg",
+  },
   "/waitlist": {
     pill: "Waitlist",
     word: "waitlist",

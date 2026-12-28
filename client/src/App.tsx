@@ -20,6 +20,7 @@ import ResourcePage from "./pages/ResourcePage";
 import InformationPage from "./pages/InformationPage";
 import ResourcesIndex from "./pages/ResourcesIndex";
 import RecoveryGuide from "./pages/RecoveryGuide";
+import ProgramCheck, { ProgramCheckReport } from "./pages/ProgramCheck";
 import Speaking from "./pages/Speaking";
 import Library from "./pages/Library";
 import LibraryProgram from "./pages/LibraryProgram";
@@ -68,6 +69,8 @@ function Routes() {
       <Route path="/hrv-program" component={HrvConditioning} />
       <Route path="/resources" component={ResourcesIndex} />
       <Route path="/recovery-guide" component={RecoveryGuide} />
+      <Route path="/program-check" component={ProgramCheck} />
+      <Route path="/program-check/:token" component={ProgramCheckReport} />
       <Route path="/speaking" component={Speaking} />
       <Route path="/pricing" component={Pricing} />
       <Route path="/members" component={Members} />

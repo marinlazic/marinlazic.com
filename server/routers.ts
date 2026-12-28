@@ -10,6 +10,7 @@ import { readAppSeats } from "./appSeats";
 import { coachingRouter } from "./coachingRouter";
 import { appPlanRouter } from "./appPlanRouter";
 import { giftsRouter } from "./giftsRouter";
+import { programCheckRouter } from "./programCheckRouter";
 import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
 import {
@@ -269,6 +270,7 @@ export const appRouter = router({
   coaching: coachingRouter,
   appPlan: appPlanRouter,
   gifts: giftsRouter,
+  programCheck: programCheckRouter,
   system: systemRouter,
   // Spots left on the $69 app tier, shown beside its price.
   appSeats: publicProcedure.query(() => readAppSeats()),

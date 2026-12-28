@@ -409,3 +409,32 @@ export const giftVouchers = pgTable("gift_vouchers", {
 });
 
 export type GiftVoucher = typeof giftVouchers.$inferSelect;
+
+/**
+ * One person on /program-check. The row is made when they leave their email;
+ * the program and the report are added when they send a program. The uploaded
+ * file itself is never stored.
+ */
+export const programChecks = pgTable("program_checks", {
+  id: serial("id").primaryKey(),
+  token: varchar("token", { length: 64 }).notNull().unique(),
+  email: varchar("email", { length: 320 }).notNull(),
+  name: varchar("name", { length: 100 }),
+  leadId: integer("lead_id"),
+  // How many times a file or text was read, so one link cannot run up the AI bill.
+  reads: integer("reads").notNull().default(0),
+  answers: jsonb("answers").$type<Record<string, unknown>>(),
+  program: jsonb("program").$type<Record<string, unknown>>(),
+  report: jsonb("report").$type<Record<string, unknown>>(),
+  reportedAt: ts("reported_at"),
+  emailedAt: ts("emailed_at"),
+  // Tapped "Write it for me".
+  wantedAt: ts("wanted_at"),
+  utmSource: varchar("utm_source", { length: 200 }),
+  utmMedium: varchar("utm_medium", { length: 200 }),
+  utmCampaign: varchar("utm_campaign", { length: 200 }),
+  expiresAt: ts("expires_at").notNull(),
+  createdAt: ts("created_at").defaultNow().notNull(),
+}, table => [index("program_checks_email_idx").on(table.email)]);
+
+export type ProgramCheck = typeof programChecks.$inferSelect;

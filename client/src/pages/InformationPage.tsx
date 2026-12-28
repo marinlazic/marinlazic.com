@@ -61,6 +61,7 @@ export const informationPages: Record<string, InformationPageConfig> = {
         heading: "What I collect",
         content: [
           "When you take the Performance Assessment: your first name, your email address and your answers. The answers cover sleep, stress, training, nutrition, recovery and whether you have any current injuries or pain. If you use a wearable you can add your resting heart rate, heart rate variability and respiratory rate. Those three are optional.",
+          "When you use the program check: your first name, your email address, your goal and the exercises in the program you send. The file or photo itself is not kept.",
           "When you ask for the Recovery Guide, send an enquiry or apply for coaching: your name, your email address and whatever you write in the form.",
           "When you browse: which pages you open, which buttons you press, the site that sent you here and the type of device. This is recorded against a random number kept in your browser tab for that visit.",
           "If you buy a program, Bridge Athletic takes the payment on its own site. I see your name, your email address and what you bought. I do not see or keep your card details.",
@@ -82,7 +83,7 @@ export const informationPages: Record<string, InformationPageConfig> = {
         heading: "Who else handles it",
         content: [
           "I use other companies to run this site. Each one handles your information only to provide its service to me.",
-          "Vercel hosts the site and its files. Neon stores the database. Resend sends the emails that carry your report and guide. Kit sends my newsletter. Google's Gemini service helps write the assessment report from your first name and your answers. Bridge Athletic delivers programs and takes payment for them.",
+          "Vercel hosts the site and its files. Neon stores the database. Resend sends the emails that carry your report and guide. Kit sends my newsletter. Google's Gemini service helps write the assessment report from your first name and your answers, and reads the program you send to the program check. Bridge Athletic delivers programs and takes payment for them.",
           "Some of these companies store information outside Australia, including in the United States.",
           "I do not sell your information, and I do not pass it to anyone for their own marketing.",
         ],

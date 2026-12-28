@@ -21,6 +21,7 @@ export type EmailKind =
   | "member_weekly"
   | "member_report"
   | "guide_delivery"
+  | "program_report"
   | "gift_thank_you"
   | "gift_christmas"
   | "gift_welcome"
@@ -49,6 +50,7 @@ export const EMAIL_KIND_LABELS: Record<EmailKind, string> = {
   member_weekly: "Basic weekly progress",
   member_report: "Basic end of block report",
   guide_delivery: "Recovery Guide sent",
+  program_report: "Program check report",
   gift_thank_you: "Gift voucher thank you (buyer)",
   gift_christmas: "Gift voucher on Christmas morning",
   gift_welcome: "Gift voucher welcome, how to activate",

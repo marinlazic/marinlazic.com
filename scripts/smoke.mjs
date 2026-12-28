@@ -49,6 +49,7 @@ await page("/", "Performance coach for founders");
 await page("/media", "Kelly and Juliet Starrett");
 await page("/resources", "images/resources/resources-hero");
 await page("/recovery-guide", "The four kinds of fatigue");
+await page("/program-check", "What you get back");
 await page("/speaking", "Olympic level performance science");
 await page("/library", "Water Polo Hypertrophy");
 await page("/library/water-polo-max-strength-and-power", "bridgeathletic.com/product/waterpolomaxstrengthandpower-1747737");
@@ -61,6 +62,7 @@ await page("/report/not-a-real-token-1234", "Saved report");
 {
   const checks = [
     ["/ig", "/recovery-guide?utm_source=instagram&utm_medium=social"],
+    ["/ig/c", "/program-check?utm_source=instagram&utm_medium=social"],
     ["/yt/a", "/assessment?utm_source=youtube&utm_medium=video"],
     ["/kit/p/october", "/program?utm_source=kit&utm_medium=email&utm_campaign=october"],
   ];

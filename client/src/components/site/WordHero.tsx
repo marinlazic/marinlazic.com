@@ -45,6 +45,7 @@ export const PAGE_WORDS: Record<string, { word: string; say: string; kind: strin
   "/speaking": { word: "speaking", say: "/ˈspiːkɪŋ/", kind: "noun" },
   "/resources": { word: "resources", say: "/rɪˈzɔːsɪz/", kind: "noun" },
   "/recovery-guide": { word: "recovery", say: "/rɪˈkʌvəri/", kind: "noun" },
+  "/program-check": { word: "gap", say: "/ɡæp/", kind: "noun" },
   "/apply": { word: "apply", say: "/əˈplaɪ/", kind: "verb" },
   "/free-assessment": { word: "assessment", say: "/əˈsesmənt/", kind: "noun" },
   "/assessment": { word: "assessment", say: "/əˈsesmənt/", kind: "noun" },

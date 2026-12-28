@@ -1,0 +1,248 @@
+// The report from the program check: four results, each with a drawing made
+// from the person's own numbers, what was found and what to do. Used on
+// /program-check, on the saved report page and as the sample on the landing page.
+import { CHECK_TITLE, GOALS, MOVEMENT_LABEL, PLANES, PLANE_LABEL, PLANE_SETS, STATUS_LABEL, type CheckId, type Plane, type Report, type Status } from "@shared/programCheck";
+
+const INK = "#141413";
+const SIGNAL = "#FF5A36";
+const BUTTER = "#F6DC98";
+const SKY = "#8FB3E2";
+
+/** A barbell with one plate for every 2 sets. The heavier side drops. */
+export function BalanceArt({ push, pull }: { push: number; pull: number }) {
+  const tilt = Math.max(-9, Math.min(9, (pull - push) * 1.1));
+  const plates = (n: number) => Math.min(8, Math.ceil(n / 2));
+  const side = (n: number, dir: -1 | 1, fill: string) =>
+    n === 0 ? (
+      <rect x={dir < 0 ? 104 : 278} y={62} width={18} height={96} rx={5} fill="none" stroke={SIGNAL} strokeWidth={3} strokeDasharray="8 6" />
+    ) : (
+      Array.from({ length: plates(n) }, (_, i) => {
+        const h = 96 - Math.max(0, i - 3) * 12;
+        return <rect key={i} x={dir < 0 ? 122 - (i + 1) * 13 : 278 + i * 13} y={110 - h / 2} width={10} height={h} rx={3} fill={fill} stroke={INK} strokeWidth={2} />;
+      })
+    );
+  return (
+    <svg viewBox="0 0 400 220" className="block w-full h-auto" role="img" aria-label={`Push ${push} sets, pull ${pull} sets`}>
+      <path d="M200 116 L176 206 H224 Z" fill={INK} />
+      <g style={{ transform: `rotate(${tilt}deg)`, transformOrigin: "200px 110px" }}>
+        <rect x={8} y={106} width={384} height={8} rx={4} fill={INK} />
+        <rect x={122} y={96} width={8} height={28} rx={2} fill={INK} />
+        <rect x={270} y={96} width={8} height={28} rx={2} fill={INK} />
+        {side(push, -1, BUTTER)}
+        {side(pull, 1, SKY)}
+      </g>
+    </svg>
+  );
+}
+
+/** A person with an arrow for the direction the plane moves in. */
+function PlaneFigure({ plane, on }: { plane: Plane; on: boolean }) {
+  const c = on ? INK : SIGNAL;
+  const arrow = {
+    sagittal: "M34 104 H86 M34 104 l9 -7 M34 104 l9 7 M86 104 l-9 -7 M86 104 l-9 7",
+    frontal: "M10 60 H38 M10 60 l9 -7 M10 60 l9 7 M82 60 H110 M110 60 l-9 -7 M110 60 l-9 7",
+    transverse: "M32 74 C32 90 88 90 88 74 M88 74 l-9 5 M88 74 l5 9 M32 66 C32 54 44 52 48 51",
+  }[plane];
+  const side = plane === "sagittal";
+  return (
+    <svg viewBox="0 0 120 116" className="block h-24 mx-auto" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx={60} cy={18} r={9} fill={on ? BUTTER : "none"} stroke={INK} strokeWidth={3} />
+      <path d={side ? "M60 27 V60 M60 60 L50 92 M60 60 L72 90 M60 36 L74 52 M60 36 L48 52" : "M60 27 V60 M60 60 L49 92 M60 60 L71 92 M60 36 L44 52 M60 36 L76 52"} stroke={INK} strokeWidth={5} />
+      <path d={arrow} stroke={c} strokeWidth={4} strokeDasharray={on ? undefined : "6 6"} />
+    </svg>
+  );
+}
+
+export function PlanesArt({ sets }: { sets: Record<Plane, number> }) {
+  return (
+    <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      {PLANES.map(p => {
+        const ok = sets[p] >= PLANE_SETS;
+        return (
+          <div key={p} className={`rounded-lg px-1 py-4 text-center ${ok ? "bg-ivory" : "border-2 border-dashed border-signal"}`}>
+            <PlaneFigure plane={p} on={ok} />
+            <p className="font-heading font-bold text-3xl leading-none text-ink mt-3">{sets[p]}</p>
+            <p className="text-[13px] font-medium text-ink mt-1">{PLANE_LABEL[p].name}</p>
+            <p className="text-[13px] text-mute leading-tight">{PLANE_LABEL[p].plain}</p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Four weeks as rising stacks. Flat and dashed when the program does not go up. */
+export function OverloadArt({ status }: { status: Status }) {
+  const up = status === "good";
+  return (
+    <svg viewBox="0 0 400 200" className="block w-full h-auto" role="img" aria-label={up ? "Four weeks, each one harder" : "Four weeks, all the same"}>
+      {[0, 1, 2, 3].map(w => (
+        <g key={w}>
+          {Array.from({ length: 3 + w }, (_, i) => {
+            const real = up || i < 3;
+            return <rect key={i} x={16 + w * 96} y={146 - i * 25} width={80} height={20} rx={4} fill={real ? BUTTER : "none"} stroke={real ? INK : SIGNAL} strokeWidth={2.5} strokeDasharray={real ? undefined : "8 6"} />;
+          })}
+          <text x={56 + w * 96} y={190} textAnchor="middle" fontSize={15} fill={INK} fontFamily="Inter, sans-serif">Week {w + 1}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+export function VolumeArt({ v }: { v: Report["checks"]["volume"] }) {
+  const total = v.zones.heavy + v.zones.medium + v.zones.light;
+  const zones = [
+    { k: "Heavy", d: "80% and up", n: v.zones.heavy, c: INK },
+    { k: "Medium", d: "65 to 79%", n: v.zones.medium, c: SKY },
+    { k: "Light", d: "under 65%", n: v.zones.light, c: BUTTER },
+  ];
+  return (
+    <div>
+      <div className="grid gap-2">
+        {v.rows.map(r => (
+          <div key={r.movement} className="grid grid-cols-[7.2rem_1fr_3.6rem] items-center gap-2 text-sm">
+            <span className="font-medium text-ink">{MOVEMENT_LABEL[r.movement]}</span>
+            <span className="flex gap-[3px] h-6" aria-hidden="true">
+              {Array.from({ length: Math.min(16, Math.max(r.sets, r.target)) }, (_, i) => (
+                <i key={i} className={`flex-1 max-w-3 rounded-[3px] ${i < r.sets ? "bg-[#F6DC98] border-[1.5px] border-ink" : "border-[1.5px] border-dashed border-signal"}`} />
+              ))}
+            </span>
+            <span className="text-right text-mute"><b className="text-ink">{r.sets}</b>{r.sets < r.target ? ` of ${r.target}` : ""}</span>
+          </div>
+        ))}
+      </div>
+      {total > 0 && (
+        <div className="mt-6">
+          <div className="flex h-9 rounded-md overflow-hidden border-2 border-ink" role="img" aria-label={zones.map(z => `${z.k} ${z.n} sets`).join(", ")}>
+            {zones.map(z => z.n > 0 && <i key={z.k} style={{ width: `${(z.n / total) * 100}%`, background: z.c }} />)}
+          </div>
+          <div className="grid grid-cols-3 gap-2 mt-2">
+            {zones.map(z => (
+              <p key={z.k} className="text-[13px] leading-snug text-mute">
+                <b className="text-ink">{z.k} {Math.round((z.n / total) * 100)}%</b>
+                <br />
+                {z.d}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StatusTag({ s }: { s: Status }) {
+  const c = { good: "bg-[#CCDED5] text-ink", fix: "bg-ink text-ivory", missing: "bg-[#FF5A36] text-ink" }[s];
+  return <span className={`rounded-md px-2.5 py-1 text-[13px] font-medium whitespace-nowrap ${c}`}>{STATUS_LABEL[s]}</span>;
+}
+
+function Check({ id, n, c, art, children }: { id: CheckId; n: number; c: { status: Status; finding: string; fix: string }; art: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <section className="bg-oat rounded-xl p-5 sm:p-8 grid lg:grid-cols-2 gap-6 lg:gap-12 items-center" aria-labelledby={`check-${id}`}>
+      <div className="min-w-0 max-w-[460px] w-full mx-auto">{art}</div>
+      <div className="min-w-0">
+        <div className="flex items-start justify-between gap-3">
+          <h2 id={`check-${id}`} className="font-heading font-bold text-[26px] sm:text-[32px] leading-[1.1] tracking-[-0.02em] text-ink">
+            {n}. {CHECK_TITLE[id]}
+          </h2>
+          <StatusTag s={c.status} />
+        </div>
+        <p className="text-[17px] leading-[1.5] text-body mt-3">{c.finding}</p>
+        {children}
+        <p className="text-[17px] leading-[1.5] text-ink mt-4 pt-4 border-t border-line">
+          <b>What to do.</b> {c.fix}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export function ProgramReportView({ report }: { report: Report }) {
+  const { balance, planes, overload, volume } = report.checks;
+  return (
+    <div className="grid gap-4">
+      <Check
+        id="balance"
+        n={1}
+        c={balance}
+        art={
+          <>
+            <BalanceArt push={balance.push} pull={balance.pull} />
+            <div className="flex justify-between text-sm text-mute -mt-2">
+              <span><b className="font-heading text-3xl text-ink">{balance.push}</b> push sets</span>
+              <span><b className="font-heading text-3xl text-ink">{balance.pull}</b> pull sets</span>
+            </div>
+          </>
+        }
+      >
+        {balance.detail && <p className="text-[15px] text-mute mt-2">{balance.detail}</p>}
+      </Check>
+      <Check id="planes" n={2} c={planes} art={<PlanesArt sets={planes.sets} />}>
+        <p className="text-[15px] text-mute mt-2">Sets a week in each direction. Bench press counts as forward and back.</p>
+      </Check>
+      <Check id="overload" n={3} c={overload} art={<OverloadArt status={overload.status} />}>
+        {overload.evidence.length > 0 && (
+          <ul className="mt-3 grid gap-1.5 text-[15px] text-body">
+            {overload.evidence.map(e => <li key={e} className="border-l-2 border-ink pl-3">{e}</li>)}
+          </ul>
+        )}
+      </Check>
+      {overload.plan.length > 0 && (
+        <div className="bg-oat rounded-xl p-5 sm:p-8">
+          <h3 className="ml-h3">Your next four weeks</h3>
+          <p className="text-base text-body mt-1">This is how it looks with your own lifts.</p>
+          <div className="mt-4 grid gap-5">
+            {overload.plan.map(r => (
+              <div key={r.lift}>
+                <p className="font-medium text-ink mb-2">{r.lift}</p>
+                <ol className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {r.weeks.map((w, i) => (
+                    <li key={i} className="bg-ivory rounded-lg p-3 text-[15px] leading-snug text-ink">
+                      <span className="block text-[13px] text-mute">Week {i + 1}</span>
+                      {w}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+          <p className="ml-small mt-4">Only move up when every rep in the week before was clean.</p>
+        </div>
+      )}
+      <Check id="volume" n={4} c={volume} art={<VolumeArt v={volume} />}>
+        <p className="text-[15px] text-mute mt-2">
+          Sets a week for your goal: {GOALS[report.goal].toLowerCase()}.
+          {volume.estimated ? " Percentages are of your one rep max. Where your program gives none, I work them out from your reps, so they are a guide." : " Percentages are of your one rep max."}
+        </p>
+      </Check>
+    </div>
+  );
+}
+
+/** The offer under the report. Someone with a good program is told to stay on it. */
+export function RewriteOffer({ report, asked, busy, onWant }: { report: Report; asked: boolean; busy?: boolean; onWant: () => void }) {
+  const few = report.passed >= 3;
+  return (
+    <section className="rounded-xl p-6 sm:p-10 grid lg:grid-cols-[7fr_5fr] gap-6 lg:gap-12 items-center text-ink" style={{ background: SKY }}>
+      <div>
+        <h2 className="ml-h2">{few ? "You do not need a new program." : "Want me to write it?"}</h2>
+        <p className="text-[17px] leading-[1.5] mt-3 max-w-xl">
+          {few ? "Fix the small things above and stay on it. When you want your next block, I can write it." : "I keep what works in your program and fix the rest. It is built around your days and your gym."}
+        </p>
+      </div>
+      <div>
+        {asked ? (
+          <p className="bg-ivory rounded-lg p-5" role="status"><b>Got it.</b> I will read your program and email you a couple of questions first.</p>
+        ) : (
+          <>
+            <p className="font-heading font-bold text-5xl tracking-[-0.03em]">A$249</p>
+            <p className="mt-1 mb-4">One payment.</p>
+            <button type="button" className={`ml-btn w-full sm:w-auto ${few ? "!bg-ivory" : "ml-btn-dark"}`} disabled={busy} onClick={onWant}>
+              {busy ? "Sending" : "Write it for me"}
+            </button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

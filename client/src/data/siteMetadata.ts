@@ -202,6 +202,15 @@ export const PUBLIC_PAGES: Record<string, Page> = {
     label: "Recovery Guide",
     modified: "2026-10-20",
   },
+  "/program-check": {
+    title: "Free Training Program Check: Find What Is Missing | Marin Lazic",
+    description:
+      "Send one week of your training program as a PDF, spreadsheet, photo or text. Get a free report on push and pull balance, planes of motion, progressive overload, and volume and percentages.",
+    socialTitle: "What is your program missing? | Free program check",
+    socialDescription: "Send one week of training. Get a free report on push and pull, planes of motion, progressive overload, and volume.",
+    label: "Program check",
+    modified: "2026-12-28",
+  },
   "/waitlist": {
     title: "Program Updates Waitlist | Marin Lazic",
     description:
@@ -385,7 +394,8 @@ export function getPageMeta(url: string): HeadMeta {
     path === "/redeem" ||
     path.startsWith("/coaching/") ||
     path.startsWith("/app/") ||
-    path.startsWith("/report/")
+    path.startsWith("/report/") ||
+    path.startsWith("/program-check/")
   ) {
     return {
       title: PRIVATE_TITLES[path] ?? SITE_NAME,
@@ -520,6 +530,7 @@ export function getPageMeta(url: string): HeadMeta {
       "/pricing",
       "/resources",
       "/recovery-guide",
+      "/program-check",
       "/speaking",
       "/executive-health-performance",
       "/corporate-health-performance",
