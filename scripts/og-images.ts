@@ -2,7 +2,7 @@
 // Same layout as /images/site/og-assessment.png: ivory ground, a big
 // dictionary word or title on the left, the page's own drawing on the right.
 //
-// Run: pnpm tsx scripts/og-images.ts
+// Run: pnpm tsx scripts/og-images.ts [part of a file name]
 // Writes client/public/images/og/*.png. Page paths are wired up in
 // client/src/data/siteMetadata.ts (ogImageFor).
 import fs from "node:fs";
@@ -113,7 +113,8 @@ function cards(): Card[] {
   return out;
 }
 
-const list = cards();
+// Pass part of a file name to build only those, e.g. "program-check".
+const list = cards().filter(c => !process.argv[2] || c.file.includes(process.argv[2]));
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: CHROME, args: ["--no-sandbox"] });
 const page = await browser.newPage();

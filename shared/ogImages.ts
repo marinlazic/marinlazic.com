@@ -5,9 +5,11 @@
 
 export type OgPage = {
   pill: string;
-  word: string;
-  say: string;
-  kind: string;
+  /** A big dictionary word with its sound and kind, or a plain title instead. */
+  word?: string;
+  say?: string;
+  kind?: string;
+  title?: string;
   def: string;
   sub: string;
   /** A drawing under client/public, or "tree" for the Christmas tree. */
@@ -152,10 +154,8 @@ export const OG_PAGES: Record<string, OgPage> = {
   },
   "/program-check": {
     pill: "Free program check",
-    word: "gap",
-    say: "/ɡæp/",
-    kind: "noun",
-    def: "What is your program missing?",
+    title: "What is your program missing?",
+    def: "",
     sub: "Send one week of training. Get a free report on five things.",
     art: "images/site/program-check.svg",
   },
