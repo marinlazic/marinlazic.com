@@ -1,5 +1,5 @@
 /**
- * /program-check: leave an email, send a program, get a report on four things.
+ * /program-check: leave an email, send a program, get a report on five things.
  *   start   saves the email as a lead and gives the browser a token
  *   read    turns the text or file into exercises for the person to check
  *   report  marks it, saves it, emails it and starts the follow up in Kit
@@ -11,7 +11,7 @@ import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { z } from "zod/v4";
 import { leadNotes, programChecks } from "../drizzle/schema";
-import { CHECK_TITLE, GOALS, HARDER, STATUS_LABEL, buildReport, cleanText, normalizeProgram, readableProgram, type CheckId, type Goal, type Harder, type Program, type Report } from "../shared/programCheck";
+import { CHECK_TITLE, GOALS, HARDER, STATUS_LABEL, buildReport, checkCount, cleanText, normalizeProgram, readableProgram, type CheckId, type Goal, type Harder, type Program, type Report } from "../shared/programCheck";
 import { isTestEmail } from "../shared/testData";
 import { ENV } from "./_core/env";
 import { notifyOwner } from "./_core/notification";
@@ -154,11 +154,11 @@ export const programCheckRouter = router({
         const url = programReportUrl(row.token);
         emailed = await sendProgramReportEmail({ email: row.email, name: row.name, report, reportUrl: url });
         if (!emailed) await d.update(programChecks).set({ emailedAt: null }).where(eq(programChecks.id, row.id));
-        kitOnProgramReport(row.email, row.name ?? undefined, { score: `${report.passed} of 4`, topGap: report.topGap ?? "", topFix: report.topFix ?? "" });
+        kitOnProgramReport(row.email, row.name ?? undefined, { score: `${report.passed} of ${checkCount(report)}`, topGap: report.topGap ?? "", topFix: report.topFix ?? "" });
         const summary = summaryOf(report, program);
         if (row.leadId) await d.insert(leadNotes).values({ leadId: row.leadId, body: `${summary}\n\n${url}` }).catch(e => console.warn("[ProgramCheck] Lead note failed:", e));
         if (!isTestEmail(row.email))
-          notifyOwner({ title: `Program check: ${row.name || row.email}, ${report.passed} of 4 good`, content: `${row.name ? `${row.name}, ` : ""}${row.email}\n\n${summary}\n\nReport: ${url}` }).catch(() => undefined);
+          notifyOwner({ title: `Program check: ${row.name || row.email}, ${report.passed} of ${checkCount(report)} good`, content: `${row.name ? `${row.name}, ` : ""}${row.email}\n\n${summary}\n\nReport: ${url}` }).catch(() => undefined);
       }
       return { report, program, emailed };
     }),
@@ -194,7 +194,7 @@ function keepChoices(clean: Program, raw: { days: unknown[] }): Program {
 const normalizeMovement = (m: unknown) => normalizeProgram({ days: [{ items: [{ name: "zzz", movement: m }] }] }).days[0]?.items[0].movement;
 
 function summaryOf(r: Report, p: Program): string {
-  const checks = (Object.keys(r.checks) as CheckId[]).map(id => `${CHECK_TITLE[id]}: ${STATUS_LABEL[r.checks[id].status]}. ${r.checks[id].finding}`);
+  const checks = (Object.keys(r.checks) as CheckId[]).map(id => `${CHECK_TITLE[id]}: ${STATUS_LABEL[r.checks[id]!.status]}. ${r.checks[id]!.finding}`);
   const days = p.days.map(d => `${d.name}: ${d.items.map(e => (e.minutes ? `${e.name} ${e.minutes} min` : `${e.name} ${e.sets}x${e.reps || "?"}`)).join(", ")}`);
   return [`Goal: ${GOALS[r.goal]}`, ...checks, "", "Their week:", ...days].join("\n");
 }

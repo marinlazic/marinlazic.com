@@ -63,7 +63,7 @@ Rules:
 - sets, reps, kg, pct: as prescribed in week 1. Leave a value null when it is not written. Never guess. reps is text, such as "8", "8-10", "45s" or "AMRAP". Convert pounds to kg. pct is percent of one rep max. If only an RPE or RIR is given, leave pct null.
 - A spreadsheet cell marked (date) is a rep range that Excel turned into a date, unless it is clearly a calendar date.
 - If sets are listed one by one, such as 5, 5, 3, count them for sets and use the lowest for reps.
-- movement: squat, hinge, push, pull, single (one leg at a time), core (trunk work and carries), power (jumps, throws, Olympic lifts), cardio, extra (arms, shoulder raises, calves), or none if you cannot tell.
+- movement: squat, hinge, push, pull, single (one leg at a time), core (trunk work, loaded carries and get ups), power (jumps, throws, Olympic lifts), cardio, extra (arms, shoulder raises, calves), or none if you cannot tell.
 - minutes: only for cardio.
 - peak: the hardest later week for the same exercise, not a deload. Null when there is only one week or the exercise does not come back.
 - rule: a progression rule written in the document, word for word, such as "add 2.5 kg each week". Null when there is none.

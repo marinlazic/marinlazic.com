@@ -205,9 +205,9 @@ export const PUBLIC_PAGES: Record<string, Page> = {
   "/program-check": {
     title: "Free Training Program Check: Find What Is Missing | Marin Lazic",
     description:
-      "Send one week of your training program as a PDF, spreadsheet, photo or text. Get a free report on push and pull balance, planes of motion, progressive overload, and volume and percentages.",
+      "Send one week of your training program as a PDF, spreadsheet, photo or text. Get a free report on push and pull balance, planes of motion, progressive overload, volume and percentages, and ground to standing and carries.",
     socialTitle: "What is your program missing? | Free program check",
-    socialDescription: "Send one week of training. Get a free report on push and pull, planes of motion, progressive overload, and volume.",
+    socialDescription: "Send one week of training. Get a free report on push and pull, planes of motion, progressive overload, volume and loaded carries.",
     label: "Program check",
     modified: "2026-12-28",
   },

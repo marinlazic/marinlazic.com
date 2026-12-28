@@ -5,14 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "wouter";
 import { AlertCircle, FileUp, Loader2 } from "lucide-react";
 import { ConsentNote } from "@/components/ConsentNote";
-import { BalanceArt, OverloadArt, PlanesArt, ProgramReportView, RewriteOffer, VolumeArt } from "@/components/ProgramReport";
+import { BalanceArt, GroundArt, OverloadArt, PlanesArt, ProgramReportView, RewriteOffer, VolumeArt } from "@/components/ProgramReport";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
 import { getSessionId } from "@/hooks/useAnalytics";
 import { getAttribution } from "@/lib/attribution";
 import { ACCEPT, FileProblem, readProgramFile, type ProgramSource } from "@/lib/readProgramFile";
 import { trpc } from "@/lib/trpc";
-import { GOALS, HARDER, MOVEMENTS, MOVEMENT_LABEL, SAMPLE_TEXT, buildReport, parseProgramText, type Goal, type Harder, type Movement, type Program, type Report } from "@shared/programCheck";
+import { GOALS, HARDER, MOVEMENTS, MOVEMENT_LABEL, SAMPLE_TEXT, buildReport, checkCount, parseProgramText, type Goal, type Harder, type Movement, type Program, type Report } from "@shared/programCheck";
 import { Navigation } from "./InformationPage";
 
 const SAMPLE = buildReport(parseProgramText(SAMPLE_TEXT), { goal: "strength", harder: "same" });
@@ -84,12 +84,13 @@ const GETS: { title: string; text: string; art: React.ReactNode }[] = [
   { title: "Planes of motion", text: "Forward and back, side to side, and rotation. Most gym lifts only go forward and back. That includes the bench press.", art: <PlanesArt sets={S.planes.sets} /> },
   { title: "Progressive overload", text: "Whether your program gets harder over time. If it does not, you get the next four weeks for your own lifts.", art: <OverloadArt status="missing" /> },
   { title: "Volume and percentages", text: "Your weekly sets for each movement, and how much of it is heavy, medium or light.", art: <VolumeArt v={S.volume} /> },
+  { title: "Ground to standing and carries", text: "Whether you train getting off the floor and walking with a load. Most gym programs have neither.", art: <GroundArt getUps={S.ground!.getUps} carries={S.ground!.carries} /> },
 ];
 
 function Landing({ onToken }: { onToken: (t: string) => void }) {
   return (
     <>
-      <WordHero {...PAGE_WORDS["/program-check"]} def="Find out what your training program is missing." lede="Send me one week of training. You get a free report on four things.">
+      <WordHero {...PAGE_WORDS["/program-check"]} def="Find out what your training program is missing." lede="Send me one week of training. You get a free report on five things.">
         <div id="start" className="w-full flex justify-center scroll-mt-24"><SignupForm onToken={onToken} /></div>
       </WordHero>
 
@@ -98,7 +99,7 @@ function Landing({ onToken }: { onToken: (t: string) => void }) {
         <p className="ml-lede mt-3 max-w-2xl">These drawings come from a common three day program: push, pull, legs. Yours will show your own numbers.</p>
         <div className="grid md:grid-cols-2 gap-4 mt-8">
           {GETS.map((g, i) => (
-            <article key={g.title} className="bg-oat rounded-xl p-5 sm:p-8 flex flex-col">
+            <article key={g.title} className={`bg-oat rounded-xl p-5 sm:p-8 flex flex-col ${i === 4 ? "md:col-span-2" : ""}`}>
               <h3 className="font-heading font-bold text-[24px] leading-[1.15] tracking-[-0.02em]">{i + 1}. {g.title}</h3>
               <p className="text-base leading-[1.5] text-body mt-2 mb-6">{g.text}</p>
               <div className="mt-auto w-full max-w-[440px] mx-auto">{g.art}</div>
@@ -121,7 +122,7 @@ function Landing({ onToken }: { onToken: (t: string) => void }) {
         <div className="bg-oat rounded-xl p-6 sm:p-8">
           <h2 className="ml-h3">Who checks it</h2>
           <p className="ml-lede mt-3">
-            I'm Marin Lazic, National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team. I chose these four checks. The site reads your program and marks it against them.
+            I'm Marin Lazic, National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team. I chose these five checks. The site reads your program and marks it against them.
           </p>
           <p className="ml-lede mt-3">No written program? Write down what you did last week. That works too.</p>
           <a href="#start" className="ml-btn ml-btn-dark mt-6">Check my program</a>
@@ -263,7 +264,7 @@ function ReportPage({ report, name, token, wanted, note, onAgain }: { report: Re
           <p className="ml-meta mb-3">{name ? `${name}, your program report` : "Your program report"}</p>
           <h1 className="bo-title">{report.headline}</h1>
         </div>
-        <p className="font-heading font-bold text-[84px] sm:text-[120px] leading-[.8] tracking-[-0.05em]">{report.passed}<span className="text-[.32em] text-mute tracking-[-0.02em]"> of 4 good</span></p>
+        <p className="font-heading font-bold text-[84px] sm:text-[120px] leading-[.8] tracking-[-0.05em]">{report.passed}<span className="text-[.32em] text-mute tracking-[-0.02em]"> of {checkCount(report)} good</span></p>
       </div>
       <p className="ml-small mb-6">{note}</p>
       <ProgramReportView report={report} />

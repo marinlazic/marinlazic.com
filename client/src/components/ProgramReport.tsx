@@ -1,7 +1,7 @@
-// The report from the program check: four results, each with a drawing made
+// The report from the program check: five results, each with a drawing made
 // from the person's own numbers, what was found and what to do. Used on
 // /program-check, on the saved report page and as the sample on the landing page.
-import { CHECK_TITLE, GOALS, MOVEMENT_LABEL, PLANES, PLANE_LABEL, PLANE_SETS, STATUS_LABEL, type CheckId, type Plane, type Report, type Status } from "@shared/programCheck";
+import { CHECK_TITLE, GOALS, MOVEMENT_LABEL, PLANES, PLANE_LABEL, PLANE_SETS, GROUND_SETS, STATUS_LABEL, checkCount, type CheckId, type Plane, type Report, type Status } from "@shared/programCheck";
 
 const INK = "#141413";
 const SIGNAL = "#FF5A36";
@@ -131,6 +131,51 @@ export function VolumeArt({ v }: { v: Report["checks"]["volume"] }) {
   );
 }
 
+/** Lying, half kneeling, standing: and a person walking with a weight in each hand. */
+export function GroundArt({ getUps, carries }: { getUps: number; carries: number }) {
+  const panels = [
+    { name: "Ground to standing", plain: "Floor to feet", n: getUps },
+    { name: "Loaded carries", plain: "Walk with weight", n: carries },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+      {panels.map((p, i) => {
+        const ok = p.n >= GROUND_SETS;
+        const head = ok ? BUTTER : "none";
+        const c = ok ? INK : SIGNAL;
+        return (
+          <div key={p.name} className={`rounded-lg px-1 py-4 text-center ${ok ? "bg-ivory" : "border-2 border-dashed border-signal"}`}>
+            <svg viewBox="0 0 180 116" className="block h-24 w-full mx-auto" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+              {i === 0 ? (
+                <>
+                  <circle cx={16} cy={94} r={8} fill={head} stroke={INK} strokeWidth={3} />
+                  <path d="M25 96 H44 L54 84 L62 100" stroke={INK} strokeWidth={5} />
+                  <circle cx={94} cy={46} r={8} fill={head} stroke={INK} strokeWidth={3} />
+                  <path d="M94 55 V78 L110 80 V101 M94 78 L88 100 H76 M94 62 L106 72" stroke={INK} strokeWidth={5} />
+                  <circle cx={156} cy={18} r={8} fill={head} stroke={INK} strokeWidth={3} />
+                  <path d="M156 27 V62 M156 62 L148 101 M156 62 L165 101 M156 36 L145 54 M156 36 L167 54" stroke={INK} strokeWidth={5} />
+                  <path d="M40 66 L68 34 M68 34 l-12 3 M68 34 l-2 12" stroke={c} strokeWidth={4} strokeDasharray={ok ? undefined : "6 6"} />
+                </>
+              ) : (
+                <>
+                  <circle cx={82} cy={16} r={9} fill={head} stroke={INK} strokeWidth={3} />
+                  <path d="M82 25 V60 M82 60 L66 101 M82 60 L98 80 L100 101 M82 34 L62 62 M82 34 L102 62" stroke={INK} strokeWidth={5} />
+                  <rect x={50} y={62} width={22} height={18} rx={4} fill={head} stroke={INK} strokeWidth={3} />
+                  <rect x={92} y={62} width={22} height={18} rx={4} fill={ok ? BUTTER : "#F0EEE6"} stroke={INK} strokeWidth={3} />
+                  <path d="M126 40 H164 M164 40 l-10 -8 M164 40 l-10 8" stroke={c} strokeWidth={4} strokeDasharray={ok ? undefined : "6 6"} />
+                </>
+              )}
+            </svg>
+            <p className="font-heading font-bold text-3xl leading-none text-ink mt-3">{p.n}</p>
+            <p className="text-[13px] font-medium text-ink mt-1">{p.name}</p>
+            <p className="text-[13px] text-mute leading-tight">{p.plain}</p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function StatusTag({ s }: { s: Status }) {
   const c = { good: "bg-[#CCDED5] text-ink", fix: "bg-ink text-ivory", missing: "bg-[#FF5A36] text-ink" }[s];
   return <span className={`rounded-md px-2.5 py-1 text-[13px] font-medium whitespace-nowrap ${c}`}>{STATUS_LABEL[s]}</span>;
@@ -158,7 +203,7 @@ function Check({ id, n, c, art, children }: { id: CheckId; n: number; c: { statu
 }
 
 export function ProgramReportView({ report }: { report: Report }) {
-  const { balance, planes, overload, volume } = report.checks;
+  const { balance, planes, overload, volume, ground } = report.checks;
   return (
     <div className="grid gap-4">
       <Check
@@ -215,13 +260,18 @@ export function ProgramReportView({ report }: { report: Report }) {
           {volume.estimated ? " Percentages are of your one rep max. Where your program gives none, I work them out from your reps, so they are a guide." : " Percentages are of your one rep max."}
         </p>
       </Check>
+      {ground && (
+        <Check id="ground" n={5} c={ground} art={<GroundArt getUps={ground.getUps} carries={ground.carries} />}>
+          <p className="text-[15px] text-mute mt-2">Sets a week. Getting off the floor and carrying things are what you do outside the gym.</p>
+        </Check>
+      )}
     </div>
   );
 }
 
 /** The offer under the report. Someone with a good program is told to stay on it. */
 export function RewriteOffer({ report, asked, busy, onWant }: { report: Report; asked: boolean; busy?: boolean; onWant: () => void }) {
-  const few = report.passed >= 3;
+  const few = report.passed >= checkCount(report) - 1;
   return (
     <section className="rounded-xl p-6 sm:p-10 grid lg:grid-cols-[7fr_5fr] gap-6 lg:gap-12 items-center text-ink" style={{ background: SKY }}>
       <div>

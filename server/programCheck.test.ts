@@ -4,7 +4,7 @@ import { ENV } from "./_core/env";
 import { programReportHtml } from "./email";
 import { KIT_PROGRAM_SEQUENCE_ID, flushKit, kitOnProgramReport } from "./kit";
 import { readProgram } from "./programRead";
-import { SAMPLE_TEXT, buildReport, cleanText, movementOf, normalizeProgram, parseProgramText, pctOf, planeOf, readableProgram, repsNumber } from "../shared/programCheck";
+import { SAMPLE_TEXT, buildReport, cleanText, isCarry, isGround, movementOf, normalizeProgram, parseProgramText, pctOf, planeOf, readableProgram, repsNumber } from "../shared/programCheck";
 
 const plane = (name: string) => planeOf({ name, movement: movementOf(name) });
 const run = (t: string, goal: any = "strength", harder: any = "same") => buildReport(parseProgramText(t), { goal, harder });
@@ -39,7 +39,7 @@ describe("reps and percentages", () => {
   });
 });
 
-describe("the four checks", () => {
+describe("the five checks", () => {
   it("push, pull, legs: push heavy, one plane short, nothing written, volume low", () => {
     const r = run(SAMPLE_TEXT);
     expect(r.checks.balance).toMatchObject({ push: 11, pull: 6, status: "fix" });
@@ -70,12 +70,13 @@ describe("the four checks", () => {
     expect(run("Monday\nBack squat 4x5\nBench press 4x5", "strength", "plan").checks.overload.status).toBe("fix");
   });
 
-  it("a full program passes all four", () => {
+  it("a full program passes all five", () => {
     const r = run(`Monday
 Back squat 4x5
 Bench press 4x5
 Chest supported row 4x6
 Pallof press 3x10
+Turkish get up 3x2
 Lateral lunge 3x8
 Wednesday
 Trap bar deadlift 4x5
@@ -89,9 +90,10 @@ Dumbbell row 3x10
 Push up 3x12
 Cable chop 3x10
 Reverse lunge 3x8
+Farmer carry 3x40m
 Add 2.5 kg every week`);
-    expect(Object.values(r.checks).map(c => c.status)).toEqual(["good", "good", "good", "good"]);
-    expect(r.passed).toBe(4);
+    expect(Object.values(r.checks).map(c => c.status)).toEqual(["good", "good", "good", "good", "good"]);
+    expect(r.passed).toBe(5);
     expect(r.topGap).toBeNull();
   });
 
@@ -100,6 +102,31 @@ Add 2.5 kg every week`);
     expect(r.checks.balance.status).toBe("missing");
     expect(r.checks.planes.status).toBe("missing");
     expect(r.checks.overload.plan).toEqual([]);
+  });
+});
+
+describe("ground to standing and carries", () => {
+  it("knows which exercises count", () => {
+    for (const n of ["Turkish get up", "TGU", "KB get-up", "Burpees", "Man makers", "Kneeling to standing"]) expect(isGround(n), n).toBe(true);
+    for (const n of ["Sit up", "Deadlift", "Push up", "Step up", "Box jump"]) expect(isGround(n), n).toBe(false);
+    for (const n of ["Farmer's walk", "Farmers carry", "Suitcase carry", "Sandbag carry", "Yoke walk", "Rucking 5 km"]) expect(isCarry(n), n).toBe(true);
+    for (const n of ["Suitcase deadlift", "Farmer hold", "Walking lunge", "Easy walk", "Dead bug"]) expect(isCarry(n), n).toBe(false);
+    expect(movementOf("Kettlebell get up")).toBe("core");
+    expect(movementOf("Yoke walk")).toBe("core");
+    expect(movementOf("Rucking")).toBe("cardio");
+  });
+  it("says what is missing and how much to add", () => {
+    expect(run(SAMPLE_TEXT).checks.ground).toMatchObject({ getUps: 0, carries: 0, status: "missing" });
+    const r = run("Monday\nBack squat 4x5\nFarmer carry 4x40m\nTurkish get up 2x3").checks.ground!;
+    expect(r).toMatchObject({ getUps: 2, carries: 4, status: "fix", fix: "Add 1 set of Turkish get ups a week, 2 or 3 each side." });
+    expect(r.finding).toBe("You have only 2 sets of ground to standing work. You have 4 sets of loaded carries.");
+  });
+  it("still shows a report saved with four checks", () => {
+    const old = run(SAMPLE_TEXT);
+    delete old.checks.ground;
+    const html = programReportHtml({ report: old, reportUrl: "x" });
+    expect(html).toContain("0 of 4");
+    expect(html).not.toContain("Ground to standing");
   });
 });
 
@@ -155,7 +182,7 @@ describe("Kit follow up", () => {
       if (u.includes("/custom_fields")) return Response.json({ custom_fields: [] });
       return Response.json({ subscriber: { id: 7 }, tag: { id: 1 } });
     }));
-    kitOnProgramReport("sam@example.com", "Sam", { score: "2 of 4", topGap: "progressive overload", topFix: "Write it down." });
+    kitOnProgramReport("sam@example.com", "Sam", { score: "2 of 5", topGap: "progressive overload", topFix: "Write it down." });
     await flushKit();
     return calls;
   };
@@ -166,9 +193,9 @@ describe("Kit follow up", () => {
 });
 
 describe("report email", () => {
-  it("shows the four results, asks a question, and gives no price and no call", () => {
+  it("shows the five results, asks a question, and gives no price and no call", () => {
     const html = programReportHtml({ name: "Sam <b>", report: run(SAMPLE_TEXT), reportUrl: "https://marinlazic.com/program-check/x" });
-    for (const t of ["Push and pull", "Planes of motion", "Progressive overload", "Volume and percentages", "Reply and tell me"]) expect(html).toContain(t);
+    for (const t of ["Push and pull", "Planes of motion", "Progressive overload", "Volume and percentages", "Ground to standing and carries", "0 of 5", "Reply and tell me"]) expect(html).toContain(t);
     expect(html).not.toMatch(/<b>|249|\bcall\b|—/i);
   });
 });

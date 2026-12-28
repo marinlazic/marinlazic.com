@@ -156,7 +156,7 @@ export const OG_PAGES: Record<string, OgPage> = {
     say: "/ɡæp/",
     kind: "noun",
     def: "What is your program missing?",
-    sub: "Send one week of training. Get a free report on four things.",
+    sub: "Send one week of training. Get a free report on five things.",
     art: "images/site/program-check.svg",
   },
   "/waitlist": {

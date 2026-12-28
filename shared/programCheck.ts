@@ -1,8 +1,8 @@
 /**
  * The program check (/program-check): the rules that turn one week of training
- * into a report on four things. Marin asked for these four on 28 Dec 2026:
- * push and pull balance, planes of motion, progressive overload, and volume
- * and percentages.
+ * into a report on five things. Marin asked for these on 28 Dec 2026: push and
+ * pull balance, planes of motion, progressive overload, volume and percentages,
+ * and, added later the same day, ground to standing and loaded carries.
  *
  * Everything here is plain code with no AI in it, so the same program always
  * gets the same report. AI is only used to read the file (server/programRead.ts).
@@ -63,7 +63,7 @@ export type Answers = { goal: Goal; harder: Harder };
 // ─── What each exercise is ──────────────────────────────────────────────────
 
 const RULES: [Movement, RegExp][] = [
-  ["core", /plank|dead ?bug|pallof|crunch|sit.?up|\babs?\b|carry|carries|farmer|hollow|bird ?dog|leg raise|knee raise|russian twist|roll ?out|\bchops?\b|mountain climb|side bend|windmill|turkish|torso rotation|landmine (rotation|twist)|copenhagen/],
+  ["core", /plank|dead ?bug|pallof|crunch|sit.?up|\babs?\b|carry|carries|farmer|hollow|bird ?dog|leg raise|knee raise|russian twist|roll ?out|\bchops?\b|mountain climb|side bend|windmill|turkish|\bget.?ups?\b|(waiter|rack|yoke|overhead|suitcase) walk|torso rotation|landmine (rotation|twist)|copenhagen/],
   ["power", /jump|\bhops?\b|\bbounds?\b|bounding|slam|\bcleans?\b|snatch|jerk|throw|scoop toss|plyo|kettlebell swing|\bkb swing|\bswings?\b/],
   ["single", /split squat|lunge|step.?up|step.?down|single.?leg|one.?leg|pistol|bulgarian|rear foot|skater squat|cossack/],
   ["extra", /calf|calves|tricep|bicep|skull|forearm|push ?down|hammer curl|preacher|lateral raise|side raise|front raise|shrug|external rotation|internal rotation|adduct|abduct|clam|(monster|band) walk/],
@@ -72,7 +72,7 @@ const RULES: [Movement, RegExp][] = [
   ["extra", /curl/],
   ["pull", /\brows?\b|pull|chin.?up|\bchins\b|\blats?\b|rear delt/],
   ["push", /bench|press|push.?up|\bdips?\b|\bfly\b|flye|\bflies\b|\bpec\b|\bohp\b/],
-  ["cardio", /\brun|jog|bike|cycl|\brower\b|rowing|\berg\b|swim|walk|interval|cardio|zone ?2|\bspin|treadmill|elliptical|burpee|sprint|\bski/],
+  ["cardio", /\brun|jog|bike|cycl|\brower\b|rowing|\berg\b|swim|walk|interval|cardio|zone ?2|\bruck|\bspin|treadmill|elliptical|burpee|sprint|\bski/],
 ];
 
 /** Gym shorthand written out: "lat raise" is a lateral raise, "lat pulldown" is the muscle. */
@@ -94,7 +94,7 @@ export function movementOf(name: string): Movement {
 }
 
 const FRONTAL = /lateral|side (lunge|plank|raise|bend|step)|suitcase|copenhagen|skater|cossack|curtsy|adduct|abduct|clam|(monster|band) walk/;
-const TRANSVERSE = /rotation|rotate|twist|pallof|\bchops?\b|windmill|turkish|bird ?dog|renegade|scoop toss/;
+const TRANSVERSE = /rotation|rotate|twist|pallof|\bchops?\b|windmill|turkish|\bget.?ups?\b|bird ?dog|renegade|scoop toss/;
 
 /**
  * The plane an exercise trains. Marin's rule: the bench press and other presses
@@ -107,6 +107,14 @@ export function planeOf(e: Pick<Exercise, "name" | "movement">): Plane | null {
   if (FRONTAL.test(s)) return "frontal";
   return "sagittal";
 }
+
+/** Getting off the floor to standing: get ups, burpees and anything that says so. */
+const GROUND = /turkish|\btgu\b|\bget.?ups?\b|burpee|man.?maker|devil.?s? press|(ground|floor|lying|kneel(ing)?) to stand/;
+/** Walking with a load. A suitcase deadlift or a farmer hold does not travel. */
+const CARRY = /carry|carries|farmer|suitcase|(waiter|rack|yoke|overhead) walk|\bruck/;
+const NOT_CARRY = /deadlift|squat|lunge|\bholds?\b|\brows?\b|step.?up/;
+export const isGround = (name: string) => GROUND.test(plain(name));
+export const isCarry = (name: string) => CARRY.test(plain(name)) && !NOT_CARRY.test(plain(name));
 
 const VERTICAL_PUSH = /overhead|shoulder press|military|\bohp\b|arnold|landmine press|push press|handstand|\bpike\b|strict press/;
 const VERTICAL_PULL = /pull.?up|chin.?up|\bchins\b|pull.?down|\blats?\b/;
@@ -148,17 +156,20 @@ export const TARGET_SETS: Record<Goal, Partial<Record<Movement, number>>> = {
 export const HEAVY_SETS: Record<Goal, number> = { strength: 8, muscle: 0, sport: 4, health: 2 };
 /** Fewer than this many sets a week in a plane counts as a gap. */
 export const PLANE_SETS = 4;
+/** Sets a week of ground to standing work, and of loaded carries. */
+export const GROUND_SETS = 3;
 
 // ─── The report ─────────────────────────────────────────────────────────────
 
 export type Status = "good" | "fix" | "missing";
 export const STATUS_LABEL: Record<Status, string> = { good: "Good", fix: "Needs work", missing: "Missing" };
-export type CheckId = "balance" | "planes" | "overload" | "volume";
+export type CheckId = "balance" | "planes" | "overload" | "volume" | "ground";
 export const CHECK_TITLE: Record<CheckId, string> = {
   balance: "Push and pull",
   planes: "Planes of motion",
   overload: "Progressive overload",
   volume: "Volume and percentages",
+  ground: "Ground to standing and carries",
 };
 
 type Base = { status: Status; finding: string; fix: string };
@@ -177,6 +188,8 @@ export type Report = {
       heavyTarget: number;
       estimated: boolean;
     };
+    /** Missing from reports saved before this check was added. */
+    ground?: Base & { getUps: number; carries: number };
   };
   /** The first thing to fix, in words that follow "Start with". Null when all is good. */
   topGap: string | null;
@@ -363,24 +376,62 @@ function volume(items: Exercise[], a: Answers): Report["checks"]["volume"] {
   };
 }
 
+function ground(items: Exercise[]): NonNullable<Report["checks"]["ground"]> {
+  const sum = (f: (name: string) => boolean) => items.filter(e => f(e.name)).reduce((n, e) => n + e.sets, 0);
+  const getUps = sum(isGround);
+  const carries = sum(isCarry);
+  const lowG = getUps < GROUND_SETS;
+  const lowC = carries < GROUND_SETS;
+  const base = { getUps, carries };
+  const fix = [
+    lowG && `Add ${sets(GROUND_SETS - getUps)} of Turkish get ups a week, 2 or 3 each side.`,
+    lowC && `Add ${sets(GROUND_SETS - carries)} of farmer or suitcase carries a week, 30 to 40 metres.`,
+  ].filter(Boolean).join(" ");
+  if (!lowG && !lowC)
+    return { ...base, status: "good", finding: `You get off the floor and you carry load: ${sets(getUps)} and ${carries}.`, fix: "Keep both in when you change exercises. Go heavier when the last set is easy." };
+  if (!getUps && !carries)
+    return { ...base, status: "missing", finding: "Nothing takes you from the floor to standing, and you never walk with a load.", fix };
+  const part = (n: number, none: string, some: string) => (n ? `You have only ${sets(n)} of ${some}.` : none);
+  return {
+    ...base,
+    status: "fix",
+    finding: [
+      lowG ? part(getUps, "Nothing takes you from the floor to standing.", "ground to standing work") : `You have ${sets(getUps)} of ground to standing work.`,
+      lowC ? part(carries, "You never walk with a load.", "loaded carries") : `You have ${sets(carries)} of loaded carries.`,
+    ].join(" "),
+    fix,
+  };
+}
+
 const GAP_WORDS: Record<CheckId, string> = {
   balance: "your push and pull balance",
   planes: "your planes of motion",
   overload: "progressive overload",
   volume: "your volume and percentages",
+  ground: "ground to standing and carries",
 };
+
+/** How many checks a report has. Reports saved before the fifth check have four. */
+export const checkCount = (r: Report) => Object.keys(r.checks).length;
 
 export function buildReport(program: Program, a: Answers): Report {
   const items = program.days.flatMap(d => d.items);
-  const checks = { balance: balance(items), planes: planes(items), overload: overload(items, program, a), volume: volume(items, a) };
-  const ids: CheckId[] = ["overload", "balance", "volume", "planes"];
+  const checks = { balance: balance(items), planes: planes(items), overload: overload(items, program, a), volume: volume(items, a), ground: ground(items) };
+  const ids: CheckId[] = ["overload", "balance", "volume", "planes", "ground"];
   const top = ids.find(i => checks[i].status === "missing") ?? ids.find(i => checks[i].status === "fix") ?? null;
   const passed = ids.filter(i => checks[i].status === "good").length;
+  const COUNT = ["", "One", "Two", "Three"];
   return {
     goal: a.goal,
     passed,
     headline:
-      passed === 4 ? "Nothing missing. Keep going." : passed === 3 ? "Good program. One thing to fix." : passed === 0 ? "You train. The program needs work." : `${passed === 2 ? "Two things are" : "One thing is"} good. ${passed === 2 ? "Two need" : "Three need"} work.`,
+      passed === ids.length
+        ? "Nothing missing. Keep going."
+        : passed === ids.length - 1
+          ? "Good program. One thing to fix."
+          : passed === 0
+            ? "You train. The program needs work."
+            : `${COUNT[passed]} ${passed === 1 ? "thing is" : "things are"} good. ${COUNT[ids.length - passed] ?? "Four"} need work.`,
     checks,
     topCheck: top,
     topGap: top && GAP_WORDS[top],
