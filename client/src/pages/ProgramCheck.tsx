@@ -5,9 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "wouter";
 import { AlertCircle, FileUp, Loader2 } from "lucide-react";
 import { ConsentNote } from "@/components/ConsentNote";
-import { BalanceArt, GroundArt, OverloadArt, PlanesArt, ProgramReportView, ReportSummary, RewriteOffer, VolumeArt } from "@/components/ProgramReport";
+import { BalanceArt, GroundArt, OverloadArt, PlanesArt, PlayInView, ProgramReportView, ReportReel, ReportSummary, RewriteOffer, VolumeArt } from "@/components/ProgramReport";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
 import { getSessionId } from "@/hooks/useAnalytics";
 import { getAttribution } from "@/lib/attribution";
 import { ACCEPT, FileProblem, readProgramFile, type ProgramSource } from "@/lib/readProgramFile";
@@ -90,9 +89,14 @@ const GETS: { title: string; text: string; art: React.ReactNode }[] = [
 function Landing({ onToken }: { onToken: (t: string) => void }) {
   return (
     <>
-      <WordHero {...PAGE_WORDS["/program-check"]} def="Find out what your training program is missing." lede="Send me one week of training. You get a free report on push and pull, planes of motion, progressive overload, volume, and ground to standing and loaded carries.">
-        <div id="start" className="w-full flex justify-center scroll-mt-24"><SignupForm onToken={onToken} /></div>
-      </WordHero>
+      <section className="grid lg:grid-cols-2 gap-x-14 gap-y-5 items-center lg:py-6">
+        <h1 className="bo-title lg:self-end">What is your program missing?</h1>
+        <div className="lg:row-span-2"><ReportReel report={SAMPLE} /></div>
+        <div className="lg:self-start">
+          <p className="ml-lede mb-5 max-w-xl">Send me one week of training. I check it for five things, including ground to standing and loaded carries. The report is free.</p>
+          <div id="start" className="scroll-mt-24"><SignupForm onToken={onToken} /></div>
+        </div>
+      </section>
 
       <section className="mt-16 sm:mt-24" aria-labelledby="gets">
         <h2 id="gets" className="ml-h2 max-w-2xl">What you get back</h2>
@@ -102,7 +106,7 @@ function Landing({ onToken }: { onToken: (t: string) => void }) {
             <article key={g.title} className={`bg-oat rounded-xl p-5 sm:p-8 flex flex-col ${i === 4 ? "md:col-span-2" : ""}`}>
               <h3 className="font-heading font-bold text-[24px] leading-[1.15] tracking-[-0.02em]">{i + 1}. {g.title}</h3>
               <p className="text-base leading-[1.5] text-body mt-2 mb-6">{g.text}</p>
-              <div className="mt-auto w-full max-w-[440px] mx-auto">{g.art}</div>
+              <div className="mt-auto w-full max-w-[440px] mx-auto"><PlayInView>{g.art}</PlayInView></div>
             </article>
           ))}
         </div>

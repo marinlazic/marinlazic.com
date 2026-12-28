@@ -1,12 +1,39 @@
 // The report from the program check: five results, each with a drawing made
 // from the person's own numbers, what was found and what to do. Used on
 // /program-check, on the saved report page and as the sample on the landing page.
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CHECK_TITLE, GOALS, MOVEMENT_LABEL, PLANES, PLANE_LABEL, PLANE_SETS, GROUND_SETS, STATUS_LABEL, checkCount, type CheckId, type Plane, type Report, type Status } from "@shared/programCheck";
 
 const INK = "#141413";
 const SIGNAL = "#FF5A36";
 const BUTTER = "#F6DC98";
 const SKY = "#8FB3E2";
+
+/** Sets the order the parts of a drawing appear in. The motion is in index.css under "Program check drawings". */
+const step = (i: number) => ({ "--i": i }) as CSSProperties;
+
+/** Plays a drawing once, when it comes into view. With no JavaScript it is simply there. */
+export function PlayInView({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState<"" | "pc-wait" | "pc-play">("");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    // Only hide what the person cannot see yet, so nothing on screen flashes.
+    if (el.getBoundingClientRect().top > window.innerHeight * 0.8) setState("pc-wait");
+    const seen = new IntersectionObserver(
+      entries => {
+        if (!entries.some(e => e.isIntersecting)) return;
+        setState("pc-play");
+        seen.disconnect();
+      },
+      { threshold: 0.35 }
+    );
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+  return <div ref={ref} className={state}>{children}</div>;
+}
 
 /** A barbell with one plate for every 2 sets. The heavier side drops. */
 export function BalanceArt({ push, pull }: { push: number; pull: number }) {
@@ -18,13 +45,13 @@ export function BalanceArt({ push, pull }: { push: number; pull: number }) {
     ) : (
       Array.from({ length: plates(n) }, (_, i) => {
         const h = 96 - Math.max(0, i - 3) * 12;
-        return <rect key={i} x={dir < 0 ? 122 - (i + 1) * 13 : 278 + i * 13} y={110 - h / 2} width={10} height={h} rx={3} fill={fill} stroke={INK} strokeWidth={2} />;
+        return <rect key={i} className="pc-pop" style={step(i)} x={dir < 0 ? 122 - (i + 1) * 13 : 278 + i * 13} y={110 - h / 2} width={10} height={h} rx={3} fill={fill} stroke={INK} strokeWidth={2} />;
       })
     );
   return (
     <svg viewBox="0 0 400 220" className="block w-full h-auto" role="img" aria-label={`Push ${push} sets, pull ${pull} sets`}>
       <path d="M200 116 L176 206 H224 Z" fill={INK} />
-      <g style={{ transform: `rotate(${tilt}deg)`, transformOrigin: "200px 110px" }}>
+      <g className="pc-tilt" style={{ transform: `rotate(${tilt}deg)`, transformOrigin: "200px 110px" }}>
         <rect x={8} y={106} width={384} height={8} rx={4} fill={INK} />
         <rect x={122} y={96} width={8} height={28} rx={2} fill={INK} />
         <rect x={270} y={96} width={8} height={28} rx={2} fill={INK} />
@@ -48,7 +75,7 @@ function PlaneFigure({ plane, on }: { plane: Plane; on: boolean }) {
     <svg viewBox="0 0 120 116" className="block h-24 mx-auto" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
       <circle cx={60} cy={18} r={9} fill={on ? BUTTER : "none"} stroke={INK} strokeWidth={3} />
       <path d={side ? "M60 27 V60 M60 60 L50 92 M60 60 L72 90 M60 36 L74 52 M60 36 L48 52" : "M60 27 V60 M60 60 L49 92 M60 60 L71 92 M60 36 L44 52 M60 36 L76 52"} stroke={INK} strokeWidth={5} />
-      <path d={arrow} stroke={c} strokeWidth={4} strokeDasharray={on ? undefined : "6 6"} />
+      <path className={on ? "pc-nudge" : "pc-march"} d={arrow} stroke={c} strokeWidth={4} strokeDasharray={on ? undefined : "6 6"} />
     </svg>
   );
 }
@@ -56,10 +83,10 @@ function PlaneFigure({ plane, on }: { plane: Plane; on: boolean }) {
 export function PlanesArt({ sets }: { sets: Record<Plane, number> }) {
   return (
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
-      {PLANES.map(p => {
+      {PLANES.map((p, i) => {
         const ok = sets[p] >= PLANE_SETS;
         return (
-          <div key={p} className={`rounded-lg px-1 py-4 text-center ${ok ? "bg-ivory" : "border-2 border-dashed border-signal"}`}>
+          <div key={p} style={step(i * 4)} className={`pc-pop rounded-lg px-1 py-4 text-center ${ok ? "bg-ivory" : "border-2 border-dashed border-signal"}`}>
             <PlaneFigure plane={p} on={ok} />
             <p className="font-heading font-bold text-3xl leading-none text-ink mt-3">{sets[p]}</p>
             <p className="text-[13px] font-medium text-ink mt-1">{PLANE_LABEL[p].name}</p>
@@ -80,7 +107,7 @@ export function OverloadArt({ status }: { status: Status }) {
         <g key={w}>
           {Array.from({ length: 3 + w }, (_, i) => {
             const real = up || i < 3;
-            return <rect key={i} x={16 + w * 96} y={146 - i * 25} width={80} height={20} rx={4} fill={real ? BUTTER : "none"} stroke={real ? INK : SIGNAL} strokeWidth={2.5} strokeDasharray={real ? undefined : "8 6"} />;
+            return <rect key={i} className="pc-pop" style={step(w * 4 + i)} x={16 + w * 96} y={146 - i * 25} width={80} height={20} rx={4} fill={real ? BUTTER : "none"} stroke={real ? INK : SIGNAL} strokeWidth={2.5} strokeDasharray={real ? undefined : "8 6"} />;
           })}
           <text x={56 + w * 96} y={190} textAnchor="middle" fontSize={15} fill={INK} fontFamily="Inter, sans-serif">Week {w + 1}</text>
         </g>
@@ -89,7 +116,7 @@ export function OverloadArt({ status }: { status: Status }) {
   );
 }
 
-export function VolumeArt({ v }: { v: Report["checks"]["volume"] }) {
+export function VolumeArt({ v, barsOnly }: { v: Report["checks"]["volume"]; barsOnly?: boolean }) {
   const total = v.zones.heavy + v.zones.medium + v.zones.light;
   const zones = [
     { k: "Heavy", d: "80% and up", n: v.zones.heavy, c: INK },
@@ -99,19 +126,19 @@ export function VolumeArt({ v }: { v: Report["checks"]["volume"] }) {
   return (
     <div>
       <div className="grid gap-2">
-        {v.rows.map(r => (
+        {v.rows.map((r, row) => (
           <div key={r.movement} className="grid grid-cols-[7.2rem_1fr_3.6rem] items-center gap-2 text-sm">
             <span className="font-medium text-ink">{MOVEMENT_LABEL[r.movement]}</span>
             <span className="flex gap-[3px] h-6" aria-hidden="true">
               {Array.from({ length: Math.min(16, Math.max(r.sets, r.target)) }, (_, i) => (
-                <i key={i} className={`flex-1 max-w-3 rounded-[3px] ${i < r.sets ? "bg-[#F6DC98] border-[1.5px] border-ink" : "border-[1.5px] border-dashed border-signal"}`} />
+                <i key={i} style={step(row * 2 + i)} className={`pc-pop flex-1 max-w-3 rounded-[3px] ${i < r.sets ? "bg-[#F6DC98] border-[1.5px] border-ink" : "border-[1.5px] border-dashed border-signal"}`} />
               ))}
             </span>
             <span className="text-right text-mute"><b className="text-ink">{r.sets}</b>{r.sets < r.target ? ` of ${r.target}` : ""}</span>
           </div>
         ))}
       </div>
-      {total > 0 && (
+      {total > 0 && !barsOnly && (
         <div className="mt-6">
           <div className="flex h-9 rounded-md overflow-hidden border-2 border-ink" role="img" aria-label={zones.map(z => `${z.k} ${z.n} sets`).join(", ")}>
             {zones.map(z => z.n > 0 && <i key={z.k} style={{ width: `${(z.n / total) * 100}%`, background: z.c }} />)}
@@ -148,21 +175,29 @@ export function GroundArt({ getUps, carries }: { getUps: number; carries: number
             <svg viewBox="0 0 180 116" className="block h-24 w-full mx-auto" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
               {i === 0 ? (
                 <>
-                  <circle cx={16} cy={94} r={8} fill={head} stroke={INK} strokeWidth={3} />
-                  <path d="M25 96 H44 L54 84 L62 100" stroke={INK} strokeWidth={5} />
-                  <circle cx={94} cy={46} r={8} fill={head} stroke={INK} strokeWidth={3} />
-                  <path d="M94 55 V78 L110 80 V101 M94 78 L88 100 H76 M94 62 L106 72" stroke={INK} strokeWidth={5} />
-                  <circle cx={156} cy={18} r={8} fill={head} stroke={INK} strokeWidth={3} />
-                  <path d="M156 27 V62 M156 62 L148 101 M156 62 L165 101 M156 36 L145 54 M156 36 L167 54" stroke={INK} strokeWidth={5} />
-                  <path d="M40 66 L68 34 M68 34 l-12 3 M68 34 l-2 12" stroke={c} strokeWidth={4} strokeDasharray={ok ? undefined : "6 6"} />
+                  <g className="pc-pop" style={step(2)}>
+                    <circle cx={16} cy={94} r={8} fill={head} stroke={INK} strokeWidth={3} />
+                    <path d="M25 96 H44 L54 84 L62 100" stroke={INK} strokeWidth={5} />
+                  </g>
+                  <g className="pc-pop" style={step(9)}>
+                    <circle cx={94} cy={46} r={8} fill={head} stroke={INK} strokeWidth={3} />
+                    <path d="M94 55 V78 L110 80 V101 M94 78 L88 100 H76 M94 62 L106 72" stroke={INK} strokeWidth={5} />
+                  </g>
+                  <g className="pc-pop" style={step(16)}>
+                    <circle cx={156} cy={18} r={8} fill={head} stroke={INK} strokeWidth={3} />
+                    <path d="M156 27 V62 M156 62 L148 101 M156 62 L165 101 M156 36 L145 54 M156 36 L167 54" stroke={INK} strokeWidth={5} />
+                  </g>
+                  <path className="pc-march" d="M40 66 L68 34 M68 34 l-12 3 M68 34 l-2 12" stroke={c} strokeWidth={4} strokeDasharray={ok ? undefined : "6 6"} />
                 </>
               ) : (
                 <>
+                  <g className="pc-walk">
                   <circle cx={82} cy={16} r={9} fill={head} stroke={INK} strokeWidth={3} />
                   <path d="M82 25 V60 M82 60 L66 101 M82 60 L98 80 L100 101 M82 34 L62 62 M82 34 L102 62" stroke={INK} strokeWidth={5} />
                   <rect x={50} y={62} width={22} height={18} rx={4} fill={head} stroke={INK} strokeWidth={3} />
                   <rect x={92} y={62} width={22} height={18} rx={4} fill={ok ? BUTTER : "#F0EEE6"} stroke={INK} strokeWidth={3} />
-                  <path d="M126 40 H164 M164 40 l-10 -8 M164 40 l-10 8" stroke={c} strokeWidth={4} strokeDasharray={ok ? undefined : "6 6"} />
+                  </g>
+                  <path className="pc-march" d="M126 40 H164 M164 40 l-10 -8 M164 40 l-10 8" stroke={c} strokeWidth={4} strokeDasharray={ok ? undefined : "6 6"} />
                 </>
               )}
             </svg>
@@ -184,7 +219,7 @@ function StatusTag({ s }: { s: Status }) {
 function Check({ id, n, c, art, children }: { id: CheckId; n: number; c: { status: Status; finding: string; fix: string }; art: React.ReactNode; children?: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-20 bg-oat rounded-xl p-5 sm:p-8 grid lg:grid-cols-2 gap-6 lg:gap-12 items-center" aria-labelledby={`check-${id}`}>
-      <div className="min-w-0 max-w-[460px] w-full mx-auto">{art}</div>
+      <div className="min-w-0 max-w-[460px] w-full mx-auto"><PlayInView>{art}</PlayInView></div>
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-3">
           <h2 id={`check-${id}`} className="font-heading font-bold text-[26px] sm:text-[32px] leading-[1.1] tracking-[-0.02em] text-ink">
@@ -312,5 +347,52 @@ export function RewriteOffer({ report, asked, busy, onWant }: { report: Report; 
         )}
       </div>
     </section>
+  );
+}
+
+const SCENE_MS = 3600;
+/** One line on a phone, so the panel keeps its height. */
+const SHORT: Partial<Record<CheckId, string>> = { volume: "Volume", ground: "Ground and carries" };
+
+/**
+ * The moving panel at the top of /program-check: one drawing after another from
+ * the sample report. Tapping a number shows that one and stops the rotation.
+ */
+export function ReportReel({ report }: { report: Report }) {
+  const c = report.checks;
+  const scenes: { id: CheckId; line: string; art: ReactNode }[] = [
+    { id: "balance", line: `${c.balance.push} push sets. ${c.balance.pull} pull sets.`, art: <BalanceArt push={c.balance.push} pull={c.balance.pull} /> },
+    { id: "planes", line: "Plenty forward and back. No rotation.", art: <PlanesArt sets={c.planes.sets} /> },
+    { id: "overload", line: "Same weight, same reps, every week.", art: <OverloadArt status={c.overload.status} /> },
+    { id: "volume", line: "Some movements never get trained.", art: <VolumeArt v={c.volume} barsOnly /> },
+    { id: "ground", line: "Never off the floor. Never carrying.", art: <GroundArt getUps={c.ground!.getUps} carries={c.ground!.carries} /> },
+  ];
+  const [at, setAt] = useState(0);
+  const [auto, setAuto] = useState(false);
+  useEffect(() => setAuto(!window.matchMedia("(prefers-reduced-motion: reduce)").matches), []);
+  useEffect(() => {
+    if (!auto) return;
+    const t = window.setInterval(() => setAt(i => (i + 1) % scenes.length), SCENE_MS);
+    return () => window.clearInterval(t);
+  }, [auto, scenes.length]);
+  const scene = scenes[at];
+  return (
+    <div className="bg-oat rounded-xl p-4 sm:p-7 text-left" role="group" aria-label="Sample report">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-heading font-bold text-[19px] sm:text-[24px] leading-tight tracking-[-0.02em]">{SHORT[scene.id] ?? CHECK_TITLE[scene.id]}</p>
+        <StatusTag s={c[scene.id]!.status} />
+      </div>
+      <div key={scene.id} className="pc-play h-[240px] sm:h-[280px] flex items-center">
+        <div className="w-full max-w-[400px] mx-auto">{scene.art}</div>
+      </div>
+      <p className="text-[15px] sm:text-base text-body">{scene.line}</p>
+      <div className="grid grid-cols-5 gap-1.5 mt-2">
+        {scenes.map((s, i) => (
+          <button key={s.id} type="button" aria-label={`Show ${CHECK_TITLE[s.id]}`} aria-pressed={i === at} onClick={() => { setAuto(false); setAt(i); }} className="h-11 flex items-center">
+            <span className={`block h-1.5 w-full rounded-full ${i === at ? "bg-ink" : "bg-[#C9C6BA]"}`} />
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

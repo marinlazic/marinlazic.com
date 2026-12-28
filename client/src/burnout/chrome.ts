@@ -47,4 +47,11 @@ footer.bo-chrome .wm{color:var(--iv)}
  .bo-chrome .fg2{grid-template-columns:1fr;gap:28px}
  .bo-chrome .flinks{grid-template-columns:1fr}
 }
+@media (max-width:385px){
+ header.bo-chrome .pg{padding:0 14px;gap:8px}
+ .bo-chrome .wm{font-size:17px}
+ .bo-chrome .nl{gap:6px}
+ .bo-chrome .nl .btn{padding:0 10px;font-size:13px}
+ .bo-chrome .nmore summary{padding:8px 10px;font-size:14px}
+}
 `;

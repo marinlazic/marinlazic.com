@@ -272,6 +272,24 @@ html {
 /* Page titles on program, guide and article pages, at the Burnout design's display size. */
 .bo-title { font-family: 'DM Sans', Inter, sans-serif; font-weight: 700; color: #141413; font-size: clamp(36px, 5vw, 72px); line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
 
+/* ─── Program check drawings (/program-check) ───
+   .pc-play runs a drawing, .pc-wait holds it back until it is on screen. */
+@keyframes pcPop { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes pcTilt { 0% { transform: rotate(0deg); } 55% { transform: rotate(0deg); } }
+@keyframes pcNudge { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+@keyframes pcMarch { to { stroke-dashoffset: -12; } }
+@keyframes pcWalk { from { transform: translateX(-16px); } to { transform: translateX(6px); } }
+.pc-wait .pc-pop { opacity: 0; }
+.pc-play .pc-pop { animation: pcPop .4s cubic-bezier(.2, .8, .3, 1) calc(var(--i, 0) * 75ms) both; }
+.pc-play .pc-tilt { animation: pcTilt 1.5s cubic-bezier(.3, 1.4, .5, 1) both; }
+.pc-play .pc-nudge { animation: pcNudge .9s ease-in-out infinite alternate; }
+.pc-play .pc-march { animation: pcMarch .8s linear infinite; }
+.pc-play .pc-walk { animation: pcWalk 1.8s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .pc-play * { animation: none !important; }
+  .pc-wait .pc-pop { opacity: 1; }
+}
+
 /* ─── Gift vouchers, Christmas 2026 (/gift, /gift/thanks, /redeem) ───
    Christmas colours on top of the site look: pine, holly red, gold, chalk.
    The voucher preview matches the PDF in server/giftPdf.ts. */
