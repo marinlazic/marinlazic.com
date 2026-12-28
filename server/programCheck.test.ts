@@ -20,6 +20,14 @@ describe("planes of motion", () => {
   });
 });
 
+describe("gym shorthand", () => {
+  it("does not count a lat raise as pulling", () => {
+    const want: Record<string, string> = { "Lat raise": "extra", "DB lat raises": "extra", "Lat lunge": "single", "Lat pulldown": "pull", "Lat pullover": "pull", "SL RDL": "single", BSS: "single", GHR: "hinge", "Row erg": "cardio", "Barbell row": "pull", "Slam ball": "power" };
+    for (const [n, m] of Object.entries(want)) expect(movementOf(n), n).toBe(m);
+    expect(plane("Lat raise")).toBe("frontal");
+  });
+});
+
 describe("reps and percentages", () => {
   it("reads reps and works out the percentage", () => {
     expect(repsNumber("8-10")).toBe(9);

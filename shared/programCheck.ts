@@ -75,9 +75,20 @@ const RULES: [Movement, RegExp][] = [
   ["cardio", /\brun|jog|bike|cycl|\brower\b|rowing|\berg\b|swim|walk|interval|cardio|zone ?2|\bspin|treadmill|elliptical|burpee|sprint|\bski/],
 ];
 
+/** Gym shorthand written out: "lat raise" is a lateral raise, "lat pulldown" is the muscle. */
+const plain = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/lateral pull/g, "lat pull")
+    .replace(/\blat (?=raise|lunge|step|bound|hop|jump|squat|walk)/g, "lateral ")
+    .replace(/\bsl\b/g, "single leg")
+    .replace(/\bbss\b/g, "bulgarian split squat")
+    .replace(/\bghr\b|glute.?ham raise/g, "nordic curl")
+    .replace(/\brow erg\b/g, "rower");
+
 /** The movement from the exercise name, or "none" when the name is not known. */
 export function movementOf(name: string): Movement {
-  const s = name.toLowerCase();
+  const s = plain(name);
   if (/\d+\s*(min|km\b)/.test(s) && /\brow|\brun|bike|swim|walk|ski/.test(s) && !/\d\s*[x×]\s*\d/.test(s)) return "cardio";
   return RULES.find(r => r[1].test(s))?.[0] ?? "none";
 }
@@ -91,7 +102,7 @@ const TRANSVERSE = /rotation|rotate|twist|pallof|\bchops?\b|windmill|turkish|bir
  */
 export function planeOf(e: Pick<Exercise, "name" | "movement">): Plane | null {
   if (e.movement === "cardio" || e.movement === "none") return null;
-  const s = e.name.toLowerCase().replace(/lateral pull/g, "lat pull");
+  const s = plain(e.name);
   if (TRANSVERSE.test(s)) return "transverse";
   if (FRONTAL.test(s)) return "frontal";
   return "sagittal";
