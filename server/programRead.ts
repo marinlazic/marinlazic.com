@@ -72,14 +72,17 @@ Rules:
 async function askGemini(input: ProgramInput): Promise<unknown> {
   const base = (process.env.GEMINI_NATIVE_URL ?? "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "");
   const part = "text" in input ? { text: `DOCUMENT:\n${input.text}` } : { inlineData: { mimeType: input.mime, data: input.data } };
+  // Low thinking: copying a page needs little of it, and the default took about
+  // a minute for one small PDF. The model no longer takes a temperature.
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: PROMPT }] },
     contents: [{ role: "user", parts: [part, { text: "Return the JSON." }] }],
-    generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0, maxOutputTokens: 16384 },
+    generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, thinkingConfig: { thinkingLevel: "low" }, maxOutputTokens: 16384 },
   });
   let last: Error = new Error("Gemini did not answer");
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt) await new Promise(r => setTimeout(r, attempt * 2000));
+    const started = Date.now();
     let res: Response;
     try {
       res = await fetch(`${base}/models/${ENV.geminiModel}:generateContent`, {
@@ -95,6 +98,7 @@ async function askGemini(input: ProgramInput): Promise<unknown> {
     if (res.ok) {
       const json: any = await res.json();
       const text = (json.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? "").join("");
+      console.log(`[ProgramCheck] Gemini answered in ${Date.now() - started} ms, attempt ${attempt + 1}`);
       try {
         return JSON.parse(text);
       } catch {
