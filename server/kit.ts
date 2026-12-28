@@ -54,6 +54,7 @@ export const KIT_SOURCE_TAGS = {
   waitlistApp: "source-waitlist-app",
   waitlist: "source-waitlist",
   purchase: "source-purchase",
+  programAudit: "source-program-audit",
 } as const;
 
 export type LeadBucket = keyof typeof KIT_SOURCE_TAGS;
@@ -427,6 +428,49 @@ export function kitOnGuide(email: string, firstName?: string, source?: string) {
       ...(source ? { guide_source: source.slice(0, 100) } : {}),
     })
   );
+}
+
+/** Kit sequence "Program Audit": the follow up after a program check. */
+export const KIT_PROGRAM_SEQUENCE_ID = 3032569;
+
+/** Program check, email left. Tagged now, so people who never send a program are still in the audience. */
+export function kitOnProgramCheckStart(email: string, firstName?: string) {
+  if (!ENV.kitApiKey || !email) return;
+  runInBackground(`program-check-${email}`, () =>
+    tagByName(email, KIT_SOURCE_TAGS.programAudit, firstName, sourceFields("programAudit"))
+  );
+}
+
+/**
+ * Program check report sent. Saves the result for the follow up emails, then
+ * starts the sequence. Anyone who has bought something is left out of it.
+ */
+export function kitOnProgramReport(email: string, firstName: string | undefined, data: { score: string; topGap: string; topFix: string }) {
+  if (!ENV.kitApiKey || !email || isTestEmail(email)) return;
+  runInBackground(`program-report-${email}`, async () => {
+    await tagByName(email, KIT_SOURCE_TAGS.programAudit, firstName, {
+      ...sourceFields("programAudit"),
+      audit_score: data.score,
+      audit_top_gap: data.topGap,
+      audit_top_fix: data.topFix,
+    });
+    const subscriberId = await createOrUpdateSubscriber(email, firstName);
+    const tagRes = await kitFetch(`/subscribers/${subscriberId}/tags?per_page=100`);
+    if (!tagRes.ok) throw new Error(`Kit could not list tags: ${tagRes.status}`);
+    const { tags = [] } = (await tagRes.json()) as { tags?: { name: string }[] };
+    if (tags.some(t => t.name === KIT_TAGS.purchased)) return;
+    const res = await kitFetch(`/sequences/${KIT_PROGRAM_SEQUENCE_ID}/subscribers`, {
+      method: "POST",
+      body: JSON.stringify({ email_address: email }),
+    });
+    if (!res.ok) throw new Error(`Kit could not start the program sequence: ${res.status}`);
+  });
+}
+
+/** Tapped "Write it for me" on the program report. */
+export function kitOnProgramRewrite(email: string) {
+  if (!ENV.kitApiKey || !email) return;
+  runInBackground(`program-rewrite-${email}`, () => tagByName(email, "program-rewrite"));
 }
 
 /** Abandoned assessment reminder sent. Awaited by the scheduled job. */

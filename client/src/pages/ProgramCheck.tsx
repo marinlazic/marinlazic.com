@@ -1,0 +1,356 @@
+// /program-check: where the Instagram stories send people (Marin, 28 Dec 2026).
+// It says what they get, takes an email, opens the uploader, then shows the
+// report and emails it. /program-check/<token> is the saved report.
+import { useEffect, useRef, useState } from "react";
+import { useParams } from "wouter";
+import { AlertCircle, FileUp, Loader2 } from "lucide-react";
+import { ConsentNote } from "@/components/ConsentNote";
+import { BalanceArt, OverloadArt, PlanesArt, ProgramReportView, RewriteOffer, VolumeArt } from "@/components/ProgramReport";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
+import { getSessionId } from "@/hooks/useAnalytics";
+import { getAttribution } from "@/lib/attribution";
+import { ACCEPT, FileProblem, readProgramFile, type ProgramSource } from "@/lib/readProgramFile";
+import { trpc } from "@/lib/trpc";
+import { GOALS, HARDER, MOVEMENTS, MOVEMENT_LABEL, SAMPLE_TEXT, buildReport, parseProgramText, type Goal, type Harder, type Movement, type Program, type Report } from "@shared/programCheck";
+import { Navigation } from "./InformationPage";
+
+const SAMPLE = buildReport(parseProgramText(SAMPLE_TEXT), { goal: "strength", harder: "same" });
+const STORE = "ml_program_check";
+
+const store = {
+  get: () => { try { return window.sessionStorage.getItem(STORE); } catch { return null; } },
+  set: (v: string | null) => { try { v ? window.sessionStorage.setItem(STORE, v) : window.sessionStorage.removeItem(STORE); } catch { /* private mode */ } },
+};
+
+function Problem({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <p className="flex items-start gap-2 mt-3 text-[15px] text-ink" role="alert">
+      <AlertCircle className="w-4 h-4 mt-1 shrink-0" /> {text}
+    </p>
+  );
+}
+
+const Page = ({ children }: { children: React.ReactNode }) => (
+  <div className="min-h-screen bg-ivory text-ink flex flex-col">
+    <Navigation />
+    <main className="flex-1 px-5 pt-6 pb-16 sm:px-8 sm:pt-10 lg:px-12">
+      <div className="max-w-[1180px] mx-auto">{children}</div>
+    </main>
+    <SiteFooter />
+  </div>
+);
+
+// ─── 1. The landing page ────────────────────────────────────────────────────
+
+function SignupForm({ onToken }: { onToken: (t: string) => void }) {
+  const [firstName, setFirstName] = useState("");
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+  const start = trpc.programCheck.start.useMutation();
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError("Enter a valid email address.");
+    const a = getAttribution();
+    start.mutate(
+      {
+        email: email.trim(), firstName: firstName.trim() || undefined, sessionId: getSessionId() || undefined,
+        landingPath: a.landingPath, referrer: a.referrer, utmSource: a.utm_source, utmMedium: a.utm_medium, utmCampaign: a.utm_campaign,
+      },
+      {
+        onSuccess: r => onToken(r.token),
+        onError: err => setError(err.data?.code === "TOO_MANY_REQUESTS" ? err.message : "Something went wrong. Try again, or email marin@marinlazic.coach."),
+      }
+    );
+  };
+  return (
+    <div className="w-full max-w-[560px] text-left">
+      <form onSubmit={submit} noValidate className="grid sm:grid-cols-[10rem_1fr] gap-2" aria-label="Check my program">
+        <input className="ml-input" type="text" value={firstName} onChange={e => setFirstName(e.target.value)} placeholder="First name" aria-label="First name" autoComplete="given-name" maxLength={100} />
+        <input className="ml-input" type="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="your@email.com" aria-label="Email" autoComplete="email" required />
+        <button type="submit" className="ml-btn ml-btn-dark sm:col-span-2" disabled={start.isPending}>{start.isPending ? "One moment" : "Check my program"}</button>
+      </form>
+      <Problem text={error} />
+      <ConsentNote />
+    </div>
+  );
+}
+
+const S = SAMPLE.checks;
+const GETS: { title: string; text: string; art: React.ReactNode }[] = [
+  { title: "Push and pull", text: "How many sets you push, how many you pull, and what to change if one side is ahead.", art: <BalanceArt push={S.balance.push} pull={S.balance.pull} /> },
+  { title: "Planes of motion", text: "Forward and back, side to side, and rotation. Most gym lifts only go forward and back. That includes the bench press.", art: <PlanesArt sets={S.planes.sets} /> },
+  { title: "Progressive overload", text: "Whether your program gets harder over time. If it does not, you get the next four weeks for your own lifts.", art: <OverloadArt status="missing" /> },
+  { title: "Volume and percentages", text: "Your weekly sets for each movement, and how much of it is heavy, medium or light.", art: <VolumeArt v={S.volume} /> },
+];
+
+function Landing({ onToken }: { onToken: (t: string) => void }) {
+  return (
+    <>
+      <WordHero {...PAGE_WORDS["/program-check"]} def="Find out what your training program is missing." lede="Send me one week of training. You get a free report on four things.">
+        <div id="start" className="w-full flex justify-center scroll-mt-24"><SignupForm onToken={onToken} /></div>
+      </WordHero>
+
+      <section className="mt-16 sm:mt-24" aria-labelledby="gets">
+        <h2 id="gets" className="ml-h2 max-w-2xl">What you get back</h2>
+        <p className="ml-lede mt-3 max-w-2xl">These drawings come from a common three day program: push, pull, legs. Yours will show your own numbers.</p>
+        <div className="grid md:grid-cols-2 gap-4 mt-8">
+          {GETS.map((g, i) => (
+            <article key={g.title} className="bg-oat rounded-xl p-5 sm:p-8 flex flex-col">
+              <h3 className="font-heading font-bold text-[24px] leading-[1.15] tracking-[-0.02em]">{i + 1}. {g.title}</h3>
+              <p className="text-base leading-[1.5] text-body mt-2 mb-6">{g.text}</p>
+              <div className="mt-auto w-full max-w-[440px] mx-auto">{g.art}</div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-16 sm:mt-24 grid lg:grid-cols-2 gap-10 lg:gap-16 items-start">
+        <div>
+          <h2 className="ml-h2">How it works</h2>
+          <ol className="mt-6">
+            {["Leave your email.", "Send one week of your program. A PDF, a spreadsheet, a photo, or just paste it.", "Check I read it right. Your report opens on the page, and I email you a copy."].map((t, i) => (
+              <li key={t} className="flex gap-5 py-4 border-t border-line text-[17px] leading-[1.45] text-ink">
+                <span className="font-heading font-bold text-2xl leading-none w-6 shrink-0">{i + 1}</span>{t}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="bg-oat rounded-xl p-6 sm:p-8">
+          <h2 className="ml-h3">Who checks it</h2>
+          <p className="ml-lede mt-3">
+            I'm Marin Lazic, National Lead Strength and Conditioning Coach for the Australian Men's Water Polo Team. I chose these four checks. The site reads your program and marks it against them.
+          </p>
+          <p className="ml-lede mt-3">No written program? Write down what you did last week. That works too.</p>
+          <a href="#start" className="ml-btn ml-btn-dark mt-6">Check my program</a>
+        </div>
+      </section>
+    </>
+  );
+}
+
+// ─── 2. The uploader ────────────────────────────────────────────────────────
+
+function Uploader({ problem, onSource }: { problem: string; onSource: (s: ProgramSource) => void }) {
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const [opening, setOpening] = useState(false);
+  const [over, setOver] = useState(false);
+  const pick = async (file?: File | null) => {
+    if (!file) return;
+    setError("");
+    setOpening(true);
+    try {
+      onSource(await readProgramFile(file));
+    } catch (err) {
+      setError(err instanceof FileProblem ? err.message : "I could not open that file. Try another one, or paste the program.");
+    } finally {
+      setOpening(false);
+    }
+  };
+  return (
+    <>
+      <h1 className="bo-title">Send me one week.</h1>
+      <p className="ml-lede mt-3 max-w-xl">If you have more than one week, send it all. I can then see if it gets harder.</p>
+      <Problem text={error || problem} />
+      <div className="grid lg:grid-cols-2 gap-4 mt-8">
+        <label
+          className={`rounded-xl p-6 sm:p-10 min-h-[220px] flex flex-col items-center justify-center text-center cursor-pointer border-2 border-dashed focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink ${over ? "border-ink bg-stone" : "border-[#C9C6BA] bg-oat hover:border-ink"}`}
+          onDragOver={e => { e.preventDefault(); setOver(true); }}
+          onDragLeave={() => setOver(false)}
+          onDrop={e => { e.preventDefault(); setOver(false); void pick(e.dataTransfer.files[0]); }}
+        >
+          {opening ? <Loader2 className="w-9 h-9 animate-spin" aria-hidden="true" /> : <FileUp className="w-9 h-9" strokeWidth={1.75} aria-hidden="true" />}
+          <span className="font-heading font-bold text-[22px] leading-tight mt-4">{opening ? "Opening your file" : "Choose a file or photo"}</span>
+          <span className="text-[15px] text-mute mt-2">PDF, spreadsheet (.xlsx, .csv), photo or screenshot</span>
+          <input type="file" accept={ACCEPT} className="sr-only" disabled={opening} onChange={e => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+        <form className="bg-oat rounded-xl p-5 sm:p-6 flex flex-col" onSubmit={e => { e.preventDefault(); if (text.trim().length < 10) return setError("Paste at least two exercises, one on each line."); onSource({ text: text.trim().slice(0, 60_000) }); }}>
+          <label htmlFor="program-text" className="font-heading font-bold text-[22px] leading-tight">Or paste it</label>
+          <textarea id="program-text" className="ml-input mt-3 flex-1 min-h-[200px] leading-relaxed" value={text} onChange={e => setText(e.target.value)} spellCheck={false} placeholder={"Monday\nBack squat 4x5 at 75%\nBench press 4x8\n\nThursday\nDeadlift 3x5"} />
+          <button type="submit" className="ml-btn ml-btn-dark mt-3" disabled={opening}>Use this</button>
+        </form>
+      </div>
+      <p className="ml-small mt-4">Google's AI reads your file. I do not keep the file, only the exercises in it.</p>
+    </>
+  );
+}
+
+// ─── 3. Two questions, and "did I read this right?" ─────────────────────────
+
+type Chosen = Program & { days: { name: string; items: (Program["days"][number]["items"][number] & { chosen?: boolean })[] }[] };
+
+function Chips<T extends string>({ label, options, value, onPick }: { label: string; options: Record<T, string>; value: T | null; onPick: (v: T) => void }) {
+  return (
+    <fieldset>
+      <legend className="font-heading font-bold text-[20px] leading-tight mb-3">{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {(Object.keys(options) as T[]).map(k => (
+          <button key={k} type="button" aria-pressed={value === k} onClick={() => onPick(k)} className={`min-h-12 px-4 py-2 rounded-lg border text-base font-medium text-left leading-tight ${value === k ? "bg-ink text-ivory border-ink" : "bg-ivory text-ink border-[#C9C6BA] hover:border-ink"}`}>
+            {options[k]}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function Confirm({ program, setProgram, busy, error, onBack, onDone }: { program: Chosen | null; setProgram: (p: Chosen) => void; busy: boolean; error: string; onBack: () => void; onDone: (goal: Goal, harder: Harder) => void }) {
+  const [goal, setGoal] = useState<Goal | null>(null);
+  const [harder, setHarder] = useState<Harder | null>(null);
+  const set = (d: number, i: number, movement: Movement) => {
+    if (!program) return;
+    setProgram({ ...program, days: program.days.map((day, x) => (x !== d ? day : { ...day, items: day.items.map((e, y) => (y === i ? { ...e, movement, chosen: true } : e)) })) });
+  };
+  const unsure = program?.days.flatMap(d => d.items).filter(e => e.movement === "none").length ?? 0;
+  return (
+    <>
+      <h1 className="bo-title">Two quick questions.</h1>
+      <div className="grid lg:grid-cols-2 gap-8 mt-8">
+        <Chips label="What is the program for?" options={GOALS} value={goal} onPick={setGoal} />
+        <Chips label="How does it get harder?" options={HARDER} value={harder} onPick={setHarder} />
+      </div>
+      <div className="mt-12" aria-live="polite">
+        {!program ? (
+          <p className="bg-oat rounded-xl p-6 sm:p-8 flex items-center gap-4 text-[17px]"><Loader2 className="w-6 h-6 animate-spin shrink-0" aria-hidden="true" /> Reading your program. A photo or PDF can take up to a minute.</p>
+        ) : (
+          <>
+            <h2 className="ml-h2">Did I read this right?</h2>
+            <p className="ml-lede mt-2">Change the type on anything I got wrong.{unsure ? ` I'm not sure about ${unsure === 1 ? "one exercise" : `${unsure} exercises`}.` : ""}{program.weeks > 1 ? ` I found ${program.weeks} weeks. This is week 1.` : ""}</p>
+            <div className="columns-1 md:columns-2 gap-4 mt-6">
+              {program.days.map((day, d) => (
+                <section key={d} className="bg-oat rounded-xl p-5 mb-4 break-inside-avoid">
+                  <h3 className="ml-h3 mb-2 [overflow-wrap:anywhere]">{day.name}</h3>
+                  {day.items.map((e, i) => (
+                    <div key={i} className="grid grid-cols-[1fr_9.5rem] gap-3 items-center py-2 border-t border-line">
+                      <p className="min-w-0 leading-snug">
+                        <span className="font-medium [overflow-wrap:anywhere]">{e.name}</span>
+                        <span className="block text-[13px] text-mute">
+                          {e.minutes ? `${e.minutes} min` : `${e.sets} sets${e.reps ? ` x ${e.reps}` : ""}${e.pct ? ` at ${e.pct}%` : e.kg ? ` at ${e.kg} kg` : ""}`}{e.guessed ? ". No sets written, so I count 3" : ""}
+                        </span>
+                      </p>
+                      <select aria-label={`Type for ${e.name}`} value={e.movement} onChange={ev => set(d, i, ev.target.value as Movement)} className={`h-11 w-full rounded-lg bg-ivory px-2 text-[15px] ${e.movement === "none" ? "border-2 border-signal" : "border border-[#C9C6BA]"}`}>
+                        {MOVEMENTS.map(m => <option key={m} value={m}>{MOVEMENT_LABEL[m]}</option>)}
+                      </select>
+                    </div>
+                  ))}
+                </section>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+      <Problem text={error} />
+      <div className="flex flex-col sm:flex-row gap-3 mt-6">
+        <button type="button" className="ml-btn ml-btn-dark" disabled={!program || !goal || !harder || busy} onClick={() => onDone(goal!, harder!)}>{busy ? "Making your report" : "Show my report"}</button>
+        <button type="button" className="ml-btn" disabled={busy} onClick={onBack}>Send a different file</button>
+      </div>
+      {program && (!goal || !harder) && <p className="ml-small mt-3">Answer the two questions at the top first.</p>}
+    </>
+  );
+}
+
+// ─── 4. The report ──────────────────────────────────────────────────────────
+
+function ReportPage({ report, name, token, wanted, note, onAgain }: { report: Report; name?: string | null; token: string; wanted?: boolean; note: string; onAgain?: () => void }) {
+  const want = trpc.programCheck.want.useMutation();
+  return (
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 mb-8">
+        <div className="max-w-2xl">
+          <p className="ml-meta mb-3">{name ? `${name}, your program report` : "Your program report"}</p>
+          <h1 className="bo-title">{report.headline}</h1>
+        </div>
+        <p className="font-heading font-bold text-[84px] sm:text-[120px] leading-[.8] tracking-[-0.05em]">{report.passed}<span className="text-[.32em] text-mute tracking-[-0.02em]"> of 4 good</span></p>
+      </div>
+      <p className="ml-small mb-6">{note}</p>
+      <ProgramReportView report={report} />
+      <div className="mt-4"><RewriteOffer report={report} asked={wanted || want.isSuccess} busy={want.isPending} onWant={() => want.mutate({ token })} /></div>
+      {want.isError && <Problem text="That did not send. Email marin@marinlazic.coach and I will reply." />}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4 mt-8">
+        {onAgain ? <button type="button" className="ml-btn" onClick={onAgain}>Check another program</button> : <a className="ml-btn" href="/program-check">Check another program</a>}
+        <p className="ml-small max-w-xl">This checks what is written in your program. It does not know your technique, your injuries or your health.</p>
+      </div>
+    </>
+  );
+}
+
+const READ_PROBLEM = {
+  unreadable: "I could not find a program in that. Try a clearer photo, or paste it with one exercise on each line.",
+  busy: "I can't read files right now. Paste the program instead and it will work.",
+  limit: "You have sent a lot of files with this link. Start again with your email to send more.",
+} as const;
+
+export default function ProgramCheck() {
+  const [token, setToken] = useState<string | null>(null);
+  const [step, setStep] = useState<"land" | "upload" | "confirm" | "report">("land");
+  const [program, setProgram] = useState<Chosen | null>(null);
+  const [problem, setProblem] = useState("");
+  const [result, setResult] = useState<{ report: Report; emailed: boolean } | null>(null);
+  const read = trpc.programCheck.read.useMutation();
+  const make = trpc.programCheck.report.useMutation();
+  // A slow read from an earlier file must not replace a newer one.
+  const turn = useRef(0);
+
+  useEffect(() => {
+    const t = store.get();
+    if (t) { setToken(t); setStep("upload"); }
+  }, []);
+  const go = (s: typeof step) => { setStep(s); window.scrollTo({ top: 0, behavior: "auto" }); };
+  const restart = () => { store.set(null); setToken(null); setProblem(""); go("land"); };
+
+  const send = async (source: ProgramSource) => {
+    const mine = ++turn.current;
+    setProgram(null);
+    setProblem("");
+    go("confirm");
+    try {
+      const r = await read.mutateAsync({ token: token!, source });
+      if (mine !== turn.current) return;
+      if (r.ok) return setProgram(r.program);
+      setProblem(READ_PROBLEM[r.reason]);
+      if (r.reason === "limit") { store.set(null); setToken(null); return go("land"); }
+    } catch (err: any) {
+      if (mine !== turn.current) return;
+      if (err?.data?.code === "NOT_FOUND") return restart();
+      setProblem("That did not send. Check your connection and try again.");
+    }
+    go("upload");
+  };
+  const finish = (goal: Goal, harder: Harder) => {
+    setProblem("");
+    make.mutate({ token: token!, goal, harder, program: program! }, {
+      onSuccess: r => { setResult(r); go("report"); },
+      onError: e => (e.data?.code === "NOT_FOUND" ? restart() : setProblem(e.data?.code === "BAD_REQUEST" ? "I need at least two exercises I can recognise. Set the type on the ones marked in orange." : "That did not work. Try again in a moment.")),
+    });
+  };
+
+  return (
+    <Page>
+      {step === "land" && <>{problem && <Problem text={problem} />}<Landing onToken={t => { store.set(t); setToken(t); setProblem(""); go("upload"); }} /></>}
+      {step === "upload" && <Uploader problem={problem} onSource={send} />}
+      {step === "confirm" && <Confirm program={program} setProgram={setProgram} busy={make.isPending} error={problem} onBack={() => { turn.current++; setProblem(""); go("upload"); }} onDone={finish} />}
+      {step === "report" && result && (
+        <ReportPage report={result.report} token={token!} note={result.emailed ? "I emailed you a copy. If you do not see it, look in spam or promotions." : "The email copy did not send. Keep this page open, or take a screenshot."} onAgain={() => { setProgram(null); setProblem(""); go("upload"); }} />
+      )}
+    </Page>
+  );
+}
+
+export function ProgramCheckReport() {
+  const { token = "" } = useParams<{ token: string }>();
+  const q = trpc.programCheck.get.useQuery({ token }, { enabled: token.length >= 20, retry: false });
+  if (q.isLoading) return <Page><Loader2 className="w-6 h-6 animate-spin" role="status" aria-label="Loading" /></Page>;
+  if (!q.data)
+    return (
+      <Page>
+        <h1 className="bo-title">Report not found</h1>
+        <p className="ml-lede mt-4 mb-8 max-w-xl">This link has expired or is not right. Reports stay online for 90 days. You can check your program again at any time.</p>
+        <a href="/program-check" className="ml-btn ml-btn-dark">Check my program</a>
+      </Page>
+    );
+  const until = new Date(q.data.expiresAt).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" });
+  return <Page><ReportPage report={q.data.report} name={q.data.name} token={token} wanted={q.data.wanted} note={`Online until ${until}.`} /></Page>;
+}

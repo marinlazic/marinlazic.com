@@ -6,6 +6,7 @@ import { firstQuestion, OTHER_QUESTIONS, scoreSummary } from "./nextStep";
 import { recordEmail, type EmailKind } from "./emailLog";
 import { isTestEmail } from "../shared/testData";
 import { RECOVERY_GUIDE } from "../shared/recoveryGuide";
+import { CHECK_TITLE, STATUS_LABEL, type CheckId, type Report as ProgramReport } from "../shared/programCheck";
 
 let resendClient: Resend | null = null;
 
@@ -1134,6 +1135,55 @@ export async function sendEnquiryConfirmationEmail(params: {
     return true;
   } catch (err) {
     console.error("[Email] Enquiry confirmation failed:", err);
+    return false;
+  }
+}
+
+// ─── Program check report ───────────────────────────────
+/** The report from /program-check: the four results, one line each, and the link to the full page. */
+export function programReportHtml(p: { name?: string | null; report: ProgramReport; reportUrl: string }): string {
+  const order: CheckId[] = ["balance", "planes", "overload", "volume"];
+  const colour: Record<string, string> = { good: "#2F6B4F", fix: INK, missing: "#B3300F" };
+  const rows = order
+    .map((id, i) => {
+      const c = p.report.checks[id];
+      return `<div style="${i ? `border-top:1px solid ${LINE}; margin-top:18px; padding-top:18px;` : ""}">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%"><tr>
+          <td style="color:${INK}; font-size:19px; font-weight:700; line-height:1.25; font-family:${HEAD_FONT};">${i + 1}. ${esc(CHECK_TITLE[id])}</td>
+          <td align="right" valign="top" style="color:${colour[c.status]}; font-size:14px; font-weight:600; white-space:nowrap; font-family:${BODY_FONT};">${esc(STATUS_LABEL[c.status])}</td>
+        </tr></table>
+        <p style="color:${BODY}; font-size:15px; line-height:1.55; margin:6px 0 0 0; font-family:${BODY_FONT};">${esc(c.finding)}</p>
+        <p style="color:${INK}; font-size:15px; line-height:1.55; margin:6px 0 0 0; font-family:${BODY_FONT};"><strong>What to do:</strong> ${esc(c.fix)}</p>
+      </div>`;
+    })
+    .join("");
+  return emailShell({
+    title: "Your program report",
+    label: "Program report",
+    content: `${greeting(firstNameOf(p.name))}
+      <p style="${P_STYLE}">Thanks for sending your program. I checked four things. ${p.report.passed} of 4 ${p.report.passed === 1 ? "is" : "are"} good.</p>
+      ${emailCard(rows)}
+      <p style="margin:24px 0;">${emailButton("Open the full report", p.reportUrl)}</p>
+      <p style="${P_STYLE}">One question. What do you want this program to do for you? Reply and tell me.</p>
+      <p style="${P_STYLE} margin:0;">Cheers,<br>Marin</p>
+      <p style="color:${MUTE}; font-size:13px; line-height:1.5; margin:26px 0 0 0; font-family:${BODY_FONT};">This checks what is written in your program. It does not know your technique, your injuries or your health. The report stays online for 90 days.</p>`,
+  });
+}
+
+export async function sendProgramReportEmail(p: { email: string; name?: string | null; report: ProgramReport; reportUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const { error } = await sendLogged(getResendClient(), "program_report", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [p.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: `Your program report: ${p.report.passed} of 4 good`,
+      html: programReportHtml(p),
+    });
+    if (error) console.error("[Email] Program report failed:", error);
+    return !error;
+  } catch (err) {
+    console.error("[Email] Program report failed:", err);
     return false;
   }
 }
