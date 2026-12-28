@@ -349,13 +349,13 @@ export function RewriteOffer({ report, asked, busy, onWant }: { report: Report; 
       <div>
         <h2 className="ml-h2">{few ? "You do not need a new program." : "Want me to write it?"}</h2>
         <p className="text-[17px] leading-[1.5] mt-3 max-w-xl">
-          {few ? "Fix the small things above and stay on it. When you want your next block, I can write it." : "I keep what works in your program and fix the rest. It is built around your days and your gym."}
+          {few ? "Fix the small things above and stay on it. When you want your next block, I can write it." : "I keep what works in your program and fix the rest. You get a 4 week program, built around your days and your gym."}
         </p>
         {asked ? (
           <p className="bg-ivory rounded-lg p-5 mt-6" role="status"><b>Got it.</b> The payment page did not open, but I have your request and I will email you.</p>
         ) : (
           <>
-            <p className="mt-6 mb-4"><b className="font-heading text-5xl tracking-[-0.03em]">{REWRITE.price}</b> <span className="ml-1">One payment.</span></p>
+            <p className="mt-6 mb-4"><b className="font-heading text-5xl tracking-[-0.03em]">{REWRITE.price}</b> <span className="ml-1">4 week program. One payment.</span></p>
             <button type="button" className={`ml-btn w-full sm:w-auto ${few ? "!bg-ivory" : "ml-btn-dark"}`} disabled={busy} onClick={onWant}>
               {busy ? "Opening checkout" : "Write it for me"}
             </button>

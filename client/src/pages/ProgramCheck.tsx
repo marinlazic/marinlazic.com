@@ -301,13 +301,13 @@ function AfterPayment({ token, answered }: { token: string; answered: boolean })
   const save = trpc.programCheck.answers.useMutation();
   const done = answered || save.isSuccess;
   const ready = REWRITE_QUESTIONS.every(q => a[q.id]?.trim());
-  const steps = ["You paid", "You answer seven questions", "I write your program", "I email you a spreadsheet within 3 working days"];
+  const steps = ["You paid", "You answer seven questions", "I write your 4 week program", "I email you a spreadsheet within 3 working days"];
   return (
     <section className="rounded-xl p-5 sm:p-10 bg-[#CCDED5] mb-10">
       <div className="grid grid-cols-[1fr_110px] sm:grid-cols-[1fr_240px] gap-4 items-center">
         <div>
           <h1 className="bo-title">{done ? "I have what I need." : "Thanks. You're in."}</h1>
-          <p className="text-[17px] leading-[1.5] mt-3 max-w-xl">{done ? "I will email you your program as a spreadsheet within 3 working days. If I have a question, I will email you before that." : `Your payment went through and a confirmation is in your email. I have your program. I need seven short answers before I write. ${REWRITE.delivery}`}</p>
+          <p className="text-[17px] leading-[1.5] mt-3 max-w-xl">{done ? "I will email you your 4 week program as a spreadsheet within 3 working days. If I have a question, I will email you before that." : `Your payment went through and a confirmation is in your email. I have your program. I need seven short answers before I write. ${REWRITE.delivery}`}</p>
         </div>
         <PlayInView><PageArt /></PlayInView>
       </div>

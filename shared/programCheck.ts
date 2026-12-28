@@ -171,11 +171,11 @@ export const REWRITE_QUESTIONS = [
 export const REWRITE = {
   productId: "program-rewrite",
   name: "Program rewrite",
-  description: "I rewrite your program from your report. Built around your days and your gym. One payment.",
+  description: "A 4 week program, rewritten from your report. Built around your days and your gym. One payment.",
   priceInCents: 24900,
   price: "A$249",
   /** Marin's promise, 28 Dec 2026. The days count from their answers. */
-  delivery: "I email you your program as a spreadsheet within 3 working days of your answers.",
+  delivery: "I email you a 4 week program as a spreadsheet within 3 working days of your answers.",
 } as const;
 
 /** Three working days on, in Sydney. Weekends are skipped, public holidays are not. */
