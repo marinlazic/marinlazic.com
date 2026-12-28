@@ -3,7 +3,9 @@
  *   start   saves the email as a lead and gives the browser a token
  *   read    turns the text or file into exercises for the person to check
  *   report  marks it, saves it, emails it and starts the follow up in Kit
- *   want    "Write it for me": tells Marin, who replies by email
+ *   want    "Write it for me": tells Marin, then opens the A$249 Stripe checkout
+ *   paid    back from Stripe: records the payment if the webhook has not yet
+ *   answers the buyer's answers to the questions Marin needs
  *   get     the saved report page
  */
 import { TRPCError } from "@trpc/server";
@@ -11,15 +13,16 @@ import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { z } from "zod/v4";
 import { leadNotes, programChecks } from "../drizzle/schema";
-import { CHECK_TITLE, GOALS, HARDER, STATUS_LABEL, buildReport, checkCount, cleanText, normalizeProgram, readableProgram, type CheckId, type Goal, type Harder, type Program, type Report } from "../shared/programCheck";
+import { GOALS, HARDER, REWRITE, REWRITE_QUESTIONS, buildReport, checkCount, cleanText, normalizeProgram, readableProgram, type Goal, type Harder, type Program, type Report } from "../shared/programCheck";
 import { isTestEmail } from "../shared/testData";
-import { ENV } from "./_core/env";
 import { notifyOwner } from "./_core/notification";
 import { publicProcedure, router } from "./_core/trpc";
 import { createLead, getDb, trackEvent } from "./db";
 import { sendProgramReportEmail } from "./email";
 import { kitOnProgramCheckStart, kitOnProgramReport, kitOnProgramRewrite } from "./kit";
 import { readProgram } from "./programRead";
+import { handleRewriteCheckout, isRewriteSession, programReportUrl, summaryOf } from "./programRewrite";
+import { createRewriteCheckout, retrieveCheckoutSession } from "./stripe";
 
 const TTL_DAYS = 90;
 const MAX_READS = 8;
@@ -57,8 +60,6 @@ async function mustFind(t: string) {
   if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Please start again." });
   return row;
 }
-
-export const programReportUrl = (t: string) => `${ENV.siteOrigin}/program-check/${t}`;
 
 let busyAlertAt = 0;
 
@@ -165,14 +166,41 @@ export const programCheckRouter = router({
 
   want: publicProcedure.input(z.object({ token })).mutation(async ({ input }) => {
     const row = await mustFind(input.token);
+    if (row.paidAt) return { paid: true, url: null };
     const [first] = await (await db()).update(programChecks).set({ wantedAt: new Date() }).where(and(eq(programChecks.id, row.id), isNull(programChecks.wantedAt))).returning({ id: programChecks.id });
     if (first && !isTestEmail(row.email)) {
       kitOnProgramRewrite(row.email);
-      if (row.leadId) await (await db()).insert(leadNotes).values({ leadId: row.leadId, body: "Tapped Write it for me (A$249 program rewrite)." }).catch(() => undefined);
+      if (row.leadId) await (await db()).insert(leadNotes).values({ leadId: row.leadId, body: `Tapped Write it for me (${REWRITE.price} program rewrite).` }).catch(() => undefined);
       notifyOwner({
         title: `Wants a program rewrite: ${row.name || row.email}`,
-        content: `${row.name ? `${row.name}, ` : ""}${row.email} tapped Write it for me (A$249, one payment). The page told them you will email a couple of questions first.\n\nReport: ${programReportUrl(row.token)}`,
+        content: `${row.name ? `${row.name}, ` : ""}${row.email} tapped Write it for me and was sent to the ${REWRITE.price} checkout. You get a second email, starting with PAID, when they pay. If it does not come, they stopped before paying, so write to them.\n\nReport: ${programReportUrl(row.token)}`,
       }).catch(() => undefined);
+    }
+    // If Stripe does not answer, the page says Marin will email them, and he has the alert above.
+    const url = await createRewriteCheckout({ reportUrl: programReportUrl(row.token), checkId: row.id, email: row.email })
+      .then(c => c.url)
+      .catch(e => { console.error("[ProgramCheck] Checkout failed:", e); return null; });
+    return { paid: false, url };
+  }),
+
+  paid: publicProcedure.input(z.object({ token, sessionId: z.string().regex(/^cs_[A-Za-z0-9_]+$/).max(255) })).mutation(async ({ input }) => {
+    const row = await mustFind(input.token);
+    if (row.paidAt) return { paid: true };
+    const session: any = await retrieveCheckoutSession(input.sessionId);
+    if (!isRewriteSession(session) || session.metadata.check_id !== String(row.id)) return { paid: false };
+    return { paid: Boolean(await handleRewriteCheckout(session)) };
+  }),
+
+  /** The buyer's answers, which Marin needs before writing. Sending again replaces them. */
+  answers: publicProcedure.input(z.object({ token, answers: z.record(z.string(), z.string().max(1500)) })).mutation(async ({ input }) => {
+    const row = await mustFind(input.token);
+    if (!row.paidAt) throw new TRPCError({ code: "FORBIDDEN", message: "This opens after payment." });
+    const saved = Object.fromEntries(REWRITE_QUESTIONS.map(q => [q.id, (input.answers[q.id] ?? "").trim()]));
+    await (await db()).update(programChecks).set({ rewriteAnswers: saved }).where(eq(programChecks.id, row.id));
+    if (!isTestEmail(row.email)) {
+      const text = REWRITE_QUESTIONS.map(q => `${q.q}\n${saved[q.id] || "No answer"}`).join("\n\n");
+      if (row.leadId) await (await db()).insert(leadNotes).values({ leadId: row.leadId, body: `Answers for the program rewrite\n\n${text}` }).catch(e => console.warn("[ProgramCheck] Lead note failed:", e));
+      await notifyOwner({ title: `Ready to write: ${row.name || row.email} answered your questions`, content: `${row.name ? `${row.name}, ` : ""}${row.email} paid and answered. You can write the program now.\n\n${text}\n\n${row.report && row.program ? summaryOf(row.report as unknown as Report, row.program as unknown as Program) : ""}\n\nReport: ${programReportUrl(row.token)}` }).catch(e => console.warn("[ProgramCheck] Owner alert failed:", e));
     }
     return { ok: true };
   }),
@@ -184,7 +212,7 @@ export const programCheckRouter = router({
     const saved = row.report as unknown as Report;
     const answers = row.answers as { goal: Goal; harder: Harder } | null;
     const report = !saved.checks.ground && row.program && answers ? buildReport(row.program as unknown as Program, answers) : saved;
-    return { name: row.name, report, program: row.program as unknown as Program, wanted: Boolean(row.wantedAt), expiresAt: row.expiresAt };
+    return { name: row.name, report, program: row.program as unknown as Program, paid: Boolean(row.paidAt), answered: Boolean(row.rewriteAnswers), expiresAt: row.expiresAt };
   }),
 });
 
@@ -196,9 +224,3 @@ function keepChoices(clean: Program, raw: { days: unknown[] }): Program {
   return clean;
 }
 const normalizeMovement = (m: unknown) => normalizeProgram({ days: [{ items: [{ name: "zzz", movement: m }] }] }).days[0]?.items[0].movement;
-
-function summaryOf(r: Report, p: Program): string {
-  const checks = (Object.keys(r.checks) as CheckId[]).map(id => `${CHECK_TITLE[id]}: ${STATUS_LABEL[r.checks[id]!.status]}. ${r.checks[id]!.finding}`);
-  const days = p.days.map(d => `${d.name}: ${d.items.map(e => (e.minutes ? `${e.name} ${e.minutes} min` : `${e.name} ${e.sets}x${e.reps || "?"}`)).join(", ")}`);
-  return [`Goal: ${GOALS[r.goal]}`, ...checks, "", "Their week:", ...days].join("\n");
-}

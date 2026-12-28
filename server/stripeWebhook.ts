@@ -8,6 +8,7 @@ import { PRODUCTS, formatAmount } from "./products";
 import { handleSubscriptionChanged, handleSubscriptionCheckout } from "./members";
 import { handleCoachingCheckout, handleCoachingSubscriptionChanged, isCoachingSession } from "./coaching";
 import { handleAppCheckout, handleAppSubscriptionChanged, isAppSession } from "./appPlan";
+import { handleRewriteCheckout, isRewriteSession } from "./programRewrite";
 import { handleGiftCheckout, isGiftSession, markGiftRedeemedFromSession } from "./gifts";
 
 export const stripeWebhookRouter = Router();
@@ -37,6 +38,11 @@ export async function handleCheckoutCompleted(session: any) {
   // A gift voucher: save it with a code and email the buyer the voucher.
   if (isGiftSession(session)) {
     await handleGiftCheckout(session);
+    return;
+  }
+  // The program rewrite: mark the report paid, email the buyer and Marin.
+  if (isRewriteSession(session)) {
+    await handleRewriteCheckout(session);
     return;
   }
   const customerEmail: string =

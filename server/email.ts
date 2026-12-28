@@ -1261,6 +1261,29 @@ export async function sendProgramReportEmail(p: { email: string; name?: string |
   }
 }
 
+/** The buyer's confirmation after paying for the program rewrite. */
+export async function sendRewritePaidEmail(p: { email: string; name?: string | null; amountFormatted: string; reportUrl: string }): Promise<boolean> {
+  if (!ENV.resendApiKey) return false;
+  try {
+    const { error } = await sendLogged(getResendClient(), "program_rewrite_paid", {
+      from: ENV.resendFromEmail || RESULTS_SENDER,
+      to: [p.email],
+      replyTo: OWNER_REPLY_TO,
+      subject: "Got it. I'm writing your program",
+      html: plainEmailHtml(firstNameOf(p.name), [
+        `Thanks. Your payment of ${p.amountFormatted} for the program rewrite has gone through.`,
+        "I already have your program and your report. Now I need six short answers about your days, your gym and anything that hurts. It takes about two minutes. If you have already sent them, you are done.",
+        "Then I write your new program and email you when it is ready. If there is something else I should know, reply to this email. It comes to me.",
+      ], { label: "Answer the questions", href: p.reportUrl }),
+    });
+    if (error) console.error("[Email] Rewrite confirmation failed:", error);
+    return !error;
+  } catch (err) {
+    console.error("[Email] Rewrite confirmation failed:", err);
+    return false;
+  }
+}
+
 // ─── Gift vouchers (Christmas 2026) ─────────────────────
 // Same shell as every other email, with a pine, red and gold stripe on top
 // and the label in holly red. See shared/gifts.ts for when each one goes.

@@ -430,6 +430,11 @@ export const programChecks = pgTable("program_checks", {
   emailedAt: ts("emailed_at"),
   // Tapped "Write it for me".
   wantedAt: ts("wanted_at"),
+  // Paid for the rewrite on Stripe.
+  paidAt: ts("paid_at"),
+  stripeSessionId: varchar("stripe_session_id", { length: 255 }),
+  // Their answers to REWRITE_QUESTIONS (shared/programCheck.ts), after paying.
+  rewriteAnswers: jsonb("rewrite_answers").$type<Record<string, string>>(),
   utmSource: varchar("utm_source", { length: 200 }),
   utmMedium: varchar("utm_medium", { length: 200 }),
   utmCampaign: varchar("utm_campaign", { length: 200 }),

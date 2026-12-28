@@ -2,7 +2,7 @@
 // from the person's own numbers, what was found and what to do. Used on
 // /program-check, on the saved report page and as the sample on the landing page.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { CHECK_TITLE, GOALS, MOVEMENT_LABEL, PLANES, PLANE_LABEL, PLANE_SETS, GROUND_SETS, STATUS_LABEL, checkCount, type CheckId, type Plane, type Report, type Status } from "@shared/programCheck";
+import { CHECK_TITLE, GOALS, MOVEMENT_LABEL, PLANES, PLANE_LABEL, PLANE_SETS, GROUND_SETS, REWRITE, STATUS_LABEL, checkCount, type CheckId, type Plane, type Report, type Status } from "@shared/programCheck";
 
 const INK = "#141413";
 const SIGNAL = "#FF5A36";
@@ -352,13 +352,14 @@ export function RewriteOffer({ report, asked, busy, onWant }: { report: Report; 
           {few ? "Fix the small things above and stay on it. When you want your next block, I can write it." : "I keep what works in your program and fix the rest. It is built around your days and your gym."}
         </p>
         {asked ? (
-          <p className="bg-ivory rounded-lg p-5 mt-6" role="status"><b>Got it.</b> I will read your program and email you a couple of questions first.</p>
+          <p className="bg-ivory rounded-lg p-5 mt-6" role="status"><b>Got it.</b> The payment page did not open, but I have your request and I will email you.</p>
         ) : (
           <>
-            <p className="mt-6 mb-4"><b className="font-heading text-5xl tracking-[-0.03em]">A$249</b> <span className="ml-1">One payment.</span></p>
+            <p className="mt-6 mb-4"><b className="font-heading text-5xl tracking-[-0.03em]">{REWRITE.price}</b> <span className="ml-1">One payment.</span></p>
             <button type="button" className={`ml-btn w-full sm:w-auto ${few ? "!bg-ivory" : "ml-btn-dark"}`} disabled={busy} onClick={onWant}>
-              {busy ? "Sending" : "Write it for me"}
+              {busy ? "Opening checkout" : "Write it for me"}
             </button>
+            <p className="text-[15px] mt-3">Pay on a secure Stripe page. Then answer six short questions, and I write it.</p>
           </>
         )}
       </div>

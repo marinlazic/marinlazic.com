@@ -157,6 +157,24 @@ export const HEAVY_SETS: Record<Goal, number> = { strength: 8, muscle: 0, sport:
 /** Fewer than this many sets a week in a plane counts as a gap. */
 export const PLANE_SETS = 4;
 /** Sets a week of ground to standing work, and of loaded carries. */
+/** The one-off program rewrite sold at the end of the report. */
+export const REWRITE_QUESTIONS = [
+  { id: "days", q: "How many days a week can you train?", options: ["2", "3", "4", "5", "6"] },
+  { id: "minutes", q: "How long is each session?", options: ["30 minutes", "45 minutes", "60 minutes", "75 minutes or more"] },
+  { id: "place", q: "Where do you train?", options: ["Full gym", "Hotel or small gym", "Home with weights", "Home, no weights"] },
+  { id: "pain", q: "Any pain or injuries?", hint: "Where, how long, and what makes it worse. Write \"none\" if there is nothing." },
+  { id: "keep", q: "What do you want to keep, and what do you hate doing?", hint: "Lifts, classes, sport. Anything." },
+  { id: "result", q: "What do you want this program to do for you?", hint: "One result you would be happy with." },
+] as const satisfies readonly { id: string; q: string; hint?: string; options?: readonly string[] }[];
+
+export const REWRITE = {
+  productId: "program-rewrite",
+  name: "Program rewrite",
+  description: "I rewrite your program from your report. Built around your days and your gym. One payment.",
+  priceInCents: 24900,
+  price: "A$249",
+} as const;
+
 export const GROUND_SETS = 3;
 
 // ─── The report ─────────────────────────────────────────────────────────────

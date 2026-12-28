@@ -2,6 +2,7 @@ import Stripe from "stripe";
 import { PRODUCTS } from "./products";
 import { APP_PLAN } from "../shared/appPlan";
 import { BASIC_PLAN, basicPriceInCents, type BillingInterval } from "../shared/membership";
+import { REWRITE } from "../shared/programCheck";
 import { COACHING_PLAN, COACHING_RATES, type CoachingRate } from "../shared/coaching";
 
 // Initialize Stripe with the secret key
@@ -235,6 +236,35 @@ export async function retrieveSubscription(subscriptionId: string): Promise<Subs
 /** Cancels at the end of the paid month (true) or undoes that (false). */
 export async function setCancelAtPeriodEnd(subscriptionId: string, cancel: boolean): Promise<SubscriptionSnapshot> {
   return snapshotSubscription(await getStripe().subscriptions.update(subscriptionId, { cancel_at_period_end: cancel }));
+}
+
+// ─── Program rewrite (/program-check) ───────────────────
+
+/** One payment for the program rewrite. Comes back to the person's own report. */
+export async function createRewriteCheckout(params: { reportUrl: string; checkId: number; email: string }) {
+  const s = getStripe();
+  const meta = { kind: REWRITE.productId, product_id: REWRITE.productId, check_id: String(params.checkId) };
+  const session = await s.checkout.sessions.create({
+    mode: "payment",
+    payment_method_types: ["card"],
+    customer_email: params.email,
+    line_items: [
+      {
+        price_data: {
+          currency: "aud",
+          product_data: { name: REWRITE.name, description: REWRITE.description },
+          unit_amount: REWRITE.priceInCents,
+        },
+        quantity: 1,
+      },
+    ],
+    metadata: meta,
+    payment_intent_data: { metadata: meta, description: REWRITE.name },
+    custom_text: { submit: { message: "One payment. I already have your program. After you pay, you answer six short questions, then I write it." } },
+    success_url: `${params.reportUrl}?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: params.reportUrl,
+  });
+  return { url: session.url, sessionId: session.id };
 }
 
 // ─── Gift vouchers (Christmas 2026) ─────────────────────

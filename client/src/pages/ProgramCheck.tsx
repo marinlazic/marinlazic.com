@@ -3,14 +3,14 @@
 // report and emails it. /program-check/<token> is the saved report.
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "wouter";
-import { AlertCircle, FileUp, Loader2 } from "lucide-react";
+import { Check, AlertCircle, FileUp, Loader2 } from "lucide-react";
 import { ConsentNote } from "@/components/ConsentNote";
 import { BalanceArt, CarryWalk, GroundArt, OverloadArt, PageArt, PlanesArt, PlayInView, ProgramReportView, ReportReel, ReportSummary, RewriteOffer, VolumeArt } from "@/components/ProgramReport";
 import { getSessionId } from "@/hooks/useAnalytics";
 import { getAttribution } from "@/lib/attribution";
 import { ACCEPT, FileProblem, readProgramFile, type ProgramSource } from "@/lib/readProgramFile";
 import { trpc } from "@/lib/trpc";
-import { GOALS, HARDER, MOVEMENTS, MOVEMENT_LABEL, SAMPLE_TEXT, buildReport, checkCount, parseProgramText, type Goal, type Harder, type Movement, type Program, type Report } from "@shared/programCheck";
+import { REWRITE_QUESTIONS, GOALS, HARDER, MOVEMENTS, MOVEMENT_LABEL, SAMPLE_TEXT, buildReport, checkCount, parseProgramText, type Goal, type Harder, type Movement, type Program, type Report } from "@shared/programCheck";
 import { Navigation } from "./InformationPage";
 
 const SAMPLE = buildReport(parseProgramText(SAMPLE_TEXT), { goal: "strength", harder: "same" });
@@ -295,21 +295,74 @@ function Confirm({ program, setProgram, busy, error, onBack, onDone }: { program
 
 // ─── 4. The report ──────────────────────────────────────────────────────────
 
-function ReportPage({ report, name, token, wanted, note, onAgain }: { report: Report; name?: string | null; token: string; wanted?: boolean; note: string; onAgain?: () => void }) {
-  const want = trpc.programCheck.want.useMutation();
+/** What a buyer sees after paying: thanks, the questions, and what happens next. */
+function AfterPayment({ token, answered }: { token: string; answered: boolean }) {
+  const [a, setA] = useState<Record<string, string>>({});
+  const save = trpc.programCheck.answers.useMutation();
+  const done = answered || save.isSuccess;
+  const ready = REWRITE_QUESTIONS.every(q => a[q.id]?.trim());
+  const steps = ["You paid", "You answer six questions", "I write your program", "I email you when it is ready"];
+  return (
+    <section className="rounded-xl p-5 sm:p-10 bg-[#CCDED5] mb-10">
+      <div className="grid grid-cols-[1fr_110px] sm:grid-cols-[1fr_240px] gap-4 items-center">
+        <div>
+          <h1 className="bo-title">{done ? "I have what I need." : "Thanks. You're in."}</h1>
+          <p className="text-[17px] leading-[1.5] mt-3 max-w-xl">{done ? "I am writing your program from here. I will email you when it is ready, or if I have a question." : "Your payment went through and a confirmation is in your email. I have your program. I need six short answers before I write."}</p>
+        </div>
+        <PlayInView><PageArt /></PlayInView>
+      </div>
+      <ol className="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-6">
+        {steps.map((s, i) => {
+          const ok = i === 0 || (i === 1 && done);
+          return <li key={s} className={`rounded-lg p-4 text-[15px] leading-snug font-medium ${ok ? "bg-ink text-ivory" : "bg-ivory text-ink"}`}><span className="block font-heading font-bold text-2xl mb-1">{ok ? <Check className="w-6 h-6" aria-label="Done" /> : i + 1}</span>{s}</li>;
+        })}
+      </ol>
+      {!done && (
+        <form className="grid gap-7 mt-8" onSubmit={e => { e.preventDefault(); if (ready) save.mutate({ token, answers: a }); }}>
+          {REWRITE_QUESTIONS.map(q =>
+            "options" in q ? (
+              <fieldset key={q.id}>
+                <legend className="font-heading font-bold text-xl mb-3">{q.q}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {q.options.map(o => <button key={o} type="button" aria-pressed={a[q.id] === o} onClick={() => setA(x => ({ ...x, [q.id]: o }))} className={`min-h-12 min-w-12 px-4 rounded-lg text-base font-medium ${a[q.id] === o ? "bg-ink text-ivory" : "bg-ivory text-ink"}`}>{o}</button>)}
+                </div>
+              </fieldset>
+            ) : (
+              <label key={q.id} className="block">
+                <span className="block font-heading font-bold text-xl">{q.q}</span>
+                <span className="block text-[15px] text-body mt-1 mb-3">{q.hint}</span>
+                <textarea rows={3} maxLength={1500} value={a[q.id] ?? ""} onChange={e => setA(x => ({ ...x, [q.id]: e.target.value }))} className="w-full rounded-lg bg-ivory p-4 text-base text-ink border border-ink/20" />
+              </label>
+            )
+          )}
+          <div>
+            <button type="submit" className="ml-btn ml-btn-dark w-full sm:w-auto disabled:opacity-50" disabled={!ready || save.isPending}>{save.isPending ? "Sending" : "Send my answers"}</button>
+            {!ready && <p className="ml-small mt-3">Answer all six to send.</p>}
+            {save.isError && <Problem text="That did not send. Your answers are still here, so try again." />}
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+function ReportPage({ report, name, token, paid, answered, note, onAgain }: { report: Report; name?: string | null; token: string; paid?: boolean; answered?: boolean; note: string; onAgain?: () => void }) {
+  const want = trpc.programCheck.want.useMutation({ onSuccess: r => { if (r.url) window.location.href = r.url; else if (r.paid) window.location.href = `/program-check/${token}`; } });
+  const leaving = want.isPending || Boolean(want.data?.url || want.data?.paid);
   return (
     <>
+      {paid && <AfterPayment token={token} answered={Boolean(answered)} />}
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 mb-8">
         <div className="max-w-2xl">
           <p className="ml-meta mb-3">{name ? `${name}, your program report` : "Your program report"}</p>
-          <h1 className="bo-title">{report.headline}</h1>
+          {paid ? <h2 className="bo-title">{report.headline}</h2> : <h1 className="bo-title">{report.headline}</h1>}
         </div>
         <p className="font-heading font-bold text-[84px] sm:text-[120px] leading-[.8] tracking-[-0.05em]">{report.passed}<span className="text-[.32em] text-mute tracking-[-0.02em]"> of {checkCount(report)} good</span></p>
       </div>
       <p className="ml-small mb-6">{note}</p>
       <ReportSummary report={report} />
       <ProgramReportView report={report} />
-      <div className="mt-4"><RewriteOffer report={report} asked={wanted || want.isSuccess} busy={want.isPending} onWant={() => want.mutate({ token })} /></div>
+      {!paid && <div className="mt-4"><RewriteOffer report={report} asked={want.isSuccess && !leaving} busy={leaving} onWant={() => want.mutate({ token })} /></div>}
       {want.isError && <Problem text="That did not send. Email marin@marinlazic.coach and I will reply." />}
       <section className="mt-4 rounded-xl p-5 sm:p-10 bg-[#CCDED5] grid grid-cols-[1fr_120px] sm:grid-cols-[1fr_240px] gap-x-4 gap-y-5 items-center">
         <div>
@@ -391,6 +444,18 @@ export default function ProgramCheck() {
 export function ProgramCheckReport() {
   const { token = "" } = useParams<{ token: string }>();
   const q = trpc.programCheck.get.useQuery({ token }, { enabled: token.length >= 20, retry: false });
+  const pay = trpc.programCheck.paid.useMutation();
+  const [checking, setChecking] = useState(false);
+  useEffect(() => {
+    // Back from Stripe. The webhook usually gets there first; this covers the times it does not.
+    const sessionId = new URLSearchParams(window.location.search).get("session_id");
+    if (!sessionId) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    setChecking(true);
+    pay.mutateAsync({ token, sessionId }).catch(() => undefined).then(() => q.refetch()).finally(() => setChecking(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (checking) return <Page><p className="flex items-center gap-3 text-[17px]" role="status"><Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" /> Checking your payment</p></Page>;
   if (q.isLoading) return <Page><Loader2 className="w-6 h-6 animate-spin" role="status" aria-label="Loading" /></Page>;
   if (!q.data)
     return (
@@ -401,5 +466,10 @@ export function ProgramCheckReport() {
       </Page>
     );
   const until = new Date(q.data.expiresAt).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" });
-  return <Page><ReportPage report={q.data.report} name={q.data.name} token={token} wanted={q.data.wanted} note={`Online until ${until}.`} /></Page>;
+  return (
+    <Page>
+      {(pay.isError || pay.data?.paid === false) && !q.data.paid && <div className="mb-6"><Problem text="I could not confirm your payment yet. If you paid, you get an email from me in a few minutes. If it does not come, write to marin@marinlazic.coach." /></div>}
+      <ReportPage report={q.data.report} name={q.data.name} token={token} paid={q.data.paid} answered={q.data.answered} note={`Online until ${until}.`} />
+    </Page>
+  );
 }
