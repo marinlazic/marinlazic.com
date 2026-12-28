@@ -1,11 +1,11 @@
 // The A$249 rewrite against a real Postgres: checkout, payment, answers.
 // Skipped when DATABASE_URL is not set. Stripe, email and Kit are not called.
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SAMPLE_TEXT, parseProgramText } from "../shared/programCheck";
 
 const mocks = vi.hoisted(() => ({ notify: vi.fn(async (_: { title: string; content: string }) => true), email: vi.fn(async () => true), kit: vi.fn(), create: vi.fn(), session: vi.fn() }));
-vi.mock("./_core/notification", () => ({ notifyOwner: mocks.notify }));
+vi.mock("./_core/notification", async o => ({ ...(await o<object>()), notifyOwner: mocks.notify }));
 vi.mock("./email", async o => ({ ...(await o<object>()), sendRewritePaidEmail: mocks.email, sendProgramReportEmail: vi.fn(async () => true) }));
 vi.mock("./kit", async o => ({ ...(await o<object>()), kitOnPurchase: mocks.kit, kitOnProgramCheckStart: vi.fn(), kitOnProgramReport: vi.fn(), kitOnProgramRewrite: vi.fn() }));
 vi.mock("./stripe", async o => ({ ...(await o<object>()), createRewriteCheckout: mocks.create, retrieveCheckoutSession: mocks.session }));
@@ -73,6 +73,28 @@ describe.skipIf(!process.env.DATABASE_URL)("program rewrite against the database
     expect(mocks.notify.mock.calls.at(-1)![0].content).toContain("paid twice");
     expect(mocks.email).toHaveBeenCalledTimes(1);
   });
+
+  it("marks the first ten people for Marin, then takes the line off", async () => {
+    const { getDb } = await import("./db");
+    const { programChecks } = await import("../drizzle/schema");
+    await (await getDb())!.update(programChecks).set({ emailedAt: null }).where(like(programChecks.email, "%@rewrite-check.com"));
+    const { programCheckRouter } = await import("./programCheckRouter");
+    const api = programCheckRouter.createCaller({ req: { ip: "2", headers: {} }, res: {} } as any);
+    const send = async (email: string) => {
+      const { token } = await api.start({ email });
+      await api.report({ token, goal: "strength", harder: "same", program: parseProgramText(SAMPLE_TEXT) as any });
+      return mocks.notify.mock.calls.at(-1)?.[0].title ?? "";
+    };
+    await send("marin+smoke@marinlazic.coach");
+    await send("marin@marinlazic.coach");
+    for (let n = 1; n <= 10; n++) {
+      expect(await api.audits()).toEqual({ open: true });
+      expect(await send(`first${n}@rewrite-check.com`)).toMatch(`Audit ${n} of 10, have a look`);
+    }
+    expect(await api.audits()).toEqual({ open: false });
+    expect(await send("eleventh@rewrite-check.com")).toMatch(/^Program check:/);
+    expect(await send("first3@rewrite-check.com")).toMatch("Audit 3 of 10, have a look");
+  }, 30_000);
 
   it("sends the answers to Marin", async () => {
     const b = await buyer();

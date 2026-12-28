@@ -6,6 +6,8 @@ import { recordEmail, type EmailKind } from "../emailLog";
 export type NotificationPayload = {
   title: string;
   content: string;
+  /** Where Marin's reply goes. Without it, a reply goes to the sending address. */
+  replyTo?: string;
 };
 
 const TITLE_MAX_LENGTH = 1200;
@@ -47,6 +49,7 @@ const escapeHtml = (value: string) =>
  */
 export async function notifyOwner(payload: NotificationPayload): Promise<boolean> {
   const { title, content } = validatePayload(payload);
+  const { replyTo } = payload;
 
   if (!ENV.resendApiKey) {
     console.warn("[Notification] RESEND_API_KEY not configured; owner not notified:", title);
@@ -61,6 +64,7 @@ export async function notifyOwner(payload: NotificationPayload): Promise<boolean
     const { data, error } = await resend.emails.send({
       from,
       to: [to],
+      ...(replyTo ? { replyTo } : {}),
       subject: title,
       text: content,
       html: `<pre style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.6;white-space:pre-wrap;color:#121212">${escapeHtml(content)}</pre>`,

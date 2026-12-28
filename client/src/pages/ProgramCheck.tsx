@@ -10,7 +10,7 @@ import { getSessionId } from "@/hooks/useAnalytics";
 import { getAttribution } from "@/lib/attribution";
 import { ACCEPT, FileProblem, readProgramFile, type ProgramSource } from "@/lib/readProgramFile";
 import { trpc } from "@/lib/trpc";
-import { REWRITE, REWRITE_QUESTIONS, GOALS, HARDER, MOVEMENTS, MOVEMENT_LABEL, SAMPLE_TEXT, buildReport, checkCount, parseProgramText, type Goal, type Harder, type Movement, type Program, type Report } from "@shared/programCheck";
+import { AUDITS, REWRITE, REWRITE_QUESTIONS, GOALS, HARDER, MOVEMENTS, MOVEMENT_LABEL, SAMPLE_TEXT, buildReport, checkCount, parseProgramText, type Goal, type Harder, type Movement, type Program, type Report } from "@shared/programCheck";
 import { Navigation } from "./InformationPage";
 
 const SAMPLE = buildReport(parseProgramText(SAMPLE_TEXT), { goal: "strength", harder: "same" });
@@ -123,10 +123,17 @@ const GETS: { title: string; text: string; art: React.ReactNode }[] = [
 ];
 
 function Landing({ onToken }: { onToken: (t: string) => void }) {
+  // The second sentence holds its place while loading, and goes after the tenth.
+  const audits = trpc.programCheck.audits.useQuery(undefined, { staleTime: 0 });
   return (
     <>
       <section className="grid lg:grid-cols-2 gap-x-14 gap-y-5 items-center lg:py-6">
-        <h1 className="bo-title lg:self-end">What is your program missing?</h1>
+        <div className="lg:self-end">
+          <p className="rounded-xl bg-[#F6DC98] px-4 py-3 mb-5 max-w-xl font-heading font-bold text-[20px] leading-[1.25] tracking-[-0.02em] text-balance">
+            Send me your program.{audits.data?.open !== false && <span className={audits.data ? "" : "invisible"}> I'll audit the first {AUDITS} and help you out.</span>}
+          </p>
+          <h1 className="bo-title">What is your program missing?</h1>
+        </div>
         <div className="lg:row-span-2"><ReportReel report={SAMPLE} /></div>
         <div className="lg:self-start">
           <p className="ml-lede mb-5 max-w-xl">Send me one week of training. I check it for five things, including ground to standing and loaded carries. The report is free.</p>

@@ -1,5 +1,6 @@
 /**
  * /program-check: leave an email, send a program, get a report on five things.
+ *   audits  whether Marin is still auditing the first 10 himself
  *   start   saves the email as a lead and gives the browser a token
  *   read    turns the text or file into exercises for the person to check
  *   report  marks it, saves it, emails it and starts the follow up in Kit
@@ -9,13 +10,14 @@
  *   get     the saved report page
  */
 import { TRPCError } from "@trpc/server";
-import { and, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { z } from "zod/v4";
 import { leadNotes, programChecks } from "../drizzle/schema";
-import { GOALS, HARDER, REWRITE, REWRITE_QUESTIONS, buildReport, checkCount, cleanText, deliveryDay, normalizeProgram, readableProgram, type Goal, type Harder, type Program, type Report } from "../shared/programCheck";
-import { isTestEmail } from "../shared/testData";
-import { notifyOwner } from "./_core/notification";
+import { GOALS, HARDER, AUDITS, REWRITE, REWRITE_QUESTIONS, buildReport, checkCount, cleanText, deliveryDay, normalizeProgram, readableProgram, type Goal, type Harder, type Program, type Report } from "../shared/programCheck";
+import { isRealPersonEmail, isTestEmail } from "../shared/testData";
+import { ENV } from "./_core/env";
+import { DEFAULT_OWNER, notifyOwner } from "./_core/notification";
 import { publicProcedure, router } from "./_core/trpc";
 import { createLead, getDb, trackEvent } from "./db";
 import { sendProgramReportEmail } from "./email";
@@ -63,7 +65,15 @@ async function mustFind(t: string) {
 
 let busyAlertAt = 0;
 
+/** Everyone sent a report, in order and once each. Test runs and Marin's own are left out. */
+async function peopleChecked(): Promise<string[]> {
+  const rows = await (await db()).select({ email: programChecks.email }).from(programChecks).where(isNotNull(programChecks.emailedAt)).orderBy(asc(programChecks.emailedAt), asc(programChecks.id));
+  return Array.from(new Set(rows.map(r => r.email).filter(e => isRealPersonEmail(e, ENV.ownerEmail || DEFAULT_OWNER))));
+}
+
 export const programCheckRouter = router({
+  audits: publicProcedure.query(async () => ({ open: (await peopleChecked()).length < AUDITS })),
+
   start: publicProcedure
     .input(
       z.object({
@@ -158,8 +168,10 @@ export const programCheckRouter = router({
         kitOnProgramReport(row.email, row.name ?? undefined, { score: `${report.passed} of ${checkCount(report)}`, topGap: report.topGap ?? "", topFix: report.topFix ?? "" });
         const summary = summaryOf(report, program);
         if (row.leadId) await d.insert(leadNotes).values({ leadId: row.leadId, body: `${summary}\n\n${url}` }).catch(e => console.warn("[ProgramCheck] Lead note failed:", e));
+        const place = (await peopleChecked().catch(() => [] as string[])).indexOf(row.email) + 1;
+        const look = place > 0 && place <= AUDITS;
         if (!isTestEmail(row.email))
-          notifyOwner({ title: `Program check: ${row.name || row.email}, ${report.passed} of ${checkCount(report)} good`, content: `${row.name ? `${row.name}, ` : ""}${row.email}\n\n${summary}\n\nReport: ${url}` }).catch(() => undefined);
+          notifyOwner({ replyTo: row.email, title: `${look ? `Audit ${place} of ${AUDITS}, have a look at this one. ` : ""}Program check: ${row.name || row.email}, ${report.passed} of ${checkCount(report)} good`, content: `${look ? `The page says you audit the first ${AUDITS} yourself. This is number ${place}. Tap their address to write to them.${place === AUDITS ? " That is the last one, and the page has stopped saying it." : ""}\n\n` : ""}${row.name ? `${row.name}, ` : ""}${row.email}\n\n${summary}\n\nReport: ${url}` }).catch(() => undefined);
       }
       return { report, program, emailed };
     }),

@@ -168,6 +168,9 @@ export const REWRITE_QUESTIONS = [
   { id: "result", q: "What do you want this program to do for you?", hint: "One result you would be happy with." },
 ] as const satisfies readonly { id: string; q: string; hint?: string; options?: readonly string[] }[];
 
+/** Marin looks at the first 10 programs himself. The page stops saying so after the tenth. */
+export const AUDITS = 10;
+
 export const REWRITE = {
   productId: "program-rewrite",
   name: "Program rewrite",
