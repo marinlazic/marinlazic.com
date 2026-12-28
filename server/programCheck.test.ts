@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sheetsToText } from "../client/src/lib/readProgramFile";
 import { ENV } from "./_core/env";
@@ -125,8 +126,9 @@ describe("ground to standing and carries", () => {
     const old = run(SAMPLE_TEXT);
     delete old.checks.ground;
     const html = programReportHtml({ report: old, reportUrl: "x" });
-    expect(html).toContain("0 of 4");
+    expect(html).toContain(" of 4 good");
     expect(html).not.toContain("Ground to standing");
+    expect(html).not.toContain("ground-low.png");
   });
 });
 
@@ -193,9 +195,17 @@ describe("Kit follow up", () => {
 });
 
 describe("report email", () => {
+  it("draws every result with a picture file that exists", () => {
+    const html = programReportHtml({ report: run(SAMPLE_TEXT), reportUrl: "x" });
+    const files = [...html.matchAll(/images\/email\/program-check\/([\w-]+\.png)/g)].map(m => m[1]);
+    expect(files).toEqual(["balance-6-3.png", "sagittal-good.png", "frontal-low.png", "transverse-low.png", "overload-low.png", "ground-low.png", "carry-low.png"]);
+    for (const f of files) expect(existsSync(`client/public/images/email/program-check/${f}`), f).toBe(true);
+    expect(html).not.toContain("<svg");
+    expect(html.length).toBeLessThan(90_000); // Gmail cuts off long emails.
+  });
   it("shows the five results, asks a question, and gives no price and no call", () => {
     const html = programReportHtml({ name: "Sam <b>", report: run(SAMPLE_TEXT), reportUrl: "https://marinlazic.com/program-check/x" });
-    for (const t of ["Push and pull", "Planes of motion", "Progressive overload", "Volume and percentages", "Ground to standing and carries", "0 of 5", "Reply and tell me"]) expect(html).toContain(t);
+    for (const t of ["Push and pull", "Planes of motion", "Progressive overload", "Volume and percentages", "Ground to standing and carries", " of 5 good", "Reply and tell me"]) expect(html).toContain(t);
     expect(html).not.toMatch(/<b>|249|\bcall\b|—/i);
   });
 });

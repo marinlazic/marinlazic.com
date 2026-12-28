@@ -183,7 +183,7 @@ function StatusTag({ s }: { s: Status }) {
 
 function Check({ id, n, c, art, children }: { id: CheckId; n: number; c: { status: Status; finding: string; fix: string }; art: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <section className="bg-oat rounded-xl p-5 sm:p-8 grid lg:grid-cols-2 gap-6 lg:gap-12 items-center" aria-labelledby={`check-${id}`}>
+    <section id={id} className="scroll-mt-20 bg-oat rounded-xl p-5 sm:p-8 grid lg:grid-cols-2 gap-6 lg:gap-12 items-center" aria-labelledby={`check-${id}`}>
       <div className="min-w-0 max-w-[460px] w-full mx-auto">{art}</div>
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-3">
@@ -199,6 +199,24 @@ function Check({ id, n, c, art, children }: { id: CheckId; n: number; c: { statu
         </p>
       </div>
     </section>
+  );
+}
+
+const ORDER: CheckId[] = ["balance", "planes", "overload", "volume", "ground"];
+
+/** Every result in one list at the top, so nothing is missed on a phone. Each row jumps to its drawing. */
+export function ReportSummary({ report }: { report: Report }) {
+  return (
+    <ol className="mb-6 border-b border-line">
+      {ORDER.filter(id => report.checks[id]).map((id, i) => (
+        <li key={id}>
+          <a href={`#${id}`} className="flex items-center justify-between gap-3 min-h-12 py-2 border-t border-line text-[17px] font-medium text-ink">
+            {i + 1}. {CHECK_TITLE[id]}
+            <StatusTag s={report.checks[id]!.status} />
+          </a>
+        </li>
+      ))}
+    </ol>
   );
 }
 

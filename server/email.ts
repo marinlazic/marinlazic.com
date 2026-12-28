@@ -6,7 +6,7 @@ import { firstQuestion, OTHER_QUESTIONS, scoreSummary } from "./nextStep";
 import { recordEmail, type EmailKind } from "./emailLog";
 import { isTestEmail } from "../shared/testData";
 import { RECOVERY_GUIDE } from "../shared/recoveryGuide";
-import { CHECK_TITLE, STATUS_LABEL, checkCount, type CheckId, type Report as ProgramReport } from "../shared/programCheck";
+import { CHECK_TITLE, GROUND_SETS, MOVEMENT_LABEL, PLANES, PLANE_LABEL, PLANE_SETS, STATUS_LABEL, checkCount, type CheckId, type Report as ProgramReport } from "../shared/programCheck";
 
 let resendClient: Resend | null = null;
 
@@ -1140,30 +1140,102 @@ export async function sendEnquiryConfirmationEmail(params: {
 }
 
 // ─── Program check report ───────────────────────────────
-/** The report from /program-check: the results, one line each, and the link to the full page. */
+const ART = `${EMAIL_IMAGES}/program-check`;
+const NOTE = `color:${MUTE}; font-size:13px; line-height:1.35; font-family:${BODY_FONT};`;
+const BIG = `color:${INK}; font-size:28px; font-weight:700; line-height:1; font-family:${HEAD_FONT};`;
+const table = (inner: string, style = "", spacing = 0) =>
+  `<table role="presentation" cellspacing="${spacing}" cellpadding="0" border="0" width="100%" style="${style}">${inner}</table>`;
+
+/** One panel per count: ivory when there is enough, a dashed orange line when there is not. */
+function artPanels(panels: { img: string; width: number; n: number; ok: boolean; name: string; plain: string }[]): string {
+  return table(
+    `<tr>${panels
+      .map(
+        p => `<td align="center" valign="top" width="${Math.floor(100 / panels.length)}%" style="border:2px ${p.ok ? `solid ${PAPER}` : "dashed #FF5A36"}; border-radius:8px; ${p.ok ? `background-color:${PAPER}; ` : ""}padding:14px 2px;">
+          <img src="${ART}/${p.img}-${p.ok ? "good" : "low"}.png" width="${p.width}" alt="" style="display:block; width:100%; max-width:${p.width}px; height:auto; margin:0 auto 10px auto;">
+          <div style="${BIG}">${p.n}</div>
+          <div style="color:${INK}; font-size:13px; font-weight:500; line-height:1.35; margin-top:5px; font-family:${BODY_FONT};">${p.name}</div>
+          <div style="${NOTE}">${p.plain}</div>
+        </td>`
+      )
+      .join("")}</tr>`,
+    "border-collapse:separate; table-layout:fixed;",
+    6
+  );
+}
+
+/**
+ * The drawings from the report page. Email apps do not show SVG, so the figures
+ * are PNG files from scripts/program-check-email-art.mjs. Every number is text,
+ * so the email still makes sense with pictures turned off.
+ */
+function programArt(id: CheckId, r: ProgramReport): string {
+  const { balance, planes, overload, volume, ground } = r.checks;
+  if (id === "balance") {
+    const plates = (n: number) => Math.min(8, Math.ceil(n / 2));
+    return `<img src="${ART}/balance-${plates(balance.push)}-${plates(balance.pull)}.png" width="400" alt="Push ${balance.push} sets, pull ${balance.pull} sets" style="display:block; width:100%; max-width:400px; height:auto; margin:0 auto;">
+      ${table(`<tr><td style="${NOTE}"><span style="${BIG}">${balance.push}</span> push sets</td><td align="right" style="${NOTE}"><span style="${BIG}">${balance.pull}</span> pull sets</td></tr>`, "max-width:400px; margin:0 auto;")}`;
+  }
+  if (id === "planes")
+    return artPanels(PLANES.map(p => ({ img: p, width: 96, n: planes.sets[p], ok: planes.sets[p] >= PLANE_SETS, name: PLANE_LABEL[p].name, plain: PLANE_LABEL[p].plain })));
+  if (id === "overload") {
+    const up = overload.status === "good";
+    return `<img src="${ART}/overload-${up ? "good" : "low"}.png" width="400" alt="${up ? "Four weeks, each one harder" : "Four weeks, all the same"}" style="display:block; width:100%; max-width:400px; height:auto; margin:0 auto;">
+      ${table(`<tr>${[1, 2, 3, 4].map(w => `<td align="center" width="25%" style="${NOTE} color:${INK};">Week ${w}</td>`).join("")}</tr>`, "max-width:400px; margin:4px auto 0 auto;")}`;
+  }
+  if (id === "volume") {
+    const rows = volume.rows
+      .map(v => {
+        const n = Math.min(12, Math.max(v.sets, v.target));
+        const bars = Array.from({ length: n }, (_, i) => `<td width="9" height="20" style="width:9px; height:20px; font-size:0; line-height:0; border-radius:3px; ${i < v.sets ? `background-color:#F6DC98; border:1px solid ${INK};` : "border:1px dashed #FF5A36;"}">&nbsp;</td>`).join("");
+        return `<tr><td width="96" style="color:${INK}; font-size:13px; font-weight:500; font-family:${BODY_FONT};">${MOVEMENT_LABEL[v.movement]}</td><td><table role="presentation" cellspacing="2" cellpadding="0" border="0" style="border-collapse:separate;"><tr>${bars}</tr></table></td><td width="46" align="right" style="${NOTE} white-space:nowrap;"><b style="color:${INK};">${v.sets}</b>${v.sets < v.target ? ` of ${v.target}` : ""}</td></tr>`;
+      })
+      .join("");
+    const z = volume.zones;
+    const total = z.heavy + z.medium + z.light;
+    const zones = [
+      { k: "Heavy", d: "80% and up", n: z.heavy, c: INK },
+      { k: "Medium", d: "65 to 79%", n: z.medium, c: "#8FB3E2" },
+      { k: "Light", d: "under 65%", n: z.light, c: "#F6DC98" },
+    ].map(x => ({ ...x, pct: total ? Math.round((x.n / total) * 100) : 0 }));
+    const zoneBar = total
+      ? `<div style="margin-top:16px;">${table(`<tr>${zones.filter(x => x.n).map(x => `<td width="${Math.max(1, x.pct)}%" height="28" style="height:28px; background-color:${x.c}; font-size:0; line-height:0;">&nbsp;</td>`).join("")}</tr>`, `border:2px solid ${INK};`)}
+        ${table(`<tr>${zones.map(x => `<td width="33%" valign="top" style="${NOTE} padding-top:8px;"><b style="color:${INK};">${x.k} ${x.pct}%</b><br>${x.d}</td>`).join("")}</tr>`)}</div>`
+      : "";
+    return table(rows) + zoneBar;
+  }
+  return ground
+    ? artPanels([
+        { img: "ground", width: 150, n: ground.getUps, ok: ground.getUps >= GROUND_SETS, name: "Ground to standing", plain: "Floor to feet" },
+        { img: "carry", width: 150, n: ground.carries, ok: ground.carries >= GROUND_SETS, name: "Loaded carries", plain: "Walk with weight" },
+      ])
+    : "";
+}
+
+/** The report from /program-check: every result with its drawing, and the link to the full page. */
 export function programReportHtml(p: { name?: string | null; report: ProgramReport; reportUrl: string }): string {
   const order = (["balance", "planes", "overload", "volume", "ground"] as CheckId[]).filter(id => p.report.checks[id]);
   const count = checkCount(p.report);
-  const colour: Record<string, string> = { good: "#2F6B4F", fix: INK, missing: "#B3300F" };
-  const rows = order
+  const tag: Record<string, string> = { good: `background-color:#CCDED5; color:${INK};`, fix: `background-color:${INK}; color:${PAPER};`, missing: `background-color:#FF5A36; color:${INK};` };
+  const cards = order
     .map((id, i) => {
       const c = p.report.checks[id]!;
-      return `<div style="${i ? `border-top:1px solid ${LINE}; margin-top:18px; padding-top:18px;` : ""}">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%"><tr>
-          <td style="color:${INK}; font-size:19px; font-weight:700; line-height:1.25; font-family:${HEAD_FONT};">${i + 1}. ${esc(CHECK_TITLE[id])}</td>
-          <td align="right" valign="top" style="color:${colour[c.status]}; font-size:14px; font-weight:600; white-space:nowrap; font-family:${BODY_FONT};">${esc(STATUS_LABEL[c.status])}</td>
-        </tr></table>
-        <p style="color:${BODY}; font-size:15px; line-height:1.55; margin:6px 0 0 0; font-family:${BODY_FONT};">${esc(c.finding)}</p>
-        <p style="color:${INK}; font-size:15px; line-height:1.55; margin:6px 0 0 0; font-family:${BODY_FONT};"><strong>What to do:</strong> ${esc(c.fix)}</p>
-      </div>`;
+      return `<div style="margin-top:14px;">${emailCard(`${table(`<tr>
+          <td style="color:${INK}; font-size:21px; font-weight:700; line-height:1.2; padding-right:10px; font-family:${HEAD_FONT};">${i + 1}. ${esc(CHECK_TITLE[id])}</td>
+          <td align="right" valign="top" width="92"><span style="display:inline-block; ${tag[c.status]} border-radius:6px; padding:4px 9px; font-size:13px; font-weight:500; white-space:nowrap; font-family:${BODY_FONT};">${esc(STATUS_LABEL[c.status])}</span></td>
+        </tr>`)}
+        <div style="margin:18px 0;">${programArt(id, p.report)}</div>
+        <p style="color:${BODY}; font-size:15px; line-height:1.55; margin:0; font-family:${BODY_FONT};">${esc(c.finding)}</p>
+        <p style="color:${INK}; font-size:15px; line-height:1.55; margin:8px 0 0 0; font-family:${BODY_FONT};"><strong>What to do:</strong> ${esc(c.fix)}</p>`)}</div>`;
     })
     .join("");
   return emailShell({
     title: "Your program report",
     label: "Program report",
     content: `${greeting(firstNameOf(p.name))}
-      <p style="${P_STYLE}">Thanks for sending your program. I checked ${count === 5 ? "five" : "four"} things. ${p.report.passed} of ${count} ${p.report.passed === 1 ? "is" : "are"} good.</p>
-      ${emailCard(rows)}
+      <p style="${P_STYLE}">Thanks for sending your program. I checked ${count === 5 ? "five" : "four"} things.</p>
+      <p style="color:${INK}; font-size:72px; font-weight:700; line-height:1; letter-spacing:-3px; margin:0 0 20px 0; font-family:${HEAD_FONT};">${p.report.passed}<span style="color:${MUTE}; font-size:24px; letter-spacing:-0.4px;"> of ${count} good</span></p>
+      ${cards}
       <p style="margin:24px 0;">${emailButton("Open the full report", p.reportUrl)}</p>
       <p style="${P_STYLE}">One question. What do you want this program to do for you? Reply and tell me.</p>
       <p style="${P_STYLE} margin:0;">Cheers,<br>Marin</p>

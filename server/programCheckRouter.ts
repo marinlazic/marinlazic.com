@@ -180,7 +180,11 @@ export const programCheckRouter = router({
   get: publicProcedure.input(z.object({ token })).query(async ({ input }) => {
     const row = await find(input.token);
     if (!row?.report) return null;
-    return { name: row.name, report: row.report as unknown as Report, program: row.program as unknown as Program, wanted: Boolean(row.wantedAt), expiresAt: row.expiresAt };
+    // Reports saved before the fifth check are marked again from the saved program.
+    const saved = row.report as unknown as Report;
+    const answers = row.answers as { goal: Goal; harder: Harder } | null;
+    const report = !saved.checks.ground && row.program && answers ? buildReport(row.program as unknown as Program, answers) : saved;
+    return { name: row.name, report, program: row.program as unknown as Program, wanted: Boolean(row.wantedAt), expiresAt: row.expiresAt };
   }),
 });
 

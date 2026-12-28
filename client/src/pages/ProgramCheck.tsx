@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "wouter";
 import { AlertCircle, FileUp, Loader2 } from "lucide-react";
 import { ConsentNote } from "@/components/ConsentNote";
-import { BalanceArt, GroundArt, OverloadArt, PlanesArt, ProgramReportView, RewriteOffer, VolumeArt } from "@/components/ProgramReport";
+import { BalanceArt, GroundArt, OverloadArt, PlanesArt, ProgramReportView, ReportSummary, RewriteOffer, VolumeArt } from "@/components/ProgramReport";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { WordHero, PAGE_WORDS } from "@/components/site/WordHero";
 import { getSessionId } from "@/hooks/useAnalytics";
@@ -90,7 +90,7 @@ const GETS: { title: string; text: string; art: React.ReactNode }[] = [
 function Landing({ onToken }: { onToken: (t: string) => void }) {
   return (
     <>
-      <WordHero {...PAGE_WORDS["/program-check"]} def="Find out what your training program is missing." lede="Send me one week of training. You get a free report on five things.">
+      <WordHero {...PAGE_WORDS["/program-check"]} def="Find out what your training program is missing." lede="Send me one week of training. You get a free report on push and pull, planes of motion, progressive overload, volume, and ground to standing and loaded carries.">
         <div id="start" className="w-full flex justify-center scroll-mt-24"><SignupForm onToken={onToken} /></div>
       </WordHero>
 
@@ -267,6 +267,7 @@ function ReportPage({ report, name, token, wanted, note, onAgain }: { report: Re
         <p className="font-heading font-bold text-[84px] sm:text-[120px] leading-[.8] tracking-[-0.05em]">{report.passed}<span className="text-[.32em] text-mute tracking-[-0.02em]"> of {checkCount(report)} good</span></p>
       </div>
       <p className="ml-small mb-6">{note}</p>
+      <ReportSummary report={report} />
       <ProgramReportView report={report} />
       <div className="mt-4"><RewriteOffer report={report} asked={wanted || want.isSuccess} busy={want.isPending} onWant={() => want.mutate({ token })} /></div>
       {want.isError && <Problem text="That did not send. Email marin@marinlazic.coach and I will reply." />}
