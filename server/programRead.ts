@@ -69,18 +69,21 @@ Rules:
 - rule: a progression rule written in the document, word for word, such as "add 2.5 kg each week". Null when there is none.
 - If there is no training program in the document, return weeks 1 and an empty days list.`;
 
+// An answer normally takes 4 to 7 seconds, but a request sometimes hangs. Give
+// up early and ask again, with more time for a long program on each try.
+const WAIT_MS = [20_000, 40_000, 60_000];
+
 async function askGemini(input: ProgramInput): Promise<unknown> {
   const base = (process.env.GEMINI_NATIVE_URL ?? "https://generativelanguage.googleapis.com/v1beta").replace(/\/$/, "");
   const part = "text" in input ? { text: `DOCUMENT:\n${input.text}` } : { inlineData: { mimeType: input.mime, data: input.data } };
-  // Low thinking: copying a page needs little of it, and the default took about
-  // a minute for one small PDF. The model no longer takes a temperature.
+  // Low thinking: copying a page needs little of it. The model no longer takes a temperature.
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: PROMPT }] },
     contents: [{ role: "user", parts: [part, { text: "Return the JSON." }] }],
     generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, thinkingConfig: { thinkingLevel: "low" }, maxOutputTokens: 16384 },
   });
   let last: Error = new Error("Gemini did not answer");
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < WAIT_MS.length; attempt++) {
     if (attempt) await new Promise(r => setTimeout(r, attempt * 2000));
     const started = Date.now();
     let res: Response;
@@ -89,10 +92,11 @@ async function askGemini(input: ProgramInput): Promise<unknown> {
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": ENV.geminiApiKey },
         body,
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(WAIT_MS[attempt]),
       });
     } catch (err) {
       last = err instanceof Error ? err : new Error(String(err));
+      console.warn(`[ProgramCheck] Gemini attempt ${attempt + 1} failed after ${Date.now() - started} ms: ${last.message}`);
       continue;
     }
     if (res.ok) {
