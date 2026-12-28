@@ -550,7 +550,6 @@ function firstUnanswered(answers: Record<string, string | string[]>) {
   return i === -1 ? QUESTIONS.length - 1 : i;
 }
 
-// Facts sent with a call request so the reply can start from the person's own result.
 
 // ─── Assessment Page ────────────────────────────────────
 export default function Assessment() {

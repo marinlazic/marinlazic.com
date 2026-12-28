@@ -18,7 +18,7 @@ const PAGE_NAMES: Record<string, string> = {
   "/media": "Media",
   "/speaking": "Speaking",
   "/about": "About",
-  "/book-a-call": "Book a call",
+  "/book-a-call": "Ask a question",
   "/executive-health-performance": "Executive health",
   "/corporate-health-performance": "Corporate health",
   "/training-for-long-term-health": "Training for long term health",
