@@ -260,7 +260,7 @@ export async function createRewriteCheckout(params: { reportUrl: string; checkId
     ],
     metadata: meta,
     payment_intent_data: { metadata: meta, description: REWRITE.name },
-    custom_text: { submit: { message: "One payment. I already have your program. After you pay, you answer six short questions, then I write it." } },
+    custom_text: { submit: { message: `One payment. I already have your program. After you pay, you answer seven short questions. ${REWRITE.delivery}` } },
     success_url: `${params.reportUrl}?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: params.reportUrl,
   });

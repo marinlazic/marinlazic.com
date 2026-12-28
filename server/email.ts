@@ -6,7 +6,7 @@ import { firstQuestion, OTHER_QUESTIONS, scoreSummary } from "./nextStep";
 import { recordEmail, type EmailKind } from "./emailLog";
 import { isTestEmail } from "../shared/testData";
 import { RECOVERY_GUIDE } from "../shared/recoveryGuide";
-import { CHECK_TITLE, GROUND_SETS, MOVEMENT_LABEL, PLANES, PLANE_LABEL, PLANE_SETS, STATUS_LABEL, checkCount, type CheckId, type Report as ProgramReport } from "../shared/programCheck";
+import { CHECK_TITLE, GROUND_SETS, MOVEMENT_LABEL, PLANES, PLANE_LABEL, PLANE_SETS, REWRITE, STATUS_LABEL, checkCount, type CheckId, type Report as ProgramReport } from "../shared/programCheck";
 
 let resendClient: Resend | null = null;
 
@@ -1272,8 +1272,8 @@ export async function sendRewritePaidEmail(p: { email: string; name?: string | n
       subject: "Got it. I'm writing your program",
       html: plainEmailHtml(firstNameOf(p.name), [
         `Thanks. Your payment of ${p.amountFormatted} for the program rewrite has gone through.`,
-        "I already have your program and your report. Now I need six short answers about your days, your gym and anything that hurts. It takes about two minutes. If you have already sent them, you are done.",
-        "Then I write your new program and email you when it is ready. If there is something else I should know, reply to this email. It comes to me.",
+        "I already have your program and your report. Now I need seven short answers about your days, your gym, your lifts and anything that hurts. It takes about three minutes. If you have already sent them, you are done.",
+        `${REWRITE.delivery} If there is something else I should know, reply to this email. It comes to me.`,
       ], { label: "Answer the questions", href: p.reportUrl }),
     });
     if (error) console.error("[Email] Rewrite confirmation failed:", error);
@@ -1308,7 +1308,7 @@ function giftSteps(code: string): string {
   const steps = [
     `Open <a href="https://marinlazic.com/redeem" style="color:${INK};">marinlazic.com/redeem</a>, or scan the code on your voucher.`,
     `Enter the code <b style="color:${XMAS_HOLLY}; letter-spacing:0.5px;">${esc(code)}</b> and your email.`,
-    "Start training. Basic: answer six questions and your first program is built. Coaching: answer the start questions. Program: I email your Bridge link.",
+    "Start training. Basic: answer seven questions and your first program is built. Coaching: answer the start questions. Program: I email your Bridge link.",
   ];
   return emailCard(
     steps

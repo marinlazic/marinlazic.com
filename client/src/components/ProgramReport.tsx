@@ -359,7 +359,7 @@ export function RewriteOffer({ report, asked, busy, onWant }: { report: Report; 
             <button type="button" className={`ml-btn w-full sm:w-auto ${few ? "!bg-ivory" : "ml-btn-dark"}`} disabled={busy} onClick={onWant}>
               {busy ? "Opening checkout" : "Write it for me"}
             </button>
-            <p className="text-[15px] mt-3">Pay on a secure Stripe page. Then answer six short questions, and I write it.</p>
+            <p className="text-[15px] mt-3">Pay on a secure Stripe page, then answer seven short questions. {REWRITE.delivery}</p>
           </>
         )}
       </div>

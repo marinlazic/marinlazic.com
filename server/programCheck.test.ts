@@ -5,7 +5,7 @@ import { ENV } from "./_core/env";
 import { programReportHtml } from "./email";
 import { KIT_PROGRAM_SEQUENCE_ID, flushKit, kitOnProgramReport } from "./kit";
 import { readProgram } from "./programRead";
-import { SAMPLE_TEXT, buildReport, cleanText, isCarry, isGround, movementOf, normalizeProgram, parseProgramText, pctOf, planeOf, readableProgram, repsNumber } from "../shared/programCheck";
+import { SAMPLE_TEXT, buildReport, deliveryDay, cleanText, isCarry, isGround, movementOf, normalizeProgram, parseProgramText, pctOf, planeOf, readableProgram, repsNumber } from "../shared/programCheck";
 
 const plane = (name: string) => planeOf({ name, movement: movementOf(name) });
 const run = (t: string, goal: any = "strength", harder: any = "same") => buildReport(parseProgramText(t), { goal, harder });
@@ -227,5 +227,14 @@ describe("cleaning", () => {
   });
   it("no report line has an em dash", () => {
     for (const g of ["strength", "muscle", "sport", "health"]) for (const h of ["same", "feel", "plan"]) expect(JSON.stringify(run(SAMPLE_TEXT, g, h))).not.toMatch(/—|undefined|NaN/);
+  });
+});
+
+describe("delivery day", () => {
+  it("counts three working days in Sydney and skips the weekend", () => {
+    expect(deliveryDay(new Date("2027-01-04T01:00:00Z"))).toMatch(/Thursday,? 7 January/);
+    expect(deliveryDay(new Date("2027-01-07T01:00:00Z"))).toMatch(/Tuesday,? 12 January/);
+    // Still Sunday in UTC, already Monday in Sydney.
+    expect(deliveryDay(new Date("2027-01-03T20:00:00Z"))).toMatch(/Thursday,? 7 January/);
   });
 });

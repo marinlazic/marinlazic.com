@@ -13,7 +13,7 @@ import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { z } from "zod/v4";
 import { leadNotes, programChecks } from "../drizzle/schema";
-import { GOALS, HARDER, REWRITE, REWRITE_QUESTIONS, buildReport, checkCount, cleanText, normalizeProgram, readableProgram, type Goal, type Harder, type Program, type Report } from "../shared/programCheck";
+import { GOALS, HARDER, REWRITE, REWRITE_QUESTIONS, buildReport, checkCount, cleanText, deliveryDay, normalizeProgram, readableProgram, type Goal, type Harder, type Program, type Report } from "../shared/programCheck";
 import { isTestEmail } from "../shared/testData";
 import { notifyOwner } from "./_core/notification";
 import { publicProcedure, router } from "./_core/trpc";
@@ -200,7 +200,7 @@ export const programCheckRouter = router({
     if (!isTestEmail(row.email)) {
       const text = REWRITE_QUESTIONS.map(q => `${q.q}\n${saved[q.id] || "No answer"}`).join("\n\n");
       if (row.leadId) await (await db()).insert(leadNotes).values({ leadId: row.leadId, body: `Answers for the program rewrite\n\n${text}` }).catch(e => console.warn("[ProgramCheck] Lead note failed:", e));
-      await notifyOwner({ title: `Ready to write: ${row.name || row.email} answered your questions`, content: `${row.name ? `${row.name}, ` : ""}${row.email} paid and answered. You can write the program now.\n\n${text}\n\n${row.report && row.program ? summaryOf(row.report as unknown as Report, row.program as unknown as Program) : ""}\n\nReport: ${programReportUrl(row.token)}` }).catch(e => console.warn("[ProgramCheck] Owner alert failed:", e));
+      await notifyOwner({ title: `Ready to write: ${row.name || row.email} answered your questions`, content: `${row.name ? `${row.name}, ` : ""}${row.email} paid and answered. You can write the program now. Email it to them as a spreadsheet by ${deliveryDay(new Date())}. They were promised 3 working days.\n\n${text}\n\n${row.report && row.program ? summaryOf(row.report as unknown as Report, row.program as unknown as Program) : ""}\n\nReport: ${programReportUrl(row.token)}` }).catch(e => console.warn("[ProgramCheck] Owner alert failed:", e));
     }
     return { ok: true };
   }),

@@ -163,6 +163,7 @@ export const REWRITE_QUESTIONS = [
   { id: "minutes", q: "How long is each session?", options: ["30 minutes", "45 minutes", "60 minutes", "75 minutes or more"] },
   { id: "place", q: "Where do you train?", options: ["Full gym", "Hotel or small gym", "Home with weights", "Home, no weights"] },
   { id: "pain", q: "Any pain or injuries?", hint: "Where, how long, and what makes it worse. Write \"none\" if there is nothing." },
+  { id: "lifts", q: "What are your best recent lifts?", hint: "Weight and reps, for example squat 100 kg for 5, bench 70 kg for 8. The sheet works out your weights from these. Write \"not sure\" if you don't know." },
   { id: "keep", q: "What do you want to keep, and what do you hate doing?", hint: "Lifts, classes, sport. Anything." },
   { id: "result", q: "What do you want this program to do for you?", hint: "One result you would be happy with." },
 ] as const satisfies readonly { id: string; q: string; hint?: string; options?: readonly string[] }[];
@@ -173,7 +174,19 @@ export const REWRITE = {
   description: "I rewrite your program from your report. Built around your days and your gym. One payment.",
   priceInCents: 24900,
   price: "A$249",
+  /** Marin's promise, 28 Dec 2026. The days count from their answers. */
+  delivery: "I email you your program as a spreadsheet within 3 working days of your answers.",
 } as const;
+
+/** Three working days on, in Sydney. Weekends are skipped, public holidays are not. */
+export function deliveryDay(from: Date): string {
+  const d = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(from)}T00:00:00Z`);
+  for (let left = 3; left > 0; ) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() % 6 !== 0) left--;
+  }
+  return new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(d);
+}
 
 export const GROUND_SETS = 3;
 

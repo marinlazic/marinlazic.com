@@ -10,7 +10,7 @@ import { getSessionId } from "@/hooks/useAnalytics";
 import { getAttribution } from "@/lib/attribution";
 import { ACCEPT, FileProblem, readProgramFile, type ProgramSource } from "@/lib/readProgramFile";
 import { trpc } from "@/lib/trpc";
-import { REWRITE_QUESTIONS, GOALS, HARDER, MOVEMENTS, MOVEMENT_LABEL, SAMPLE_TEXT, buildReport, checkCount, parseProgramText, type Goal, type Harder, type Movement, type Program, type Report } from "@shared/programCheck";
+import { REWRITE, REWRITE_QUESTIONS, GOALS, HARDER, MOVEMENTS, MOVEMENT_LABEL, SAMPLE_TEXT, buildReport, checkCount, parseProgramText, type Goal, type Harder, type Movement, type Program, type Report } from "@shared/programCheck";
 import { Navigation } from "./InformationPage";
 
 const SAMPLE = buildReport(parseProgramText(SAMPLE_TEXT), { goal: "strength", harder: "same" });
@@ -301,13 +301,13 @@ function AfterPayment({ token, answered }: { token: string; answered: boolean })
   const save = trpc.programCheck.answers.useMutation();
   const done = answered || save.isSuccess;
   const ready = REWRITE_QUESTIONS.every(q => a[q.id]?.trim());
-  const steps = ["You paid", "You answer six questions", "I write your program", "I email you when it is ready"];
+  const steps = ["You paid", "You answer seven questions", "I write your program", "I email you a spreadsheet within 3 working days"];
   return (
     <section className="rounded-xl p-5 sm:p-10 bg-[#CCDED5] mb-10">
       <div className="grid grid-cols-[1fr_110px] sm:grid-cols-[1fr_240px] gap-4 items-center">
         <div>
           <h1 className="bo-title">{done ? "I have what I need." : "Thanks. You're in."}</h1>
-          <p className="text-[17px] leading-[1.5] mt-3 max-w-xl">{done ? "I am writing your program from here. I will email you when it is ready, or if I have a question." : "Your payment went through and a confirmation is in your email. I have your program. I need six short answers before I write."}</p>
+          <p className="text-[17px] leading-[1.5] mt-3 max-w-xl">{done ? "I will email you your program as a spreadsheet within 3 working days. If I have a question, I will email you before that." : `Your payment went through and a confirmation is in your email. I have your program. I need seven short answers before I write. ${REWRITE.delivery}`}</p>
         </div>
         <PlayInView><PageArt /></PlayInView>
       </div>
@@ -337,7 +337,7 @@ function AfterPayment({ token, answered }: { token: string; answered: boolean })
           )}
           <div>
             <button type="submit" className="ml-btn ml-btn-dark w-full sm:w-auto disabled:opacity-50" disabled={!ready || save.isPending}>{save.isPending ? "Sending" : "Send my answers"}</button>
-            {!ready && <p className="ml-small mt-3">Answer all six to send.</p>}
+            {!ready && <p className="ml-small mt-3">Answer all seven to send.</p>}
             {save.isError && <Problem text="That did not send. Your answers are still here, so try again." />}
           </div>
         </form>

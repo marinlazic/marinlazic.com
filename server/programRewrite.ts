@@ -53,7 +53,7 @@ export async function handleRewriteCheckout(session: any): Promise<ProgramCheck 
     const summary = row.report && row.program ? summaryOf(row.report as unknown as Report, row.program as unknown as Program) : "No program saved. Ask them for it.";
     steps.push(
       markLeadConverted({ leadId: row.leadId ?? undefined, email: row.email, name: row.name, stripeSessionId: session.id, stripePaymentIntent: paymentIntent, product: REWRITE.productId, amountCents: session.amount_total ?? 0, currency: session.currency || "aud", paidAt: new Date() }),
-      alert(`PAID ${amount}: program rewrite for ${row.name || row.email}`, `${row.name ? `${row.name}, ` : ""}${row.email} paid for a program rewrite.\n\nThe page now asks them six questions. Their answers come to you in a second email. If they do not arrive in a day, write to them.\n\n${summary}\n\nReport: ${url}`),
+      alert(`PAID ${amount}: program rewrite for ${row.name || row.email}`, `${row.name ? `${row.name}, ` : ""}${row.email} paid for a program rewrite.\n\nThe page now asks them seven questions. Their answers come to you in a second email. If they do not arrive in a day, write to them.\n\n${summary}\n\nReport: ${url}`),
     );
     if (row.leadId) steps.push(db.insert(leadNotes).values({ leadId: row.leadId, body: `Paid ${amount} for the program rewrite.\n\n${url}` }));
   }
